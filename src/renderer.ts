@@ -28,6 +28,8 @@ const colors = ['#ff5039', '#42cdff']
 const gold = '#ffda44',
   ink = '#08061d'
 const poseOffsets: Partial<Record<Pose, number>> = {
+  asado: 14,
+  chat: 12,
   springOut: 34,
   springBox: 14,
   plunger: 24,
@@ -189,6 +191,7 @@ export class Renderer {
       if (ev.kind === 'super') this.flash = 5
       const owner = m.fighters[ev.kind === 'hit' ? 1 - ev.player : ev.player]
       const accent = {
+        chamuyo: '#78e1ff',
         diesel: '#ffc047',
         patent: '#ffe054',
         patience: '#ff9258',
@@ -345,6 +348,16 @@ export class Renderer {
     if (pose === 'springOut' || pose === 'springBox') {
       this.glow(pose === 'springOut' ? 32 : 58, -61, 24, '#ffe43c88')
     }
+    if (pose === 'kiss') {
+      const elapsed = age - 14
+      stamp(c, 'heart', 37 + elapsed * 1.8, -123 - elapsed, 1 + elapsed / 20)
+    }
+    if (pose === 'asado') {
+      for (let j = 0; j < 8; j++) {
+        const rise = (age * 2 + j * 7) % 33
+        this.rect(48 + (j * 17) % 32 - rise / 3, -96 - rise, 3, 4, j % 2 ? gold : '#ff6530')
+      }
+    }
     if (pose === 'levers') c.restore()
     if (machine) {
       const move = p.moves[action.key]
@@ -436,7 +449,15 @@ export class Renderer {
     c.save()
     c.translate(p.x, p.y)
     c.scale(p.face, 1)
-    if (move.pose === 'mix') {
+    if (move.pose === 'monologue') {
+      const beat = frame % move.beat!
+      for (let j = 0; j < 16; j++) {
+        const x = 49 + j * 6
+        const height = 4 + 29 * Math.sin((j + 1) * 0.18) * Math.sin(beat * 0.42 - j) ** 2
+        this.rect(x, -96 - height, 5, height * 2, ink)
+        this.rect(x + 1, -94 - height, 3, height * 2 - 4, j < beat * 1.5 ? gold : '#87eaff')
+      }
+    } else if (move.pose === 'mix') {
       bassWave(c, frame, move.reach)
     } else if (move.pose === 'finger' || move.pose === 'doubleShot') {
       const pulse = frame % (move.beat ?? move.active)
@@ -616,6 +637,7 @@ export class Renderer {
     const front =
       (lead.profile.ability === 'patience' ||
         lead.profile.ability === 'diesel' ||
+        (lead.action?.key === 'ram' && lead.profile.id === 'fede') ||
         lead.profile.ability === 'patent') &&
       (lead.action?.lastHit ?? -1) >= 0
     for (let i = 0; i < 2; i++) {
@@ -636,6 +658,19 @@ export class Renderer {
       const sneeze = projectile === 'sneeze'
       const lift = sneeze && !this.debug ? clamp(1 - (R.throwLife - s.life - lag) / 6, 0, 1) ** 2 : 0
       c.translate(s.x - lag * s.dx - Math.sign(s.dx) * 24 * lift, s.y + 31 * lift)
+      if (projectile === 'mate') {
+        c.scale(Math.sign(s.dx), 1)
+        const age = Math.ceil(R.width / Math.abs(s.dx)) - s.life - lag
+        for (let j = 0; j < 6; j++) {
+          const d = (age * 4 + j * 8) % 48
+          if (d < age * 5)
+            this.rect(-10 - d, -4 - 9 * Math.sin(d / 14) + j, 6, 2, j % 2 ? '#7dddff' : '#fff5db')
+        }
+        c.rotate(Math.sin(age * 0.22) * 0.25)
+        stamp(c, 'mate', 0, -4, 2)
+        c.restore()
+        continue
+      }
       if (projectile === 'toaster') {
         c.scale(Math.sign(s.dx), 1)
         this.glow(0, 0, 20, '#ffb31899')

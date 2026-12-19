@@ -2,6 +2,11 @@
 const sharp = require('sharp')
 const size = 224
 async function pack() {
+  if (process.argv.includes('--fede') || process.argv.length === 2) {
+    await sharp('art/fede4.png').resize(384).webp({ quality: 96 }).toFile('assets/fedePortrait.webp')
+    await packFighter(['fede0', 'fede1', 'fede2', 'fede3'], 'fede', 'fedeViolet')
+    if (process.argv.includes('--fede')) return
+  }
   if (process.argv.includes('--paco') || process.argv.length === 2) {
     await sharp('art/paco4.png').resize(256).webp({ quality: 95 }).toFile('assets/pacoPortrait.webp')
     await packFighter(['paco0', 'paco1', 'paco2', 'paco3'], 'paco', 'pacoPlum')
@@ -155,6 +160,7 @@ async function packFighter(sheets, primary, alternate) {
     192, 185, 140, 187, 134, 189, 199, 186, 182, 188, 182, 203, 140, 124, 139, 165, 165, 54, 166, 179,
     198, 180, 182, 179, 130, 120, 183, 135, 117, 200,
   ]
+  const fede = primary === 'fede'
   const emilio = primary === 'emilio'
   const churumbel = primary === 'churumbel'
   const lazaro = primary === 'lazaro'
@@ -177,27 +183,29 @@ async function packFighter(sheets, primary, alternate) {
       // The forward cross extends past the nominal cell boundary.
       const bounds = paco
         ? patentBounds[sheet][row]
-        : emilio && sheet === 1 && row
-          ? [0, 555, 962, 1536]
-          : emilio && sheet === 2 && row
-            ? [0, 420, 1006, 1536]
-            : juan && sheet === 2 && !row
-              ? [0, 480, 1024, 1536]
-              : churumbel && sheet === 1 && row
-                ? [0, 512, 996, 1536]
-                : pilar
-                  ? [0, 500, sheet === 3 && row ? 970 : 1024, 1536]
-                  : aj && sheet === 3 && row
-                    ? [0, 480, 964, 1536]
-                    : sheet === 2 && aj
-                      ? [0, row ? 416 : 470, 1024, 1536]
-                      : [0, 512, 1024, 1536]
+        : fede && sheet === 3 && !row
+          ? [0, 512, 973, 1536]
+          : emilio && sheet === 1 && row
+            ? [0, 555, 962, 1536]
+            : emilio && sheet === 2 && row
+              ? [0, 420, 1006, 1536]
+              : juan && sheet === 2 && !row
+                ? [0, 480, 1024, 1536]
+                : churumbel && sheet === 1 && row
+                  ? [0, 512, 996, 1536]
+                  : pilar
+                    ? [0, 500, sheet === 3 && row ? 970 : 1024, 1536]
+                    : aj && sheet === 3 && row
+                      ? [0, 480, 964, 1536]
+                      : sheet === 2 && aj
+                        ? [0, row ? 416 : 470, 1024, 1536]
+                        : [0, 512, 1024, 1536]
       const left = bounds[i % 3]
       const split = paco
         ? [485, 505, 500, 498][sheet]
         : emilio
           ? 500
-          : juan || churumbel || coca || bed
+          : fede || juan || churumbel || coca || bed
             ? 512
             : 486
       const { data, info } = await sharp(source.data, { raw: source.info })
@@ -227,7 +235,7 @@ async function packFighter(sheets, primary, alternate) {
           : aj
             ? Math.min(red, blue) > g * 1.35 && red > 75 && blue > 75
             : magenta(red, g, blue) ||
-              ((churumbel || emilio) && red > 68 && blue > 82 && g < 40 && red > blue * 0.72)
+              ((churumbel || emilio || fede) && red > 68 && blue > 82 && g < 40 && red > blue * 0.72)
         if (key || plane) {
           data[j + 3] = 0
           continue
@@ -268,38 +276,47 @@ async function packFighter(sheets, primary, alternate) {
       // Match Lázaro's head size and leg length across the four sheets.
       const cell = sheet * 6 + i
       const slot = juan ? (palmCells[cell] ?? cell) : cell
-      const target = paco
-        ? { height: patentHeights[cell], width: 222, fit: 'inside' }
-        : emilio
-          ? {
-              height: [
-                195, 191, 148, 190, 195, 211, 154, 183, 187, 86, 218, 139, 145, 124, 187, 193, 166, 135,
-                198, 181, 160, 197, 186, 192,
-              ][cell],
-              width: 222,
-              fit: 'inside',
-            }
-          : juan
-            ? { height: palmHeights[cell], width: 222, fit: 'inside' }
-            : churumbel
-              ? {
-                  height: [
-                    188, 188, 140, 177, 190, 202, 151, 179, 174, 58, 204, 131, 136, 137, 182, 188, 157,
-                    126, 192, 178, 180, 189, 182, 181,
-                  ][sheet * 6 + i],
-                }
-              : lazaro
+      const target = fede
+        ? {
+            height: [
+              188, 192, 139, 188, 188, 207, 151, 181, 178, 62, 202, 149,
+              133, 129, 184, 181, 185, 128, 188, 182, 170, 190, 166, 216,
+            ][cell],
+            width: 220,
+            fit: 'inside',
+          }
+        : paco
+          ? { height: patentHeights[cell], width: 222, fit: 'inside' }
+          : emilio
+            ? {
+                height: [
+                  195, 191, 148, 190, 195, 211, 154, 183, 187, 86, 218, 139, 145, 124, 187, 193, 166, 135,
+                  198, 181, 160, 197, 186, 192,
+                ][cell],
+                width: 222,
+                fit: 'inside',
+              }
+            : juan
+              ? { height: palmHeights[cell], width: 222, fit: 'inside' }
+              : churumbel
                 ? {
                     height: [
-                      207, 206, 151, 207, 207, 214, 150, 192, 207, 48, 207, 178, 143, 134, 199, 204, 166,
-                      141, 207, 207, 176, 213, 181, 207,
+                      188, 188, 140, 177, 190, 202, 151, 179, 174, 58, 204, 131, 136, 137, 182, 188, 157,
+                      126, 192, 178, 180, 189, 182, 181,
                     ][sheet * 6 + i],
                   }
-                : bed
-                  ? sheet === 0 && i < 3
-                    ? { height: [191, 182, 164][i] }
-                    : { width: 138 }
-                  : { width: Math.min(size, Math.round((r - l + 1) * (pilar ? 0.38 : 0.43))) }
+                : lazaro
+                  ? {
+                      height: [
+                        207, 206, 151, 207, 207, 214, 150, 192, 207, 48, 207, 178, 143, 134, 199, 204, 166,
+                        141, 207, 207, 176, 213, 181, 207,
+                      ][sheet * 6 + i],
+                    }
+                  : bed
+                    ? sheet === 0 && i < 3
+                      ? { height: [191, 182, 164][i] }
+                      : { width: 138 }
+                    : { width: Math.min(size, Math.round((r - l + 1) * (pilar ? 0.38 : 0.43))) }
       // Reduce grain on Juan’s original sprites while retaining the fine facial outlines.
       if (juan) sprite.linear([1.04, 1.12, 0.99, 1], [-2, 0, -2, 0])
       const { data: input, info: dim } = await sprite
@@ -347,6 +364,17 @@ async function packFighter(sheets, primary, alternate) {
         data[i] = Math.min(255, b * 1.35)
         data[i + 1] = Math.round(g * 0.52)
         data[i + 2] = Math.min(255, b * 1.22)
+      }
+      continue
+    }
+    if (fede) {
+      // The alternate strip is violet. Keep the national flag in its original colours.
+      const flag = i / 4 % info.width >= 448 && Math.floor(i / 4 / info.width) >= 1568 &&
+        Math.floor(i / 4 / info.width) < 1633
+      if (!flag && b > r * 1.08 && b > g * 1.04 && b > 80) {
+        data[i] = Math.round(b * 0.72)
+        data[i + 1] = Math.round(g * 0.36)
+        data[i + 2] = Math.min(255, b * 1.07)
       }
       continue
     }

@@ -14,6 +14,12 @@ const ink = '#0c0921',
   cream = '#fff6db',
   yellow = '#ffdb46'
 const themes: Record<string, { shade: string; color: string; title: string[]; ko: string }> = {
+  fede: {
+    shade: '#08418a',
+    color: '#78e1ff',
+    title: ['TE LA HAGO', 'CORTA…'],
+    ko: 'FIN DEL AUDIO 1 DE 17.',
+  },
   paco: {
     shade: '#035565',
     color: '#ffe044',
@@ -557,7 +563,21 @@ export function finale(
     ty = 296 - 77 * Math.sin(launch * Math.PI),
     angle = launch * 0.92,
     scale = 205
-  if (id === 'paco') {
+  if (id === 'fede') {
+    pose = t < 8 ? 'chat' : t < 26 ? 'monologue' : 'argentina'
+    size = 254
+    x = 132
+    tx = 425 + 88 * launch
+    ty = 297 - 100 * Math.sin(launch * Math.PI)
+    angle = launch * 1.26
+    // A voice note whose peaks travel across the stage with the hit.
+    for (let j = 0; j < 39; j++) {
+      const h = 6 + (12 + 30 * Math.sin(j * 2.7) ** 2) * Math.sin(t * 0.26 - j * 0.4) ** 2
+      const color = j / 39 < t / 16 ? cream : theme.color
+      rect(c, 207 + j * 6, 166 - h, 5, h * 2, ink)
+      rect(c, 208 + j * 6, 168 - h, 3, h * 2 - 4, color)
+    }
+  } else if (id === 'paco') {
     lamp(c, t)
     x = 119
     size = 284
@@ -683,6 +703,15 @@ export function finale(
     lastCroquette(c, t)
     if (t >= 15 && t < 33) caption(c, '¡PLAS!', 442, 78, 42, yellow, 179, 6)
     if (t >= 38 && f.ko) caption(c, 'LA ÚLTIMA ES MÍA', 338, 83, 27, cream, 324, 5)
+  }
+  if (id === 'fede') {
+    c.save()
+    c.translate(335, 83)
+    if (p.face < 0) c.scale(-1, 1)
+    rect(c, -102, -21, 204, 42, ink)
+    rect(c, -99, -18, 198, 36, theme.color)
+    caption(c, t < 28 ? '▶  47:32   ×2' : '¿ME SEGUÍS?', 0, 0, 22, ink, 180, 0)
+    c.restore()
   }
   if (id === 'pilar' && t >= 10) grade(c, t)
   if (id === 'churumbel' && t >= 15) {

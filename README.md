@@ -84,11 +84,18 @@ En combate, pulsa **Esc → Cómo jugar** para consultar las técnicas y los com
 | Pilar | ¡Sacad medio folio! | ¡Parte directo a iSéneca! | ¡Levanta la mano! | Go, went… ¡a septiembre! |
 | Juan de la Palmilla | La larga | Con carrerilla | Por debajo de la barbilla | ¡No hay juego pa nadie, compi! |
 | Lázaro | ¡Es mi primer vuelo! | ¡Cierro el portátil y salgo! | ¡Al compartimento superior! | ¡Solo ida a Bangkok! |
+| Fede | ¡Tomá mate! | ¡Sale el asadito! | ¡Al Obelisco! | Te la hago corta |
 | Paco Pepe | Tostá a domicilio | Aspiradora sin frenos | Paraguas de interior | El apagaluces |
 | Emilio El Palini | La última calá | ¡Que va la pala! | Cucharón pa arriba | ¡Máquina a 180 BPM! |
 
 <details>
 <summary><strong>Pasivas y trucos de cada luchador</strong></summary>
+
+### Fede · El 10 del chamuyo
+
+Con **R** lanza un mate que se esquiva agachándose. Al acertar, frena el avance del rival durante 3,5 segundos o 5 si completa **F → F → R**. Avanza y pulsa **R** para entrar con la parrilla. Con **T** manda un audio de cuatro golpes y remata con la bandera argentina.
+
+**Puro chamuyo** suma 12 de energía si termina de provocar con **Q** cerca del rival. Un golpe a tiempo le corta el discurso.
 
 ### Paco Pepe · El inventor de Sevilla
 
@@ -159,6 +166,7 @@ Empieza cerca del rival y pulsa el siguiente botón al conectar cada golpe. El s
 | Seba | Mano invisible | F → F → V → G | El gancho retiene el 30 % de la energía nueva. Entrenamiento siempre rellena la barra. |
 | Pilar | Jefatura de estudios | F → G → B | La embestida confisca el puño fuerte. Pilar también puede responder con un puño rápido acelerado tras bloquear. |
 | Juan de la Palmilla | Ni una papa más | F → V → B | La larga corta la ganancia de energía del rival. |
+| Fede | Ronda de mate | F → F → R | El mate caliente reduce un 25 % la velocidad de avance. |
 | Paco Pepe | Desayuno completo | F → G → R | La manteca de la tostá reduce un 30 % la velocidad de retroceso. |
 | Emilio El Palini | Licencia de derribo | F → G → avance+R | La pala deja escombros y reduce la altura del salto rival un 25 %. |
 | Lázaro | Escala en Bangkok | V → G → avance+R | El dron satura al rival con avisos de IA y desactiva la carrera de doble toque. |
@@ -282,6 +290,10 @@ Git ignora el HTML generado, `dist/`, `.vercel/`, las capturas, los vídeos de p
 
 <details>
 <summary><strong>Notas de versiones anteriores</strong></summary>
+
+### Fede · v0.18
+
+Fede entra con la bandera argentina, lanza mates y embiste con la parrilla. Tiene 24 poses, una camiseta violeta para el segundo jugador y diálogos propios con todos sus rivales.
 
 ### Marcador y piques · v0.17
 

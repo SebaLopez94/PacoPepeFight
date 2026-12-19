@@ -97,6 +97,16 @@ const rigs: Record<string, Rig> = {
     shift: 3,
     guard: 2.6,
   },
+  fede: {
+    hip: 142,
+    rear: [100, 79, 170, 61, 205, -1],
+    front: [122, 146, 170, 153, 205, 1],
+    neck: 80,
+    hands: [110, 93, 145, 88],
+    breath: 2.7,
+    shift: 2.5,
+    guard: 2.1,
+  },
   paco: {
     hip: 149,
     rear: [104, 80, 173, 65, 204, -1],

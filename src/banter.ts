@@ -1,7 +1,20 @@
 // Each pairing is directional. The first player to provoke sets up the joke.
 type Exchange = readonly [opener: string, reply: string]
 const exchanges: Record<string, Record<string, Exchange>> = {
+  fede: {
+    churumbel: ['Che, ¿vos hacés fuego?', '¡QUE SE APARTE EL DE LA BARBACOA!'],
+    aj: ['¿Venís al asado?', '¿Se puede por Teams?'],
+    coca: ['¿Me cuidás la yerba un rato?', '¿Con qué papel te la devuelvo?'],
+    seba: ['¿Cómo se dice «te extraño»\nen japonés?', 'Te ha bloqueado en tres idiomas.'],
+    pilar: ['¿Se dice «I love you» o «I love u»?', 'En tu caso, «seen at 12:04».'],
+    lazaro: ['¿Estás soltero en Tailandia?', 'En España tampoco me hacen caso.'],
+    juan: ['Che, ¿qué punto querés la carne?', '¡EL PUNTO EN LA BOCA, COMPI!'],
+    emilio: ['¿Me pinchás algo romántico?', 'Te he puesto el buzón de voz.'],
+    paco: ['¿Me fabricás un mate que hable?', '¿Y cuándo va a poder hablar?'],
+    fede: ['Dale, hablá vos primero.', 'Mentira. Ya arrancaste.'],
+  },
   paco: {
+    fede: ['He inventao el botón de silencio.', 'Dámelo. Mi ex te lo compra.'],
     churumbel: ['Te he inventao un dedal antibalas.', '¿Y ahora por dónde sale la bala?'],
     aj: ['Andrés, he inventao una cama\nque te lleva al trabajo.', '¿Tú me quieres matar?'],
     coca: ['Coca, mira. Un mechero solar.', 'Paco, son las tres de la mañana.'],
@@ -13,6 +26,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     paco: ['¡Funciona la fotocopiadora!', 'Sí. Y sigo debiendo la hipoteca.'],
   },
   emilio: {
+    fede: ['¿Cuánto dura tu sesión, Fede?', '¿Con o sin el contexto?'],
     paco: ['¿Me haces unos cascos sin cable?', 'Toma las tijeras.'],
     churumbel: ['Churumbel, ¿me das fuego?', '¿Tú has visto una gasolinera\ncon anillos?'],
     aj: ['Andrés, te he puesto en lista.', '¿En la del especialista?'],
@@ -24,6 +38,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     emilio: ['¿Quién está pinchando entonces?', 'El de la radial. Ni se ha enterao.'],
   },
   juan: {
+    fede: ['¡LLEVO DOS HORAS SIN COMER!', 'Y yo sin dar vuelta la tira.'],
     paco: ['¡ME HAS TIRAO LA TOSTÁ!', 'Tú has pedío una volando.'],
 
     emilio: ['¡BAJA ESO, QUE ESTOY COMIENDO!', 'Es el ralentí, Juan.'],
@@ -36,6 +51,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     juan: ['¡A VER QUIÉN TOCA LA ÚLTIMA!', '¡QUE SE ENFRÍE!'],
   },
   churumbel: {
+    fede: ['¡Arriba las manos, argentino!', '¿Otra vez penales? Dale, atajo yo.'],
     paco: ['Paco, ¿eso explota?', 'En las instrucciones pone que no.\nLas he escrito yo.'],
 
     emilio: ['¡Arriba las caras, Palini!', 'Tú deja el dedo ahí.\nQue me falta una aguja.'],
@@ -48,6 +64,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     pilar: ['Pilar, ¿puedo ir al baño?', 'En inglés, Churumbel.\nY baja el dedo.'],
   },
   aj: {
+    fede: ['Me han mandao reposo absoluto.', 'Perfecto. Vos escuchá.'],
     paco: ['¿Tienes algo pa la tos?', 'Un silenciador. Te vas a hinchar\nde toser, pero yo duermo.'],
 
     emilio: ['Emilio, me pita el oído.', 'Es la marcha atrás, Andrés.\n¡Apártate!'],
@@ -69,6 +86,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     pilar: ['Pilar, hoy falto. Tengo 37,1.', 'De fiebre, ¿no?\nDe asistencia ni de coña.'],
   },
   coca: {
+    fede: ['¿Eso verde es pa compartir?', 'Sí, pero sacá el mechero del mate.'],
     paco: ['Paco, el ventilador echa calor.', 'Es de Sevilla. ¿Qué va a echar?'],
 
     emilio: ['¿Tú también ves humo?', 'El tuyo sí. El mío ya se ha ido.'],
@@ -84,6 +102,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     pilar: ['¿Cómo se dice «voy ciego»\nen inglés?', 'En tu caso, «as usual».'],
   },
   seba: {
+    fede: ['Si inviertes desde hoy, en 30 años…', '¡Pará, que el pesado era yo!'],
     paco: ['¿Cuánto vale la patente?', 'Doce euros. Te doy veinte\nsi te llevas el aparato.'],
 
     emilio: ['¿Tú en qué fondo inviertes?', 'En el de la zanja.\nLlevo dos metros.'],
@@ -102,6 +121,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     pilar: ['Pilar, ¿me subes el 4,9 al cinco?', '¿Ahora sí quieres que\nintervenga el Estado?'],
   },
   pilar: {
+    fede: ['Fede, resume el texto en dos líneas.', '¿Puedo mandarte un audio?'],
     paco: ['Paco, esto no tiene ni pies\nni cabeza.', 'Espérate, que se lo monto.'],
 
     emilio: ['Emilio, el verbo «to dig».', 'Dig, dug, dug.\nY a las tres, pa casa.'],
@@ -126,6 +146,7 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     ],
   },
   lazaro: {
+    fede: ['Mi IA te resume los audios.', '¿Y por qué está llorando?'],
     paco: ['¿Eso lleva inteligencia artificial?', 'Lleva dos pilas y una aceituna.'],
 
     emilio: ['¿Has pinchao en Ibiza?', 'Una tubería.\nSalí hasta en el periódico.'],

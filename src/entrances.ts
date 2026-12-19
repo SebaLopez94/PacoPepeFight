@@ -20,6 +20,7 @@ const lines: Record<string, string> = {
   seba: 'Solo traigo equipaje de mano.',
   pilar: '¿Presente? Ya veremos.',
   emilio: '¡Abrid paso, que traigo máquina!',
+  fede: '¡Un aplauso para el asador!',
   paco: '¿Y el freno dónde lo puse?',
   juan: '…',
   lazaro: '¿Dónde se aparca esto?',
@@ -154,7 +155,12 @@ export function entrance(c: Pen, art: Art, m: Match, p: Fighter, t: number) {
     }
     c.restore()
   }
-  if (id === 'paco') {
+  if (id === 'fede') {
+    shade(run)
+    actor(t < 37 ? 'ram' : t < 63 ? 'argentina' : t < 79 ? 'kiss' : 'idle', run)
+    dust(35)
+    if (t >= 63 && t < 82) stamp(c, 'heart', 34 + (t - 63) * 2, -110 - (t - 63), 1.6)
+  } else if (id === 'paco') {
     const x = -228 + 257 * ease(t / 43) - 29 * ease((t - 43) / 17)
     shade(x)
     actor(

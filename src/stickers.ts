@@ -12,6 +12,23 @@ const shapes = {
     'p.............p..',
     'p.............p..',
   ].map((row) => row + '..' + row),
+  mate: [
+    '............ww.',
+    '...........wb..',
+    '..........wb...',
+    '.........wb....',
+    '...wyyGGGwbw...',
+    '..wGGgGgggGgw..',
+    '..bwwwwwwwwwb..',
+    '...obbbbbbbo...',
+    '..oyoooccccss..',
+    '.oyooocccccccs.',
+    '.oooocccccccss.',
+    '..ooccccccsss..',
+    '...occccccss...',
+    '....cssssss....',
+    '....bbbbbbb....',
+  ],
   leaf: [
     '........g........',
     '........g........',
@@ -96,6 +113,8 @@ const colors: Record<string, string> = {
   b: '#92ddf2',
   y: '#ffd347',
   o: '#da7226',
+  c: '#98411c',
+  s: '#521d24',
 }
 type Sticker = keyof typeof shapes
 const cache = new Map<Sticker, HTMLCanvasElement>()

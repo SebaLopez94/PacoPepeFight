@@ -69,6 +69,8 @@ type Impact = {
 const overlaps = (a: Box, b: Box) =>
   a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h
 const specialKeys: Attack[] = ['ram', 'upper', 'slipper', 'super']
+// Horizontal release point relative to the fighter, in stage pixels.
+const releaseX: Partial<Record<Pose, number>> = { mate: 59, toaster: 58, finger: 68, paperPlane: 66 }
 const projectileSound: Partial<Record<Pose, Effect['kind']>> = {
   mate: 'pour',
   toaster: 'bell',
@@ -498,10 +500,7 @@ export class Match {
       if (a.key === 'slipper' && !m.reach) {
         this.shots.push({
           owner: p.id,
-          x:
-            p.x +
-            p.face *
-              (m.pose === 'toaster' ? 58 : m.pose === 'finger' ? 68 : m.pose === 'paperPlane' ? 66 : 42),
+          x: p.x + p.face * (releaseX[m.pose] ?? 42),
           y:
             p.y -
             (m.pose === 'toaster' ? 104 : m.pose === 'finger' ? 103 : m.pose === 'smokeRing' ? 114 : 98),
