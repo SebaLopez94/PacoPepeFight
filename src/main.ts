@@ -214,6 +214,8 @@ function select(index: number) {
   cursor = (index + n) % n
   if (page === 'stage') {
     view.arena = arenas[cursor]
+    const caption = screen.querySelector<HTMLElement>('.stage-caption')!
+    caption.innerHTML = pixel(view.arena.name, 30) + '<span>' + stageLines[view.arena.image] + '</span>'
     screen
       .querySelectorAll<HTMLElement>('.stage')
       .forEach((card, i) => card.setAttribute('aria-pressed', String(i === cursor)))
@@ -733,6 +735,12 @@ function fighters() {
   )
   return '<div class="fighters">' + cards.join('<div class="versus">VS</div>') + '</div>'
 }
+const stageLines = {
+  bar: 'El que pierda paga la ronda. Y la que debe del viernes.',
+  islantilla: 'Hay una toalla en el ring desde las siete de la mañana.',
+  colombinas: 'Tres golpes, dos fichas y un peluche del Betis.',
+  malpica: 'Eran dos temitas y pa casa. Es lunes.',
+}
 function stages() {
   choices = arenas.map((a) => option(a.name, () => go('versus')))
   const cards = arenas
@@ -742,7 +750,7 @@ function stages() {
       <img src="${sources[a.image]}" alt="">
       <span class="stage-no">0${i + 1}</span>
       <span class="stage-info">
-        ${pixel(a.name, 20)}
+        ${pixel(a.name, 16)}
         <span class="small">${a.place} · ${a.time}</span>
       </span>
     </button>`,
@@ -750,7 +758,7 @@ function stages() {
     .join('')
   return layer(
     'Elige escenario',
-    '<div class="stages">' + cards + '</div>',
+    '<div class="stage-caption" aria-live="polite"></div><div class="stages">' + cards + '</div>',
     hints('¡A LUCHAR!', 'HUELVA · ESPAÑA'),
     'stage-picker',
   )
@@ -797,6 +805,7 @@ function pauseQuip() {
   return {
     bar: '¿Quién ha pedío la cuenta en mitad de la pelea?',
     colombinas: 'La noria sigue cobrando por minuto.',
+    malpica: '¿Quién ha parao la música? ¡Que estaba entrando el bajo!',
     islantilla: 'Un momento, que me entra arena en el mando.',
   }[view.arena.image]
 }

@@ -16,7 +16,8 @@ async function run() {
     const key = (text) => p.keyboard.press(text)
     const bar = 'Bar Paco Pepe',
       beach = 'Playa de Islantilla',
-      fair = 'Las Colombinas'
+      fair = 'Las Colombinas',
+      rave = 'Rave de Malpica'
     const selected = async (name) =>
       assert.equal(await button(name).getAttribute('aria-pressed'), 'true')
     const checkFight = async (name) => {
@@ -67,6 +68,30 @@ async function run() {
     await key('ArrowRight')
     await selected(fair)
     await key('ArrowRight')
+    await selected(rave)
+    await p.waitForTimeout(250)
+    await p.screenshot({ path: '.qa/malpica-menu.png' })
+    await key('Enter')
+    await p.waitForTimeout(180)
+    const cardsFit = await p.locator('.fighter').evaluateAll(cards => cards.map(card => {
+      const box = card.getBoundingClientRect()
+      const sprite = card.querySelector('canvas').getBoundingClientRect()
+      return sprite.left >= box.left && sprite.right <= box.right &&
+        sprite.top >= box.top && sprite.bottom <= box.bottom
+    }))
+    assert.deepEqual(cardsFit, [true, true])
+    await p.screenshot({ path: '.qa/versus.png' })
+    await key('Enter')
+    await p.waitForTimeout(550)
+    assert.equal(await p.locator('#screen').getAttribute('data-page'), 'fight')
+    await p.screenshot({ path: '.qa/malpica-fight.png' })
+    await key('Escape')
+    await button('Menú principal').click()
+    await button('Jugar').click()
+    await button('Entrenamiento').click()
+    await button('Pilar').click()
+    await selected(rave)
+    await key('ArrowRight')
     await selected(bar)
     await button(fair).hover()
     await selected(fair)
@@ -95,7 +120,7 @@ async function run() {
     await button('Reiniciar').click()
     assert.equal(await p.locator('#screen').getAttribute('data-page'), 'fight')
     assert.deepEqual(errors, [])
-    console.log('All three stages passed via pointer, touch, keyboard and back navigation')
+    console.log('All four stages passed via pointer, touch, keyboard and back navigation')
   } finally {
     await browser.close()
   }

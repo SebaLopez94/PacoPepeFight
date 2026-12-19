@@ -34,6 +34,7 @@ export const arenas = [
   { name: 'Bar Paco Pepe', place: 'Huelva', time: 'Atardecer', image: 'bar' },
   { name: 'Playa de Islantilla', place: 'Costa de la Luz', time: 'Tarde', image: 'islantilla' },
   { name: 'Las Colombinas', place: 'Huelva', time: 'Noche', image: 'colombinas' },
+  { name: 'Rave de Malpica', place: 'Malpica', time: 'Madrugada', image: 'malpica' },
 ] as const
 export const poses = {
   kiss: 18,

@@ -3,6 +3,11 @@ import { arenas, rules as R } from './content.ts'
 
 type Venue = (typeof arenas)[number]['image']
 const crowd: Record<Venue, string[]> = {
+  malpica: [
+    '¡El de la silla lleva así desde el jueves!',
+    '¡Se le ha caído la mandíbula y sigue bailando!',
+    '¡Ese guantazo ha entrao a tempo!',
+  ],
   bar: [
     '¡Apúntaselo al que está en el suelo!',
     '¡El que pierda paga las dos!',

@@ -156,6 +156,27 @@ export class Renderer {
   backdrop(time: number, arena: boolean) {
     const c = this.c
     c.drawImage(arena ? this.art[this.arena.image] : this.art.cover, 0, 0, R.width, R.height)
+    if (arena && this.arena.image === 'malpica') {
+      if (this.settings.flashes) {
+        c.save()
+        c.globalCompositeOperation = 'lighter'
+        for (const side of [-1, 1]) {
+          const x = side < 0 ? 206 : 469
+          const y = side < 0 ? 28 : 32
+          const color = side < 0 ? '#99ff38' : '#ff39e6'
+          this.glow(x, y, 15 + 5 * Math.cos(time / 68), color + '88')
+          c.fillStyle = color + '45'
+          const end = x + side * (106 + 100 * Math.sin(time / 730 + side))
+          c.beginPath()
+          c.moveTo(x, y)
+          c.lineTo(end, 0)
+          c.lineTo(end + 16, 0)
+          c.fill()
+        }
+        c.restore()
+      }
+      return
+    }
     if (arena && this.arena.image === 'islantilla') {
       coast(c, time)
       return
@@ -605,6 +626,16 @@ export class Renderer {
     c.save()
     if (!this.debug) this.impact.camera(c, m, fraction, this.settings.shake)
     this.backdrop(time, true)
+    if (this.arena.image === 'malpica') {
+      // Separate the fighters from the crowd without dimming the dance floor.
+      const shade = c.createLinearGradient(0, 76, 0, 278)
+      shade.addColorStop(0, '#10082500')
+      shade.addColorStop(0.52, '#10082570')
+      shade.addColorStop(0.82, '#10082570')
+      shade.addColorStop(1, '#10082500')
+      c.fillStyle = shade
+      c.fillRect(0, 76, R.width, 202)
+    }
     if (m.phase === 'intro' && m.age < 89 && !this.debug) {
       c.restore()
       this.rect(0, 0, 640, 18, ink)

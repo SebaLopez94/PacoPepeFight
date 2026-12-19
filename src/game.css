@@ -29,7 +29,7 @@ body {
   transform: translate(-50%, -50%) scale(var(--scale, 1));
   isolation: isolate;
 }
-canvas,
+#world,
 #screen,
 #screen:after {
   position: absolute;
@@ -527,16 +527,34 @@ canvas.sprite.animated {
   transform: skew(-9deg) rotate(-8deg);
 }
 .layer.stage-picker {
-  gap: 62px;
-  padding-bottom: 48px;
-  background: linear-gradient(180deg, #0b0726bf, #0a0824b8 48%, #07051cf5);
+  justify-content: flex-end;
+  gap: 26px;
+  padding-bottom: 93px;
+  background: linear-gradient(#06041cdb, transparent 22%, transparent 42%, #06041ced 60%, #07051c 95%);
+}
+.stage-picker h1 {
+  position: absolute;
+  top: 34px;
+}
+.stage-caption {
+  width: 1184px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding-left: 16px;
+  border-left: 8px solid var(--gold);
+  text-shadow: 2px 3px #09091d;
+}
+.stage-caption span {
+  font: italic 700 22px Arial;
+  color: #ffe599;
 }
 .stages {
   display: grid;
   width: 1184px;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 28px;
+  gap: 20px;
 }
 .stage {
   position: relative;
@@ -573,7 +591,7 @@ canvas.sprite.animated {
 }
 .stage img {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 126px;
   object-fit: cover;
   display: block;
 }
@@ -581,12 +599,15 @@ canvas.sprite.animated {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
-  padding: 23px 10px 16px;
+  gap: 7px;
+  padding: 13px 8px 8px;
   border-top: 3px solid currentColor;
 }
 .stage-info .type {
   max-width: 100%;
+}
+.stage-info .small {
+  font-size: 15px;
 }
 @media (prefers-reduced-motion: reduce) {
   .stage {
