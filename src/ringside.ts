@@ -20,7 +20,7 @@ const crowd: Record<Venue, string[]> = {
   ],
 }
 const excuses: Record<string, string> = {
-  fede: '¡Pedí el VAR y me trajeron la carta de vinos!',
+  fede: '¡La puta madre, justo ahora miraba la piba!',
   churumbel: 'Yo he contao hasta diez. ¿No se ganaba así?',
   aj: '¿Me mandas el vídeo? Es pa la mutua.',
   coca: '¿Ya ha empezao? Estaba en el inventario.',
@@ -32,7 +32,7 @@ const excuses: Record<string, string> = {
   paco: 'Espera, que tengo el mando del garaje.',
 }
 const heckles: Record<string, string> = {
-  fede: '¡Y eso que iba a ser cortito!',
+  fede: '¡Ponelo a velocidad doble!',
   churumbel: '¡Y con un dedo!',
   aj: '¡Eso se pega!',
   coca: '¡Se ha levantao de la silla!',
@@ -44,7 +44,7 @@ const heckles: Record<string, string> = {
   paco: '¡Pues sí que funciona!',
 }
 const blocks: Record<string, string> = {
-  fede: '¡Otra vez en visto!',
+  fede: '¡Bloqueado hasta en Tinder!',
   churumbel: '¡Me has rayao el anillo!',
   aj: '¡Estoy de baja!',
   coca: '¡Escudo de sombrilla!',
