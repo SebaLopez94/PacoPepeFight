@@ -1,0 +1,54 @@
+// Check the shipped WebPs, not just the indices in the animation tables.
+const sharp = require('sharp')
+const assert = require('node:assert/strict')
+async function run() {
+  const { roster } = await import('../src/roster.ts')
+  const { tile } = await import('../src/sprites.ts')
+  let checked = 0
+  const sheets = roster.map((f) => [f.colors, f.rows])
+  sheets.push([['ajBed', 'ajBedPurple'], 4])
+  for (const [colors, rows] of sheets) {
+    let reference
+    for (const name of colors) {
+      const { data, info } = await sharp('assets/' + name + '.webp')
+        .extractChannel('alpha')
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      assert.equal(info.width, tile * 3, name)
+      assert.equal(info.height, tile * rows, name)
+      if (name === 'paco' || name === 'pacoPlum') {
+        // The idle sleeve, chest and coat lining must survive the magenta key.
+        const patches = [[69, 103, 84, 119], [90, 93, 135, 135], [104, 170, 116, 178]]
+        for (const [left, top, right, bottom] of patches) {
+          for (let y = top; y <= bottom; y++) {
+            for (let x = left; x <= right; x++) {
+              assert.ok(data[y * info.width + x] >= 250, name + ' transparent coat at ' + x + ',' + y)
+            }
+          }
+        }
+      }
+      if (reference) assert.ok(reference.equals(data), name + ' palette changed sprite silhouettes')
+      reference = data
+      for (let i = 0; i < rows * 3; i++) {
+        let ink = 0,
+          base = false
+        for (let y = 0; y < tile; y++) {
+          const start = (Math.floor(i / 3) * tile + y) * info.width + (i % 3) * tile
+          for (let x = 0; x < tile; x++) {
+            if (data[start + x] < 100) continue
+            ink++
+            if (y === tile - 1) base = true
+            assert.ok(y > 0, name + ' cell ' + i + ' touches upper boundary')
+          }
+        }
+        assert.ok(ink > 1000 && base, name + ' cell ' + i + ' missing, empty or off baseline')
+        checked++
+      }
+    }
+  }
+  console.log(checked + ' cells checked across both palettes')
+}
+run().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

@@ -1,0 +1,68 @@
+import { moves } from './content.ts'
+import type { Profile } from './content.ts'
+
+export const report = { warnings: 3, energy: 20 }
+export const lesson = ['GO', 'WENT', 'GONE', '¡SIN RECREO!']
+export const pilar: Profile = {
+  id: 'pilar',
+  name: 'Pilar',
+  title: 'Miss Pilar',
+  portrait: 'pilarPortrait',
+  colors: ['pilar', 'pilarMint'],
+  rows: 8,
+  intro: '¿Puedo ir al baño? No sé, ¿puedes? In English, please.',
+  win: '¿Revancha? Se dice recuperación. Y entra todo.',
+  passive: 'A la tercera, parte',
+  description: 'Cada tres bloqueos con el iPad, ganas 20 de energía.',
+  ability: 'discipline',
+  taunts: [
+    '¿Que si entra la patada?\nA ti te ha entrado entera.',
+    'Has copiado hasta el\n«Aquí tienes tu redacción».',
+    'Te he puesto un positivo.\nEn el parte de lesiones.',
+    'Ese «sorry» te ha salido bien.\nAhora sin dientes.',
+    '¿Medio punto por venir?\n¡Pues ven!',
+    'En tu nivel de inglés pone B2.\n¿Eso es tu plaza de garaje?',
+  ],
+  moves: {
+    ...moves,
+    jab: { ...moves.jab, name: 'Shhh!', start: 3, reach: 62, power: 43 },
+    punch: { ...moves.punch, name: 'El present es perfect. Tú no.', reach: 75, power: 99 },
+    kick: { ...moves.kick, name: 'Sit down!', start: 5, reach: 83 },
+    heavy: { ...moves.heavy, name: '¡Al pasillo, please!', reach: 91, power: 132 },
+    grab: { ...moves.grab, name: 'Mañana vienes con tu madre', stun: 34 },
+    slipper: {
+      ...moves.slipper,
+      name: '¡Sacad medio folio!',
+      pose: 'paperPlane',
+      start: 12,
+      speed: 6.6,
+      power: 73,
+      recovery: 21,
+    },
+    ram: {
+      ...moves.ram,
+      name: '¡Parte directo a iSéneca!',
+      pose: 'tablet',
+      reach: 70,
+      start: 8,
+      advance: 8.5,
+      power: 115,
+    },
+    upper: { ...moves.upper, name: '¡Levanta la mano!', start: 5, power: 124 },
+    super: {
+      ...moves.super,
+      name: 'Go, went… ¡a septiembre!',
+      pose: 'order',
+      start: 13,
+      beat: 15,
+      active: 15 * lesson.length,
+      advance: 0,
+      reach: 186,
+      power: 63,
+      finisher: 172,
+      stun: 21,
+      push: 0.3,
+    },
+    taunt: { ...moves.taunt, name: 'Abriendo iSéneca', pose: 'marking' },
+  },
+}

@@ -1,0 +1,766 @@
+import { FightHud, roundIntro } from './hud.ts'
+import { side } from './ringside.ts'
+import { cab, machinery, rave, rings, bassWave } from './excavator.ts'
+import { toast } from './paco.ts'
+import { boom } from './boom.ts'
+import { sprite, visibleAction } from './animation.ts'
+import { drawCel, tile } from './sprites.ts'
+import { drawStance } from './stance.ts'
+import { atmosphere, smokeWave } from './trip.ts'
+import { sneezeCel } from './aj.ts'
+import { drone } from './drone.ts'
+import { boarding } from './lazaro.ts'
+import { lesson } from './pilar.ts'
+import { drawMarket, drawYen } from './market.ts'
+import { arenas, palette, poses, rules as R, clamp } from './content.ts'
+import { coast } from './islantilla.ts'
+import { colombinas } from './colombinas.ts'
+import { stamp } from './stickers.ts'
+import { finale, intro, revealAmount } from './cinema.ts'
+import { weight, ImpactFX } from './impact.ts'
+import { entrance } from './entrances.ts'
+import type { Settings, Pose } from './content.ts'
+import type { Fighter, Match, Box } from './combat.ts'
+type Art = Record<string, HTMLImageElement>
+type Particle = { x: number; y: number; vx: number; vy: number; ttl: number; color: string }
+const isCasting = (p: Fighter) => p.action?.key === 'super' && p.action.age === 0
+const colors = ['#ff5039', '#42cdff']
+const gold = '#ffda44',
+  ink = '#08061d'
+const poseOffsets: Partial<Record<Pose, number>> = {
+  springOut: 34,
+  springBox: 14,
+  plunger: 24,
+  toaster: 10,
+  angryLowSlap: 18,
+  angryAir: 21,
+  angryUpper: 7,
+  slap: 14,
+  backhand: 18,
+  lunge: 19,
+  lowSlap: 13,
+  lowBackhand: 19,
+  smack: 20,
+  angrySlap: 19,
+  angryBackhand: 18,
+  doublePalm: 20,
+  kick: 26,
+  punch: 12,
+  ram: 8,
+  hurt: -9,
+  cross: 16,
+  lowPunch: 13,
+  sweep: 24,
+  flying: 21,
+  knee: -9,
+  cooler: 10,
+  chair: 7,
+  laptop: 7,
+  cast: 7,
+  suitcase: 6,
+  kanji: 9,
+  portfolio: 6,
+  paperPlane: 13,
+  tablet: 10,
+  order: 12,
+  fail: 8,
+  notebook: 11,
+  board: 14,
+  launch: 12,
+  selfie: 9,
+  finger: 14,
+  doubleShot: 14,
+}
+// Keep the movement of the drawing independent of reach and collision timing.
+function motion(p: Fighter) {
+  const action = p.action
+  if (action) {
+    const move = p.moves[action.key]
+    const f = action.age - move.start
+    const strike = action.key !== 'taunt' && action.key !== 'super'
+    if (strike && f < 0) {
+      const windup = Math.sin((Math.PI * action.age) / move.start)
+      return { x: -4 * windup, y: 0 }
+    }
+    if (strike) {
+      const drive = clamp((move.active + 7 - f) / 8, 0, 1)
+      return { x: 5 * drive, y: 0 }
+    }
+    if (move.beat && f >= 0 && f < move.active) {
+      const beat = Math.sin((Math.PI * (f % move.beat)) / move.beat)
+      return { x: 4 * beat, y: 0 }
+    }
+  }
+  return { x: 0, y: 0 }
+}
+export class Renderer {
+  arena: (typeof arenas)[number] = arenas[1]
+  c: CanvasRenderingContext2D
+  art: Art
+  settings: Settings
+  private particles: Particle[] = []
+  debug = false
+  private impact = new ImpactFX()
+  private flash = 0
+  private previous = 0
+  private life = [R.life, R.life]
+  reset() {
+    this.hud = new FightHud()
+    this.impact = new ImpactFX()
+    this.life = [R.life, R.life]
+    this.particles = []
+    this.flash = 0
+    this.previous = 0
+  }
+  constructor(canvas: HTMLCanvasElement, art: Art, settings: Settings) {
+    this.c = canvas.getContext('2d', { alpha: false })!
+    this.art = art
+    this.settings = settings
+    this.c.scale(2, 2)
+  }
+  private text(
+    label: string,
+    x: number,
+    y: number,
+    size: number,
+    color = '#fff7e2',
+    align: CanvasTextAlign = 'center',
+  ) {
+    const c = this.c
+    c.save()
+    c.translate(x, y)
+    c.transform(1, 0, -0.09, 1, 0, 0)
+    c.font = '900 ' + size + 'px Arial, sans-serif'
+    c.textAlign = align
+    c.lineJoin = 'round'
+    c.lineWidth = Math.max(2, size * 0.14)
+    c.strokeStyle = ink
+    c.strokeText(label, 0, 0)
+    c.fillStyle = color
+    c.fillText(label, 0, 0)
+    c.restore()
+  }
+  private rect(x: number, y: number, w: number, h: number, color: string) {
+    this.c.fillStyle = color
+    this.c.fillRect(x, y, w, h)
+  }
+  private glow(x: number, y: number, r: number, color: string) {
+    const grad = this.c.createRadialGradient(x, y, 0, x, y, r)
+    grad.addColorStop(0, color)
+    grad.addColorStop(1, '#ff912500')
+    this.c.fillStyle = grad
+    this.c.fillRect(x - r, y - r, 2 * r, 2 * r)
+  }
+  backdrop(time: number, arena: boolean) {
+    const c = this.c
+    c.drawImage(arena ? this.art[this.arena.image] : this.art.cover, 0, 0, R.width, R.height)
+    if (arena && this.arena.image === 'islantilla') {
+      coast(c, time)
+      return
+    }
+    if (arena && this.arena.image === 'colombinas') {
+      colombinas(c, time, this.settings.flashes)
+      return
+    }
+    if (arena) {
+      this.glow(275, 70, 19 + 3 * Math.sin(time / 167), '#fffcae99')
+      this.glow(177, 134, 63 + 4 * Math.sin(time / 510), '#fff18b69')
+      this.glow(401, 162, 20 + 3 * Math.sin(time / 303), '#ffe877a8')
+    } else {
+      this.glow(403, 191, 24 + 6 * Math.sin(time / 300), '#fff5898c')
+      const fade = c.createLinearGradient(0, 296, 0, 360)
+      fade.addColorStop(0, '#03031c00')
+      fade.addColorStop(1, '#03031cdd')
+      c.fillStyle = fade
+      c.fillRect(0, 296, 640, 64)
+    }
+    for (let i = 1; i <= 38; i++) {
+      const x = (i * 239 + time * 0.009 + Math.cos(i + time / 1330) * 11) % 640
+      const y = 360 - ((i * 79 + time * (0.01 + (i % 5) * 0.004)) % 360)
+      if (!arena && x > 390 && y < 170) continue
+      this.rect(x, y, i % 3 === 0 ? 2 : 1, 1, i % 2 ? '#ff8b38bc' : '#ffe58299')
+    }
+  }
+  effects(m: Match) {
+    this.impact.tick(m, sprite)
+    for (const ev of m.events) {
+      const land = ev.kind === 'land'
+      if (!land && ev.kind !== 'hit' && ev.kind !== 'block' && ev.kind !== 'super') continue
+      if (ev.kind === 'super') this.flash = 5
+      const owner = m.fighters[ev.kind === 'hit' ? 1 - ev.player : ev.player]
+      const accent = {
+        diesel: '#ffc047',
+        patent: '#ffe054',
+        patience: '#ff9258',
+        rage: '#ff7229',
+        steps: '#79e6ff',
+        interest: '#ff8bc8',
+        travel: '#62ffeb',
+        discipline: '#ff83b4',
+        afk: '#63fa79',
+      }[owner.ability]
+      const force = ev.force ?? 1
+      for (let j = 0; j < (land ? 7 : 9 + 15 * force); j++) {
+        const angle = Math.random() * Math.PI * 2,
+          v = Math.random() * (3 + force * 3) + 1
+        this.particles.push({
+          x: ev.x,
+          y: ev.y,
+          vx: Math.cos(angle) * v,
+          vy: land ? -Math.random() * 1.7 : Math.sin(angle) * v,
+          ttl: Math.random() * 9 + 6,
+          color: land
+            ? this.arena.image === 'islantilla' && j % 2
+              ? '#c37532'
+              : '#ffdea6'
+            : ev.kind === 'block'
+              ? '#65ffff'
+              : j % 2
+                ? accent
+                : j % 4
+                  ? gold
+                  : '#fff',
+        })
+      }
+    }
+  }
+  private drawBox(b: Box, color: string) {
+    this.c.strokeStyle = color
+    this.c.lineWidth = 1
+    this.c.strokeRect(b.x, b.y, b.w, b.h)
+  }
+  // Reveal the headboard and the foot of the bed behind AJ while he bends his
+  // knees. Both strips come from the sitting poses in the second atlas row.
+  private bedside(img: HTMLImageElement, frame: number, size: number) {
+    const c = this.c
+    const t = clamp(frame < 0 ? (frame + 20) / 5 : (31 - frame) / 4, 0, 1)
+    if (!t) return
+    const progress = t * t * (3 - 2 * t)
+    c.save()
+    c.scale(size / tile, size / tile)
+    c.globalAlpha = progress
+    const inset = Math.round(32 * (1 - progress))
+    c.beginPath()
+    c.rect(-69, -100, 138, 91)
+    c.clip()
+    c.translate(0, inset)
+    this.rect(-37 + inset, -41, 74 - 2 * inset, 18, '#e3c9b8')
+    this.rect(-37 + inset, -27, 74 - 2 * inset, 13, '#451626')
+    this.rect(-37 + inset, -25, 74 - 2 * inset, 8, '#b75f32')
+    c.drawImage(img, 43, 352, 39, 87, -69 + inset, -96, 39, 87)
+    c.drawImage(img, 372, 385, 33, 54, 36 - inset, -63, 33, 54)
+    c.restore()
+  }
+  private drawPlayer(p: Fighter, m: Match, fraction: number) {
+    const c = this.c
+    const pose = sprite(p, m)
+    const color = palette(m.fighters, p.id)
+    const action = visibleAction(p, m)
+    const bed = p.profile.id === 'aj' && action?.key === 'slipper'
+    const age = action?.age ?? 0
+    const frame = age - p.moves.slipper.start
+    const index = bed ? sneezeCel(frame) : poses[pose]
+    const img = this.art[bed ? (color === 'aj' ? 'ajBed' : 'ajBedPurple') : color]
+    const size = 170
+    const shift = bed ? { x: 0, y: 0 } : motion(p)
+    const offset = bed ? 0 : pose === 'levers' ? -18 : (poseOffsets[pose] ?? 0) + shift.x
+    if (p.action && ['super', 'grab', 'upper'].includes(p.action.key) && p.profile.id === 'seba') {
+      const big = p.action.key === 'super'
+      const move = p.moves[p.action.key]
+      const end = move.start + move.active
+      const side = p.face === 1 ? p.x : R.width - p.x
+      const width = big ? 124 : 68
+      const x = Math.max(4 - side, -width - 16)
+      const y = Math.max(67 - p.y, (big ? -216 : -165) + Math.sin(age / 7) * 4)
+      c.save()
+      c.translate(p.x, p.y)
+      c.scale(p.face, 1)
+      c.globalAlpha = clamp((end + 12 - age) / 12, 0, 1)
+      this.glow(x + width / 2, y + width / 2, width * 0.76, '#ff72ba99')
+      c.imageSmoothingEnabled = false
+      c.drawImage(this.art.broker, x, y, width, width)
+      for (let j = 0; j < (big ? 7 : 3); j++) {
+        const rise = (age * 1.6 + j * 23) % 88
+        stamp(
+          c,
+          j % 2 ? 'flower' : 'heart',
+          x + (j % 2 ? width : 7) + 8 * Math.sin(rise / 15 + j),
+          y + 82 - rise,
+          j % 2 ? 1 : 1.5,
+        )
+      }
+      c.restore()
+      if (!big && age < end + 6) {
+        stamp(c, 'doki', clamp(p.x, 36, 604), Math.max(87, p.y - 183), 1.5)
+      }
+    }
+    c.save()
+    c.translate(p.x, p.y)
+    c.scale(p.face, 1)
+    if (p.boosted && !p.down) this.glow(0, -54, 85, '#36ffbd88')
+    if (p.rage && !p.down) this.glow(0, -65, 86, '#ff3e2570')
+    if (p.resting && pose === 'chair') {
+      this.glow(0, -36, 76, '#4affcb69')
+      for (let j = 0; j < 5; j++) {
+        const rise = (p.idleTicks + j * 17) % 80
+        const x = -51 + j * 22 + Math.sin(rise / 10) * 4
+        this.rect(x, -rise - 15, 3, 3, '#90ffd9')
+      }
+    }
+    if (bed && index < 3) this.bedside(img, frame, size)
+    if (bed && frame < 0 && index >= 3) {
+      c.save()
+      c.globalAlpha = clamp((age - 6) / 6, 0, 1)
+      stamp(c, 'fever', 35, -92 - 5 * Math.sin(age / 4), 1.5)
+      c.restore()
+    }
+    const machine = p.profile.id === 'emilio' && action && (pose === 'levers' || pose === 'upper')
+    if (pose === 'levers') {
+      cab(c, age, false)
+      c.save()
+      c.beginPath()
+      c.rect(-40, -132, 75, 85)
+      c.clip()
+    }
+    if (pose === 'mix' || pose === 'drop') rave(c, age - p.moves.super.start, false)
+    if (pose === 'drag') stamp(c, 'leaf', 49, -126, 1.5)
+    if (!bed && !machine && !this.debug) weight(c, p, m, pose, m.freeze ? 0 : fraction)
+    if (!action && !p.dash && (pose === 'idle' || pose === 'fedUp' || pose === 'chair')) {
+      const progress = m.freeze || this.debug || m.finale ? 1 : fraction
+      const tick = m.phase === 'intro' ? m.age - R.intro : m.tick
+      c.save()
+      c.translate(offset, 0)
+      drawStance(
+        c,
+        img,
+        p.profile.id,
+        pose,
+        size,
+        (tick + progress) / R.hz,
+        p.id,
+        p.footwork.sample(progress),
+      )
+      c.restore()
+    } else drawCel(c, img, index, -size / 2 + offset, -size + shift.y, size, size, pose === 'fail')
+    if (pose === 'springOut' || pose === 'springBox') {
+      this.glow(pose === 'springOut' ? 32 : 58, -61, 24, '#ffe43c88')
+    }
+    if (pose === 'levers') c.restore()
+    if (machine) {
+      const move = p.moves[action.key]
+      machinery(c, action.key, age - move.start, move.active, move.reach)
+    }
+    if (pose === 'cigarette' || pose === 'peace') {
+      const x = pose === 'peace' ? 21 : 18
+      for (let j = 0; j < 10; j++) {
+        const life = (age + 4 * j) % 40
+        this.rect(
+          x + Math.sin(life * 0.22) * 4,
+          (pose === 'peace' ? -98 : -132) - life,
+          3,
+          4,
+          '#e1f4ff99',
+        )
+      }
+    }
+    c.restore()
+    if (pose === 'tablet' && p.action?.key === 'ram')
+      stamp(c, 'grade', clamp(p.x + p.face * 65, 18, 622), p.y - 140 - 5 * Math.sin(age / 3), 2.5)
+    this.signature(p, pose)
+    if (m.phase === 'playing' && p.condition) {
+      const state = p.condition,
+        top = Math.max(102, p.y - (p.low ? 102 : 151))
+      const x = clamp(p.x, 50, 590)
+      if (state.kind === 'cold' && p.sniff) {
+        this.text('¡ACHÍS!', x, top - 5, 13, '#c1fffd')
+        for (let i = 0; i < 8; i++)
+          this.rect(p.x + p.face * (29 + (12 - p.sniff) * 4), top + 20 + i * 4, 3, 2, '#bbffff')
+      }
+      if (state.kind === 'butter' && !p.height) {
+        for (let j = 0; j < 7; j++) {
+          const dx = ((j * 17 + state.left) % 86) - 43
+          this.rect(p.x + dx, p.y - 2 - (j % 3), 6 + j, 3, j % 2 ? '#ffbf3f' : '#ffec81')
+        }
+      }
+      if (state.kind === 'rubble' && !p.height) {
+        for (let i = 0; i < 9; i++) {
+          const dx = p.x - 40 + i * 10
+          this.rect(dx, p.y - 4 - (i % 3) * 2, 8, 7, '#533125')
+          this.rect(dx, p.y - 4 - (i % 3) * 2, 6, 3, '#ecad5c')
+        }
+      }
+      if (state.kind === 'dazed') stamp(c, 'spark', x + 21 * Math.sin(state.left / 10), top, 1.8)
+      if (state.kind === 'haze') stamp(c, 'leaf', x, top + 6 * Math.sin(state.left / 10), 1.6)
+      if (state.kind === 'detention') stamp(c, 'grade', x, top, 1.7)
+      if (state.kind === 'fine') this.text('−30 %', x, top, 14, '#5dffcf')
+      if (state.kind === 'spam') {
+        const i = Math.floor(state.left / 45) % 3
+        this.rect(x - 48, top - 15, 96, 20, ink)
+        this.rect(x - 47, top - 14, 4, 18, '#ffb355')
+        this.text(['IA · 99+', '¿OTRO AGENTE?', 'IA · 8 AUDIOS'][i], x + 2, top - 1, 10, '#ffe7c0')
+      }
+    }
+    if (this.debug) {
+      this.drawBox(p.hurtbox, '#36ff82')
+      const attack = p.hitbox
+      if (attack) this.drawBox(attack, '#ff274f')
+    }
+    if (
+      m.phase === 'playing' &&
+      m.tick < 120 &&
+      !m.players.some((player) => player.speechTime) &&
+      !p.action &&
+      !p.stun &&
+      !p.height
+    ) {
+      this.text(
+        side(m, p.id),
+        p.x,
+        p.y - (p.low ? 122 : p.profile.id === 'lazaro' ? 175 : 162),
+        11,
+        colors[p.id],
+      )
+    }
+  }
+  private signature(p: Fighter, pose: Pose) {
+    const action = p.action
+    if (!action) return
+    const move = p.moves[action.key],
+      frame = action.age - move.start
+    if (move.pose === 'finger' && frame >= 0 && frame < 24) {
+      const pop = Math.min(1, (frame + 1) / 3, (24 - frame) / 5)
+      boom(this.c, clamp(p.x + p.face * 42, 81, 559), p.y - 181, 0.77 * pop)
+    }
+    if (frame < 0 || frame >= move.active) return
+    const c = this.c
+    c.save()
+    c.translate(p.x, p.y)
+    c.scale(p.face, 1)
+    if (move.pose === 'mix') {
+      bassWave(c, frame, move.reach)
+    } else if (move.pose === 'finger' || move.pose === 'doubleShot') {
+      const pulse = frame % (move.beat ?? move.active)
+      if (pulse < 5) {
+        this.glow(88, -103, 29, '#ffb510b0')
+        stamp(c, 'spark', 88, -103, 2.6 - pulse * 0.4)
+        if (move.beat) {
+          this.rect(96, -107, move.reach - 96, 7, '#ec5524')
+          this.rect(96, -106, move.reach - 96, 3, '#fff193')
+          stamp(c, 'spark', move.reach, -103, 1.8)
+        }
+      }
+    } else if (move.pose === 'code') {
+      const phase = (frame % move.beat!) / move.beat!
+      this.glow(42, -94, 44, '#40ffe980')
+      for (let j = 0; j < 3; j++) {
+        const d = (phase + j / 3) % 1
+        c.save()
+        c.translate(52 + 126 * d, -92 - 34 * Math.sin(d * Math.PI) + 18 * (j - 1))
+        drone(c, frame + j, 0.8)
+        c.restore()
+      }
+    } else if (move.pose === 'order') {
+      const progress = (frame % move.beat!) / move.beat!
+      const last = frame >= move.active - move.beat!
+      const color = last ? '#ff3b4c' : '#6fffe0'
+      this.glow(57, -95, 55, color + '88')
+      for (let j = 0; j < 3; j++) {
+        const x = 82 + (move.reach - 82) * ((progress + j / 3) % 1)
+        c.beginPath()
+        c.moveTo(x - 11, -124)
+        c.lineTo(x, -99)
+        c.lineTo(x - 11, -74)
+        c.strokeStyle = ink
+        c.lineWidth = 6
+        c.stroke()
+        c.strokeStyle = color
+        c.lineWidth = 3
+        c.stroke()
+      }
+    } else if (move.pose === 'trade') {
+      this.glow(47, -80, 74, '#1df5af80')
+      drawMarket(c, frame, move)
+    } else if (move.pose === 'suitcase') {
+      for (let i = 0; i < 5; i++)
+        this.rect(-94 + ((frame * 8 + i * 5) % 26), -19 - i * 12, 22, 2, i % 2 ? gold : '#fff')
+    } else if (p.profile.id === 'coca' && action.key === 'super') {
+      smokeWave(c, frame, move.reach)
+    } else if (move.pose === 'cooler') {
+      for (let i = 0; i < 6; i++)
+        this.rect(-80 + ((frame * 4 + i * 7) % 22), -9 - i * 9, 15, 2, i % 2 ? '#80edff' : '#fff8b6')
+    } else if (move.pose === 'solo') {
+      const phase = (frame % (move.beat ?? 10)) / (move.beat ?? 10)
+      this.glow(30, -75, 100, '#fc1d5980')
+      for (let j = 0; j < 3; j++) {
+        const t = (phase + j / 3) % 1
+        const x = 42 + t * (move.reach - 50)
+        c.strokeStyle = ['#ffe636', '#1affd3', '#ff56a9'][j]
+        c.lineWidth = 3
+        c.beginPath()
+        c.moveTo(x - 16, -138)
+        c.lineTo(x, -114)
+        c.lineTo(x - 6, -100)
+        c.lineTo(x + 7, -83)
+        c.lineTo(x - 9, -57)
+        c.stroke()
+        const y = -142 + Math.sin(t * 7) * 19
+        this.rect(x - 8, y, 9, 6, ink)
+        this.rect(x - 1, y - 14, 4, 19, ink)
+        this.rect(x - 7, y, 7, 5, gold)
+        this.rect(x - 1, y - 13, 3, 14, gold)
+        this.rect(x + 2, y - 13, 5, 4, gold)
+      }
+    } else if (pose === 'sneeze') {
+      for (let i = 0; i < 8; i++) {
+        const travel = i * 3 + frame * 3
+        this.rect(19 + travel, -70 - Math.min(26, travel) + ((i % 3) - 1) * (frame + 2), 2, 2, '#dafff7')
+      }
+    } else if (move.pose === 'stride') {
+      for (let i = 0; i < 4; i++)
+        this.rect(-94 + (((frame + i) * 9) % 26), -30 - i * 17, 22, 2, '#83fed9')
+    }
+    c.restore()
+    if (move.pose === 'code') {
+      const i = Math.floor(frame / move.beat!)
+      const x = clamp(p.x + 128 * p.face, 70, 570)
+      this.rect(x - 69, p.y - 190, 138, 26, ink)
+      this.rect(x - 67, p.y - 188, 134, 2, '#71fff2')
+      this.text(boarding[i], x, p.y - 170, 15, i === 3 ? gold : '#fff')
+    }
+    if (move.pose === 'order') {
+      const index = Math.floor(frame / move.beat!)
+      const last = index === lesson.length - 1
+      const x = clamp(p.x + p.face * 114, 85, 555)
+      const y = p.y - 164 - Math.min(5, frame % move.beat!)
+      const w = last ? 158 : 94
+      c.save()
+      c.translate(x, y)
+      c.rotate(last ? -0.08 : 0.045)
+      this.rect(-w / 2, -18, w, 36, ink)
+      this.rect(-w / 2 + 2, -16, w - 4, 32, last ? '#ff3846' : '#dfa670')
+      this.rect(-w / 2 + 5, -13, w - 10, 26, last ? '#871134' : '#104439')
+      this.text(lesson[index], 0, 7, 19, last ? gold : '#fff')
+      c.restore()
+    }
+    if (p.profile.id === 'seba' && action.key === 'upper')
+      this.text('¡IKUZO!', clamp(p.x, 70, 570), p.y - 158, 13, gold)
+    if (move.pose === 'trade' && frame >= move.active - move.beat!)
+      this.text('¡A LA LUNA!', clamp(p.x + p.face * 131, 56, 584), p.y - 170, 16, gold)
+    if (p.profile.id === 'coca' && action.key === 'upper')
+      this.text('¡NIVEL 60!', clamp(p.x, 40, 600), p.y - 176, 13, gold)
+    if (pose === 'sneeze')
+      this.text('¡ACHÍS!', clamp(p.x + p.face * 47, 36, 604), p.y - 116, 14, '#cbfff8')
+    if (p.profile.id === 'aj' && action.key === 'upper') {
+      stamp(c, 'fever', clamp(p.x - p.face * 39, 16, 624), p.y - 152, 2)
+      this.text('37,1 °C', clamp(p.x, 32, 608), p.y - 150, 13, gold)
+    }
+  }
+  practiceKeys: string[][] = []
+  superKeys = ['T', 'I']
+  pauseHint = 'ESC'
+  private hud = new FightHud()
+  fight(m: Match, time: number, fraction: number) {
+    const dt = clamp(((time - this.previous) * R.hz) / 1000, 0, 3)
+    this.previous = time
+    for (const p of m.players) this.life[p.id] = Math.max(this.life[p.id] - dt * 7, p.hp)
+    const flashing = this.flash > 0 && this.settings.flashes
+    this.flash = Math.max(0, this.flash - dt)
+    let alive = 0
+    for (const p of this.particles) {
+      p.ttl -= dt
+      if (p.ttl <= 0) continue
+      p.x += p.vx * dt
+      p.y += p.vy * dt
+      p.vy += 0.18 * dt
+      this.particles[alive++] = p
+    }
+    this.particles.length = alive
+    const c = this.c
+    // Keep counters moving during the wipe, but skip the fully obscured fight.
+    if (!this.debug && m.finale && revealAmount(m.finale.age + fraction, m.finale.length) === 1) {
+      finale(c, this.art, m, m.finale, fraction, this.settings.shake, this.settings.flashes)
+      return
+    }
+    c.save()
+    if (!this.debug) this.impact.camera(c, m, fraction, this.settings.shake)
+    this.backdrop(time, true)
+    if (m.phase === 'intro' && m.age < 89 && !this.debug) {
+      c.restore()
+      this.rect(0, 0, 640, 18, ink)
+      this.rect(0, 317, 640, 43, ink)
+      roundIntro(c, m, this.arena)
+      for (const p of m.players) entrance(c, this.art, m, p, m.age + fraction)
+      for (const p of m.players) this.text(p.profile.name.toUpperCase(), p.x, 353, 10, p.style.color)
+      return
+    }
+    if (!this.debug) atmosphere(c, m, time * 0.06, this.settings.shake)
+    const casting = m.players.some(isCasting) ? m.players.filter(isCasting) : undefined
+    if (casting) this.rect(0, 0, 640, 360, '#140433ab')
+    for (const p of m.players) {
+      c.fillStyle = '#160f2799'
+      c.beginPath()
+      c.ellipse(
+        m.freeze || this.debug ? p.x : p.previousX + fraction * (p.x - p.previousX),
+        R.ground,
+        54 - p.height / 6,
+        7,
+        0,
+        0,
+        Math.PI * 2,
+      )
+      c.fill()
+    }
+    if (!this.debug) this.impact.trails(c, this.art)
+    // Keep the attacking hand or bucket visible at contact.
+    const lead = m.players[0]
+    const front =
+      (lead.profile.ability === 'patience' ||
+        lead.profile.ability === 'diesel' ||
+        lead.profile.ability === 'patent') &&
+      (lead.action?.lastHit ?? -1) >= 0
+    for (let i = 0; i < 2; i++) {
+      const p = m.players[front ? 1 - i : i]
+      c.save()
+      // Interpolate drawing only. Debug boxes stay at the simulated coordinates.
+      if (!this.debug && !m.freeze)
+        c.translate((1 - fraction) * (p.previousX - p.x), (1 - fraction) * (p.previousY - p.y))
+      this.drawPlayer(p, m, fraction)
+      c.restore()
+    }
+    for (const s of m.shots) {
+      c.save()
+      const lag = m.freeze || this.debug ? 0 : 1 - fraction
+      // The seated AJ launches from lower down. The tissue rises to its normal
+      // flight path over the first few ticks, without changing collision timing.
+      const projectile = m.players[s.owner].moves.slipper.pose
+      const sneeze = projectile === 'sneeze'
+      const lift = sneeze && !this.debug ? clamp(1 - (R.throwLife - s.life - lag) / 6, 0, 1) ** 2 : 0
+      c.translate(s.x - lag * s.dx - Math.sign(s.dx) * 24 * lift, s.y + 31 * lift)
+      if (projectile === 'toaster') {
+        c.scale(Math.sign(s.dx), 1)
+        this.glow(0, 0, 20, '#ffb31899')
+        toast(c, Math.ceil(R.width / Math.abs(s.dx)) - s.life - lag)
+        c.restore()
+        continue
+      }
+      if (projectile === 'smokeRing') {
+        c.scale(Math.sign(s.dx), 1)
+        rings(c, s.life)
+        c.restore()
+        continue
+      }
+      if (projectile === 'finger') {
+        c.scale(Math.sign(s.dx), 1)
+        this.glow(0, 0, 22, '#ffb818bd')
+        this.rect(-37, -2, 37, 5, '#ff6322')
+        this.rect(-26, -1, 26, 2, '#fff5b6')
+        this.rect(-22, -7, 14, 2, gold)
+        this.rect(-28, 6, 16, 2, gold)
+        stamp(c, 'spark', 0, 0, 1.8)
+        c.restore()
+        continue
+      }
+      if (projectile === 'launch') {
+        c.scale(Math.sign(s.dx), 1)
+        this.glow(0, 0, 23, '#4efdebaa')
+        for (let i = 0; i < 3; i++)
+          this.rect(-35 - ((s.life + i * 3) % 11), -6 + i * 5, 14, 1, '#eefffc')
+        drone(c, s.life)
+        c.restore()
+        continue
+      }
+      if (projectile === 'paperPlane') {
+        c.scale(Math.sign(s.dx), 1)
+        this.glow(0, 0, 25, '#68ecff88')
+        for (let i = 0; i < 3; i++)
+          this.rect(-32 - ((s.life + 3 * i) % 9), -6 + i * 6, 12, 1.5, '#fff7de')
+        c.beginPath()
+        c.moveTo(-16, -7)
+        c.lineTo(17, -3)
+        c.lineTo(-12, 8)
+        c.lineTo(-6, 0)
+        c.closePath()
+        c.lineJoin = 'round'
+        c.lineWidth = 3
+        c.strokeStyle = ink
+        c.stroke()
+        c.fillStyle = '#fff'
+        c.fill()
+        c.beginPath()
+        c.moveTo(-6, 0)
+        c.lineTo(15, -3)
+        c.lineTo(-12, 8)
+        c.fillStyle = '#9babe5'
+        c.fill()
+        this.rect(-5, -4, 5, 2, '#ed2441')
+        c.restore()
+        continue
+      }
+      if (projectile === 'kanji') {
+        this.glow(0, 0, 32, '#ffb522cf')
+        drawYen(c, s.life, Math.sign(s.dx))
+        c.restore()
+        continue
+      }
+      if (projectile === 'puff') {
+        c.scale(Math.sign(s.dx), 1)
+        this.glow(0, 0, 23, '#6dff9dc9')
+        for (let j = 5; j >= 0; j--) {
+          const x = 4 - 6 * j
+          const y = Math.round(Math.sin(s.life / 4 + j) * 4)
+          const r = 9 - j
+          c.globalAlpha = 1 - j * 0.15
+          this.rect(x - r, y - r + 3, r * 2, r * 2 - 6, '#154636')
+          this.rect(x - r + 3, y - r, r * 2 - 6, r * 2, '#154636')
+          this.rect(x - r + 2, y - r + 4, r * 2 - 4, r * 2 - 8, '#62ed89')
+          this.rect(x - r + 4, y - r + 2, r * 2 - 8, r * 2 - 4, '#aaffac')
+          this.rect(x, y - r + 2, 3, 3, '#fff')
+        }
+        c.globalAlpha = 1
+        stamp(c, 'leaf', 2, Math.sin(s.life / 4) * 2, 1.5)
+        c.restore()
+        continue
+      }
+      c.rotate(s.life * 0.42)
+      if (sneeze) {
+        this.glow(0, 0, 20, '#a8fffbc4')
+        this.rect(-10, -8, 20, 16, ink)
+        this.rect(-7, -11, 14, 22, ink)
+        this.rect(-8, -6, 16, 12, 'white')
+        this.rect(-5, -9, 10, 18, '#fffceb')
+        this.rect(-4, -2, 6, 6, '#aebadd')
+        this.rect(2, -5, 4, 4, '#accce9')
+        c.restore()
+        continue
+      }
+      c.restore()
+    }
+    for (const p of this.particles) this.rect(p.x, p.y, Math.max(1, p.ttl / 3), 2, p.color)
+    this.impact.draw(c, this.settings.flashes)
+    if (flashing) this.rect(0, 0, 640, 360, '#fff6')
+    c.restore()
+    this.hud.draw(
+      c,
+      m,
+      this.art,
+      this.arena,
+      this.life,
+      this.practiceKeys,
+      this.superKeys,
+      this.pauseHint,
+      !!casting && !this.debug,
+    )
+    if (!this.debug && casting)
+      for (const p of casting) {
+        c.save()
+        if (casting.length === 2) {
+          c.translate(p.face === 1 ? 0 : 160, p.id * 159 - 32)
+          c.scale(0.75, 0.68)
+        }
+        intro(c, this.art, p, R.freezeSuper - m.freeze + fraction)
+        c.restore()
+      }
+    if (!this.debug && m.finale)
+      finale(c, this.art, m, m.finale, fraction, this.settings.shake, this.settings.flashes)
+  }
+}

@@ -1,0 +1,39 @@
+# Dependencias y cachés locales
+node_modules/
+.npm/
+*.tsbuildinfo
+*.log
+
+# Publicación web y copias jugables generadas en la raíz
+/dist/
+/.vercel/
+/PacoPepeFights.html
+/PacoPepeFights-*.html
+/PacoPepeFights*.zip
+
+# Grabaciones y comparativas locales. El arte del juego va en art/ y assets/.
+/*.mp4
+/Retratos-*.png
+
+# Pruebas y capturas de Playwright
+/.qa/
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+
+# Configuración local y credenciales
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+*.pem
+*.key
+
+# Editores y sistema operativo
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

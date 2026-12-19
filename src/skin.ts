@@ -1,0 +1,124 @@
+import { drawCel, tile } from './sprites.ts'
+
+// Bind the artwork once to a sparse mesh. Rasterise into a reused transparent
+// tile so that adjacent bones share edges even at fractional coordinates.
+const grid = 4
+type Vertex = { u: number; v: number; x: number; y: number; side: number }
+
+function blend(a: number, b: number, t: number) {
+  const mask = 0x00ff00ff
+  const rb = (((a & mask) * (256 - t) + (b & mask) * t) >>> 8) & mask
+  const ga = (((a >>> 8) & mask) * (256 - t) + ((b >>> 8) & mask) * t) & 0xff00ff00
+  return rb | ga
+}
+
+export class Skin {
+  private surface = document.createElement('canvas')
+  private ctx: CanvasRenderingContext2D
+  private sources: Uint32Array[]
+  private pixels: ImageData
+  private target: Uint32Array
+  private faces: Vertex[] = []
+  readonly joints: Vertex[] = []
+
+  constructor(image: HTMLImageElement, frame: number, split?: (y: number) => number) {
+    this.surface.width = this.surface.height = tile
+    this.ctx = this.surface.getContext('2d', { willReadFrequently: true })!
+    drawCel(this.ctx, image, frame, 0, 0, tile)
+    const source = new Uint32Array(this.ctx.getImageData(0, 0, tile, tile).data.buffer)
+    this.sources = [source]
+    this.pixels = this.ctx.createImageData(tile, tile)
+    this.target = new Uint32Array(this.pixels.data.buffer)
+    if (!split) this.bind(source, 0)
+    else {
+      // Juan's toes overlap. Mask before filtering, so the opposite shoe
+      // cannot bleed into a moving foot through the texture sampler.
+      const rear = source.slice(),
+        front = source.slice()
+      this.sources.push(front, rear)
+      for (let y = 0; y < tile; y++) {
+        const x = split(y) || split(y + 1)
+        if (!x) continue
+        rear.fill(0, y * tile + x, (y + 1) * tile)
+        front.fill(0, y * tile, y * tile + x)
+      }
+      this.bind(source, 0, split)
+      this.bind(front, 1, split)
+      this.bind(rear, 2, split)
+    }
+  }
+  private bind(source: Uint32Array, side: number, split?: (y: number) => number) {
+    const points = new Map<number, Vertex>()
+    const point = (u: number, v: number, side: number) => {
+      const key = v * (tile + 1) + u
+      let p = points.get(key)
+      if (!p) {
+        p = { u, v, x: u, y: v, side }
+        points.set(key, p)
+        this.joints.push(p)
+      }
+      return p
+    }
+    for (let v = 0; v < tile; v += grid) {
+      if (Boolean(split?.(v)) !== Boolean(side)) continue
+      cell: for (let u = 0; u < tile; u += grid) {
+        for (let y = Math.max(0, v - 1); y < Math.min(tile, v + grid + 1); y++) {
+          for (let x = Math.max(0, u - 1); x < Math.min(tile, u + grid + 1); x++) {
+            if (!source[y * tile + x]) continue
+            const a = point(u, v, side),
+              b = point(u + grid, v, side),
+              c = point(u, v + grid, side),
+              d = point(u + grid, v + grid, side)
+            this.faces.push(a, b, c, d, c, b)
+            continue cell
+          }
+        }
+      }
+    }
+  }
+
+  private triangle(a: Vertex, b: Vertex, c: Vertex) {
+    const bx = b.x - a.x,
+      by = b.y - a.y,
+      cx = c.x - a.x,
+      cy = c.y - a.y
+    const det = bx * cy - cx * by
+    if (det <= 0.001) return
+    // Each face starts as a right triangle in the unposed atlas.
+    const k = (b.u - a.u) / det
+    const du = cy * k,
+      dv = -by * k
+    const y0 = Math.max(0, Math.ceil(Math.min(a.y, b.y, c.y) - 0.5))
+    const y1 = Math.min(tile, Math.ceil(Math.max(a.y, b.y, c.y) - 0.5))
+    const src = this.sources[a.side]
+    for (let y = y0; y < y1; y++) {
+      const py = y + 0.5
+      const ab = a.y <= py !== b.y <= py
+      const ac = a.y <= py !== c.y <= py
+      const other = ab && ac ? 0 : b.x + ((py - b.y) * (c.x - b.x)) / (c.y - b.y)
+      const l = ab ? a.x + ((py - a.y) * bx) / by : other
+      const r = ac ? a.x + ((py - a.y) * cx) / cy : other
+      const start = Math.max(0, Math.ceil(Math.min(l, r) - 0.5))
+      const end = Math.min(tile, Math.ceil(Math.max(l, r) - 0.5))
+      let u = a.u - 0.5 + (start + 0.5 - a.x) * du - (py - a.y) * cx * k
+      let v = a.v - 0.5 + (start + 0.5 - a.x) * dv + (py - a.y) * bx * k
+      for (let x = start; x < end; x++, u += du, v += dv) {
+        const sx = Math.max(0, Math.min(tile - 1.001, u))
+        const sy = Math.max(0, Math.min(tile - 1.001, v))
+        const i = (sy | 0) * tile + (sx | 0)
+        const f = ((sx * 256) | 0) & 255,
+          g = ((sy * 256) | 0) & 255
+        const color = blend(blend(src[i], src[i + 1], f), blend(src[i + tile], src[i + tile + 1], f), g)
+        if (color >>> 24) this.target[y * tile + x] = color
+      }
+    }
+  }
+
+  paint(ctx: CanvasRenderingContext2D, size: number) {
+    this.target.fill(0)
+    for (let i = 0; i < this.faces.length; i += 3)
+      this.triangle(this.faces[i], this.faces[i + 1], this.faces[i + 2])
+    this.ctx.putImageData(this.pixels, 0, 0)
+    ctx.drawImage(this.surface, -size / 2, -size, size, size)
+  }
+}

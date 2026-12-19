@@ -1,0 +1,70 @@
+import { moves } from './content.ts'
+import type { Profile } from './content.ts'
+
+// Each connected hit compounds the next one, on top of normal combo scaling.
+export const interest = (hits: number) => 1.05 ** Math.min(hits, 5)
+
+export const seba: Profile = {
+  id: 'seba',
+  name: 'Seba',
+  title: 'El samurái del S&P 500',
+  portrait: 'sebaPortrait',
+  colors: ['seba', 'sebaJade'],
+  rows: 8,
+  intro: '¿Otra ronda? Inviértela en el S&P 500. En treinta años te da para dos.',
+  win: '¿Ves? Te dije que compraras cuando estabas en el suelo.',
+  passive: 'Interés compuesto',
+  description: 'Cada golpe del combo multiplica por 1,05 el daño del siguiente. Máximo 5 veces.',
+  ability: 'interest',
+  taunts: [
+    'Mi waifu me ha pedido espacio.\nLe he comprado dos teras.',
+    'Me he jubilado a los treinta.\nEn un Excel.',
+    'Como bajes otro diez por ciento,\nte compro.',
+    '«Itai» significa «ay».\nVamos con la parte oral.',
+    'Menos Estado, más libertad.\n¿Han ingresado ya la ayuda?',
+    'El Estado me quita un 30 %.\nMi waifu, el resto. Y con gusto.',
+  ],
+  moves: {
+    ...moves,
+    jab: { ...moves.jab, name: 'Commit sin revisar', power: 43, start: 3 },
+    punch: { ...moves.punch, name: '¡Kiai al main!', reach: 87, power: 97 },
+    kick: { ...moves.kick, name: 'Transbordo en Narita', power: 61, reach: 94 },
+    heavy: { ...moves.heavy, name: 'Sayonara, IRPF', power: 128, reach: 102 },
+    grab: { ...moves.grab, name: '¡Mi waifu, ni tocarla!', power: 110, stun: 34 },
+    slipper: {
+      ...moves.slipper,
+      name: '¡Te pago en kanjis!',
+      pose: 'kanji',
+      start: 15,
+      active: 10,
+      recovery: 20,
+      speed: 6.4,
+      power: 73,
+    },
+    ram: {
+      ...moves.ram,
+      name: '¡El último tren a Akihabara!',
+      pose: 'suitcase',
+      advance: 8.5,
+      reach: 76,
+      power: 111,
+    },
+    upper: { ...moves.upper, name: 'Gancho del libre mercado', power: 120, reach: 60 },
+    super: {
+      ...moves.super,
+      name: '¡Waifu, invierte en el S&P 500!',
+      pose: 'trade',
+      start: 14,
+      active: 55,
+      beat: 11,
+      advance: 0,
+      reach: 181,
+      stun: 19,
+      push: 0.3,
+      power: 42,
+      finisher: 150,
+      recovery: 32,
+    },
+    taunt: { ...moves.taunt, name: 'El yen ha bajado. Me voy.', pose: 'portfolio' },
+  },
+}

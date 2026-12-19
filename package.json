@@ -1,0 +1,23 @@
+{
+  "name": "paco-pepe-fights",
+  "version": "0.18.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.ts",
+    "check": "tsc --noEmit",
+    "art": "node scripts/atlas.cjs",
+    "bench": "node tests/benchmark.cjs",
+    "check:art": "node tests/atlas.cjs",
+    "check:stance": "node tests/stance.cjs",
+    "check:hud": "node tests/hud.cjs",
+    "smoke": "node tests/stages.cjs && node tests/selection.cjs && node tests/browser.cjs && node tests/controllers.cjs && node tests/aj.cjs && node tests/seba.cjs && node tests/pilar.cjs && node tests/coca.cjs && node tests/lazaro.cjs && node tests/combos.cjs && node tests/juan.cjs && node tests/emilio.cjs && node tests/paco.cjs && node tests/fede.cjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "sharp": "^0.35.6",
+    "playwright": "^1.58.0"
+  }
+}

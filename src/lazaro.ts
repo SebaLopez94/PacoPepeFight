@@ -1,0 +1,66 @@
+import { moves } from './content.ts'
+import type { Profile } from './content.ts'
+
+export const travelBonus = 15
+export const boarding = ['IA · BUSCANDO', 'ESCALA', 'SIN VUELTA', 'BANGKOK']
+export const lazaro: Profile = {
+  id: 'lazaro',
+  name: 'Lázaro',
+  title: 'El nómada de dos metros',
+  portrait: 'lazaroPortrait',
+  colors: ['lazaro', 'lazaroViolet'],
+  rows: 8,
+  intro: '¿Tú también eres de Huelva? ¡Si conozco a tu primo!',
+  win: '¿La revancha? Mañana en Chiang Mai. Te recojo en moto.',
+  passive: 'Culo inquieto',
+  description: 'Salta por encima del rival y aterriza al otro lado para ganar 15 de energía.',
+  ability: 'travel',
+  taunts: [
+    'Me han dado un mes de teletrabajo.\nLlevo dos años en Tailandia.',
+    'Le pedí a la IA que te defendiera.\nMe ha dado la razón.',
+    '¡Sonríe, que graba el dron!\nEs para el seguro.',
+    'Me fui solo a Bangkok.\nVolví de padrino de una boda.',
+    '¿Cómo que te he dao con la rodilla?\n¡Si estoy en turista!',
+    'Tu guardia la programé yo.\nEn local funcionaba.',
+  ],
+  moves: {
+    ...moves,
+    jab: { ...moves.jab, name: '¿Tú de quién eres?', reach: 73, power: 44 },
+    punch: { ...moves.punch, name: '¡Si fuimos juntos al cole!', reach: 84, power: 97 },
+    kick: { ...moves.kick, name: 'Dos metros en Ryanair', reach: 98, power: 60 },
+    heavy: { ...moves.heavy, name: 'Una clase de muay thai', reach: 106, power: 128 },
+    grab: { ...moves.grab, name: '¡Hombre, cabrón, cuánto tiempo!' },
+    slipper: {
+      ...moves.slipper,
+      name: '¡Es mi primer vuelo!',
+      pose: 'launch',
+      speed: 5.9,
+      power: 76,
+      start: 14,
+    },
+    ram: {
+      ...moves.ram,
+      name: '¡Cierro el portátil y salgo!',
+      pose: 'notebook',
+      reach: 72,
+      advance: 8.6,
+      power: 112,
+    },
+    upper: { ...moves.upper, name: '¡Al compartimento superior!', reach: 64, power: 122 },
+    super: {
+      ...moves.super,
+      name: '¡Solo ida a Bangkok!',
+      pose: 'code',
+      start: 14,
+      beat: 13,
+      active: 13 * boarding.length,
+      advance: 0,
+      reach: 181,
+      power: 61,
+      finisher: 175,
+      stun: 20,
+      push: 0.35,
+    },
+    taunt: { ...moves.taunt, name: '¡Una foto para el grupo!', pose: 'selfie' },
+  },
+}

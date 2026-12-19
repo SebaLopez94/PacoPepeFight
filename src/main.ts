@@ -1,0 +1,1122 @@
+import { comboButtons, styles } from './styles.ts'
+import { loserLine, side } from './ringside.ts'
+import { actions, buttons, defaults, input, arenas, palette, rules as R } from './content.ts'
+import { drawStance } from './stance.ts'
+import type { Button, Mode } from './content.ts'
+import { Controllers, browserPads, padLabels } from './gamepads.ts'
+import { Selection, selectionMarkup, updateSelection, spritePreview, roster } from './roster.ts'
+import type { Direction } from './roster.ts'
+import { Match } from './combat.ts'
+import { Renderer } from './renderer.ts'
+import { Sound } from './audio.ts'
+import { readSettings, saveSettings, keyName, ranges } from './preferences.ts'
+import { pixel, logo, icon } from './lettering.ts'
+
+const pads = new Controllers()
+const el = (id: string) => document.getElementById(id)!
+const game = el('game'),
+  screen = el('screen'),
+  tools = el('tools')
+const settings = readSettings(),
+  audio = new Sound(settings)
+const images: Record<string, HTMLImageElement> = {}
+const sources: Record<string, string> = JSON.parse(el('assets').textContent!)
+// Use short URLs in inherited CSS and menu markup. They live as long as this document.
+function imageURL(source: string) {
+  const codec = Uint8Array as typeof Uint8Array & { fromBase64?: (s: string) => Uint8Array }
+  if (!codec.fromBase64) return source
+  const bytes = codec.fromBase64(source.slice(source.indexOf(',') + 1))
+  return URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'image/webp' }))
+}
+// Profiles under development become selectable once both palettes and the portrait ship.
+const draft = new Selection(
+  roster.filter((f) => sources[f.portrait] && f.colors.every((k) => sources[k])),
+)
+await Promise.all(
+  Object.entries(sources).map(async ([name, url]) => {
+    const img = new Image()
+    sources[name] = imageURL(url)
+    img.src = sources[name]
+    await img.decode()
+    images[name] = img
+  }),
+)
+const view = new Renderer(el('world') as HTMLCanvasElement, images, settings)
+const resize = () =>
+  game.style.setProperty('--scale', String(Math.min(innerWidth / 1280, innerHeight / 720)))
+window.addEventListener('resize', resize)
+resize()
+type Page =
+  | 'home'
+  | 'modes'
+  | 'select'
+  | 'stage'
+  | 'versus'
+  | 'fight'
+  | 'pause'
+  | 'results'
+  | 'settings'
+  | 'keys'
+  | 'pads'
+  | 'guide'
+  | 'credits'
+type Choice = { label: string; run: (dir: number) => void; icon?: string }
+let page: Page = 'home',
+  cursor = 0,
+  mode: Mode = 'versus',
+  choices: Choice[] = [],
+  match: Match
+let capture = false,
+  versusTime = 0,
+  noticeTimer = 0
+let guideReturn: Page = 'modes',
+  settingsReturn: Page = 'home'
+const held = new Set<string>(),
+  pressed = new Set<string>()
+function notify(text: string) {
+  el('notice').textContent = text
+  clearTimeout(noticeTimer)
+  noticeTimer = window.setTimeout(() => (el('notice').textContent = ''), 2000)
+}
+function updateTools() {
+  game.classList.toggle('crt', settings.crt)
+  audio.sync()
+  const tool = (id: string, title: string, symbol: string) =>
+    '<button data-tool="' +
+    id +
+    '" title="' +
+    title +
+    '" aria-label="' +
+    title +
+    '">' +
+    icon(symbol) +
+    '</button>'
+  const count = pads.names().filter(Boolean).length
+  const badge =
+    count && ['home', 'modes', 'pause'].includes(page)
+      ? '<button class="pad-status" data-tool="pads" aria-label="Ver mandos">' +
+        icon('game') +
+        ' × ' +
+        count +
+        '</button>'
+      : ''
+  tools.innerHTML =
+    page === 'fight'
+      ? ''
+      : badge +
+        tool('sound', settings.mute ? 'Activar sonido' : 'Silenciar', settings.mute ? 'mute' : 'sound') +
+        tool('full', 'Pantalla completa', 'full')
+}
+function persist() {
+  if (!saveSettings(settings)) notify('Ajustes solo para esta sesión')
+  updateTools()
+}
+tools.onclick = async (e) => {
+  const name = (e.target as Element).closest('button')?.dataset.tool
+  if (name === 'pads') {
+    padsReturn = page
+    go('pads')
+    return
+  }
+  if (name === 'sound') {
+    settings.mute = !settings.mute
+    persist()
+    audio.play('ok')
+  }
+  if (name === 'full') {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      notify('Usa F11 para pantalla completa')
+    }
+  }
+}
+function go(next: Page, index = 0) {
+  hoveredSlot = undefined
+  if (next === 'select') {
+    if (page === 'stage') draft.resetReady()
+    else draft.reset(mode)
+    if (mode === 'cpu') pads.preferFirst()
+  }
+  pads.clear()
+  refreshHints()
+  el('notice').textContent = ''
+  page = next
+  cursor = next === 'stage' ? arenas.indexOf(view.arena) : index
+  capture = false
+  held.clear()
+  pressed.clear()
+  audio.combat = next === 'fight'
+  if (next === 'versus') versusTime = performance.now()
+  render()
+}
+function back() {
+  if (capture) {
+    capture = false
+    render()
+    return
+  }
+  switch (page) {
+    case 'modes':
+      go('home')
+      break
+    case 'settings':
+      go(settingsReturn, settingsReturn === 'pause' ? 2 : 1)
+      break
+    case 'pads':
+      go(padsReturn, padsReturn === 'settings' ? keysIndex - 1 : 0)
+      break
+    case 'keys':
+      go('settings', keysIndex)
+      break
+    case 'credits':
+      go('home', 2)
+      break
+    case 'select':
+      if (draft.unlock(0) || draft.unlock(1)) {
+        render()
+        break
+      }
+      go('modes', ['versus', 'cpu', 'training'].indexOf(mode))
+      break
+    case 'stage':
+      go('select')
+      break
+    case 'versus':
+      go('stage')
+      break
+    case 'fight':
+      go('pause')
+      break
+    case 'pause':
+      go('fight')
+      break
+    case 'guide':
+      go(guideReturn, guideReturn === 'pause' ? 1 : 3)
+      break
+    case 'results':
+      go('home')
+      break
+    default:
+      return
+  }
+  audio.play('back')
+}
+function start() {
+  match = new Match(mode, structuredClone(settings), draft.picks)
+  view.reset()
+  go('fight')
+}
+function select(index: number) {
+  const n = choices.length
+  if (!n) return
+  cursor = (index + n) % n
+  if (page === 'stage') {
+    view.arena = arenas[cursor]
+    screen
+      .querySelectorAll<HTMLElement>('.stage')
+      .forEach((card, i) => card.setAttribute('aria-pressed', String(i === cursor)))
+  }
+  screen
+    .querySelectorAll('[data-id]')
+    .forEach((node) =>
+      node.classList.toggle('selected', Number((node as HTMLElement).dataset.id) === cursor),
+    )
+}
+function run(dir = 1) {
+  audio.play('ok')
+  choices[cursor]?.run(dir)
+}
+const option = (label: string, run: Choice['run'], icon?: string) => ({ label, run, icon })
+function menu(items: Choice[], cls = 'center') {
+  choices = items
+  return (
+    '<div class="stack ' +
+    cls +
+    '">' +
+    choices
+      .map(
+        (o, i) =>
+          '<button class="option" data-id="' +
+          i +
+          '" aria-label="' +
+          o.label +
+          '"><span class="pointer">' +
+          icon('play') +
+          '</span>' +
+          (o.icon ? icon(o.icon) : '') +
+          pixel(o.label, cls === 'home' ? 23 : 19) +
+          '</button>',
+      )
+      .join('') +
+    '</div>'
+  )
+}
+function heading(label: string) {
+  return '<h1>' + pixel(label, 32) + '</h1>'
+}
+function hints(text = 'SELECCIONAR', extra = '') {
+  const first = pads.names().find(Boolean)
+  if (first && page !== 'keys') {
+    const face = first === 'PlayStation' ? padLabels.play : padLabels.xbox
+    return (
+      '<footer><span>' +
+      icon('game') +
+      ' MOVER</span><span><kbd>' +
+      face.kick +
+      '</kbd>' +
+      text +
+      '</span>' +
+      (page === 'home' ? '' : '<span><kbd>' + face.heavy + '</kbd> VOLVER</span>') +
+      '<span class="right">' +
+      extra +
+      '</span></footer>'
+    )
+  }
+  const home = page === 'home',
+    keys = page === 'keys'
+  return (
+    '<footer><span>' +
+    (page === 'stage' ? '<kbd>←</kbd><kbd>→</kbd>' : '<kbd>↑</kbd><kbd>↓</kbd>') +
+    (keys || page === 'settings' ? '<kbd>←</kbd><kbd>→</kbd>' : '') +
+    ' MOVER</span>' +
+    '<span><kbd>ENTER</kbd> ' +
+    text +
+    '</span>' +
+    (home ? '' : '<span><kbd>ESC</kbd> VOLVER</span>') +
+    '<span class="right">' +
+    (home ? icon('game') + '1–2 JUGADORES' : extra) +
+    '</span></footer>'
+  )
+}
+function layer(title: string, html: string, foot = hints(), style = '') {
+  return '<div class="layer ' + style + '">' + heading(title) + html + '</div>' + foot
+}
+const settingNames = {
+  sound: 'Volumen general',
+  music: 'Música',
+  effects: 'Efectos',
+  seconds: 'Segundos por ronda',
+  wins: 'Victorias necesarias',
+  difficulty: 'Dificultad de CPU',
+  shake: 'Sacudida de cámara',
+  flashes: 'Destellos',
+  crt: 'Filtro CRT',
+}
+let padsReturn: Page = 'settings'
+const keysIndex = Object.keys(settingNames).length + 1
+function padGuide() {
+  const rows: [string, keyof typeof padLabels.play][] = [
+    ['Puño rápido', 'jab'],
+    ['Puño fuerte', 'punch'],
+    ['Patada rápida', 'kick'],
+    ['Patada fuerte', 'heavy'],
+    ['Agarre', 'grab'],
+    ['Especial', 'special'],
+    ['Definitivo', 'super'],
+    ['Provocar', 'taunt'],
+    ['Pausa', 'pause'],
+  ]
+  const status = pads
+    .names()
+    .map((name, i) => 'J' + (i + 1) + ' · ' + (name ?? 'Teclado'))
+    .join('　 /　 ')
+  return layer(
+    'Mandos',
+    `<div class="panel pad-table">
+   <span class="gold">Acción</span><b class="blue">PlayStation</b><b style="color:#91e581">Xbox</b>
+   <span>Movimiento</span><b>Cruceta o stick izq.</b><b>Cruceta o stick izq.</b>
+   ${rows.map(([label, action]) => '<span>' + label + '</span><b>' + padLabels.play[action] + '</b><b>' + padLabels.xbox[action] + '</b>').join('')}
+   <p class="gold">${status}</p>
+   <p class="small">Pulsa un botón para activar cada mando.<br>En la selección, L1 / LB cambia de lado. El teclado sigue activo.</p>
+ </div>` + menu([option('Volver', back)]),
+    hints(),
+    'compact',
+  )
+}
+function swapPads() {
+  if (mode === 'cpu' || !pads.names().some(Boolean)) return
+  pads.swap()
+  draft.resetReady()
+  audio.play('move')
+  render()
+}
+function lockPick(player: number) {
+  if (!draft.lock(player)) {
+    notify('Este hueco está vacío')
+    return
+  }
+  audio.play('ok')
+  if (draft.ready.every(Boolean)) go('stage')
+  else render()
+}
+function confirmPicks() {
+  if (draft.available) go('stage')
+  else notify('Elige un luchador disponible')
+}
+function selectScreen() {
+  const names = pads.names()
+  const confirm = names.map((name, i) =>
+    name ? (name === 'PlayStation' ? '×' : 'A') : keyName(settings.keys[i].jab),
+  )
+  const directions = settings.keys.map((map) =>
+    [map.up, map.left, map.down, map.right].map(keyName).join(''),
+  )
+  const info = names.some(Boolean)
+    ? 'CRUCETA · MOVER    × / A · ELEGIR    OPTIONS / MENÚ · CONFIRMAR'
+    : (mode === 'versus' ? 'J1 · ' + directions[0] + '　 J2 · ' + directions[1] : 'FLECHAS · MOVER') +
+      '　 INTRO · CONFIRMAR'
+  const foot =
+    '<footer><span>' +
+    info +
+    '</span><span class="right">' +
+    (names.some(Boolean) ? '○ / B' : 'ESC') +
+    ' · VOLVER</span></footer>'
+  return layer(
+    'Elige luchador',
+    selectionMarkup(draft, names, confirm, menu([option('Confirmar', confirmPicks)])),
+    foot,
+    'draft',
+  )
+}
+function movePick(player: number, direction: Direction) {
+  if (mode !== 'versus') player = 0
+  if (draft.ready[player]) return
+  screen.querySelector<HTMLElement>('button:focus')?.blur()
+  hoveredSlot = undefined
+  draft.move(player, direction)
+  refreshPicks()
+}
+function cycleOpponent() {
+  draft.cycleOpponent()
+  refreshPicks()
+}
+function refreshPicks() {
+  el('notice').textContent = ''
+  audio.play('move')
+  updateSelection(screen, draft)
+}
+function draftKey(code: string) {
+  if (code === 'KeyC' && mode !== 'versus') {
+    cycleOpponent()
+    return true
+  }
+  const directions: Direction[] = ['left', 'right', 'up', 'down']
+  for (const [i, map] of settings.keys.entries()) {
+    const direction = directions.find((k) => map[k] === code)
+    if (direction) {
+      movePick(i, direction)
+      return true
+    }
+    if (code === map.jab) {
+      lockPick(mode === 'versus' ? i : 0)
+      return true
+    }
+    if (code === map.heavy && draft.unlock(i)) {
+      render()
+      return true
+    }
+  }
+  return false
+}
+function pollPads() {
+  const { edges, lost, joined } = pads.poll(browserPads())
+  if (lost.length || joined.length) {
+    if (mode === 'cpu') pads.preferFirst()
+    const disconnected = lost.find((i) => mode !== 'cpu' || i === 0)
+    if (disconnected !== undefined && (page === 'fight' || page === 'versus')) {
+      go(page === 'fight' ? 'pause' : 'stage')
+      notify('Mando de J' + (disconnected + 1) + ' desconectado')
+      return
+    }
+    if (page !== 'fight') render()
+    refreshHints()
+  }
+  if (!document.hasFocus() || document.hidden) {
+    pads.clear()
+    return
+  }
+  if (edges.length) audio.unlock()
+  if (page === 'fight') {
+    if (edges.some((e) => e.command === 'pause')) back()
+    return
+  }
+  pads.clear()
+  const original = page
+  for (const { player, command } of edges) {
+    if (page !== original) break
+    const owner = mode === 'versus' ? player : 0
+    if (command === 'heavy') {
+      if (page === 'select' && draft.unlock(owner)) render()
+      else back()
+      break
+    }
+    if (capture) continue
+    if (command === 'pause') {
+      if (page === 'pause' || page === 'select' || page === 'versus') run()
+      break
+    }
+    if (command === 'kick') {
+      if (page === 'select' && mode === 'versus') lockPick(owner)
+      else run()
+      continue
+    }
+    if (page === 'select' && mode !== 'versus' && command === 'punch') {
+      cycleOpponent()
+      break
+    }
+    if (page === 'select' && command === 'taunt') {
+      swapPads()
+      break
+    }
+    if (command === 'left' || command === 'right' || command === 'up' || command === 'down') {
+      if (page === 'select') movePick(owner, command)
+      else
+        navigate(
+          command === 'left' || command === 'right',
+          command === 'left' || command === 'up' ? -1 : 1,
+        )
+    }
+  }
+}
+
+function options() {
+  choices = (Object.keys(settingNames) as (keyof typeof settingNames)[]).map((key) =>
+    option(settingNames[key], (dir) => {
+      if (key === 'crt' || key === 'flashes' || key === 'shake') settings[key] = !settings[key]
+      else {
+        const [lo, hi, step] = ranges[key]
+        if (key === 'seconds') {
+          const times = [30, 45, 60, 75, 90, 99, 120]
+          const index = times.indexOf(settings.seconds)
+          settings.seconds = times[(index + dir + times.length) % times.length]
+        } else {
+          const value = settings[key] + dir * step
+          settings[key] =
+            key === 'wins' || key === 'difficulty'
+              ? value > hi
+                ? lo
+                : value < lo
+                  ? hi
+                  : value
+              : Math.max(lo, Math.min(hi, value))
+        }
+        if (key === 'sound') settings.mute = false
+      }
+      persist()
+      render()
+    }),
+  )
+  choices.push(
+    option('Mandos de PlayStation y Xbox', () => {
+      padsReturn = 'settings'
+      go('pads')
+    }),
+  )
+  choices.push(option('Configurar teclado', () => go('keys')))
+  const values = [
+    settings.sound + ' %',
+    settings.music + ' %',
+    settings.effects + ' %',
+    settings.seconds,
+    settings.wins,
+    ['Fácil', 'Normal', 'Difícil'][settings.difficulty],
+    ...[settings.shake, settings.flashes, settings.crt].map((b) => (b ? 'Sí' : 'No')),
+  ]
+  return layer(
+    'Ajustes',
+    '<div class="panel settings">' +
+      choices
+        .map(
+          (o, i) =>
+            '<button data-id="' +
+            i +
+            '" class="row">' +
+            o.label +
+            (i < values.length ? '<b>' + values[i] + '</b>' : ' →') +
+            '</button>',
+        )
+        .join('') +
+      '</div>',
+    hints(
+      'CAMBIAR',
+      settingsReturn === 'pause' ? 'Reglas desde la próxima partida' : 'Guardado automático',
+    ),
+    'compact',
+  )
+}
+function bindings() {
+  choices = []
+  let rows =
+    '<strong>Acción</strong><strong class="red">Jugador 1</strong><strong class="blue">Jugador 2</strong>'
+  for (const a of actions) {
+    rows += '<span>' + buttons[a] + '</span>'
+    for (const i of [0, 1]) {
+      const id = choices.length
+      choices.push(
+        option(a, () => {
+          capture = true
+          render()
+        }),
+      )
+      rows +=
+        '<button class="binding" data-id="' +
+        id +
+        '">' +
+        (capture && cursor === id ? 'PULSA TECLA' : keyName(settings.keys[i][a])) +
+        '</button>'
+    }
+  }
+  choices.push(
+    option('Restaurar', () => {
+      settings.keys = defaults().keys
+      persist()
+      render()
+    }),
+  )
+  rows +=
+    '<button class="binding" style="grid-column:span 3" data-id="' +
+    (choices.length - 1) +
+    '">Restaurar teclas originales</button>'
+  return layer(
+    'Controles',
+    '<div class="panel bindings">' + rows + '</div>',
+    hints('ASIGNAR', 'Pulsa varias teclas para probarlas'),
+    'compact',
+  )
+}
+function rebind(code: string) {
+  if (
+    !/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Numpad[0-9]|Space|Shift(Left|Right)|Comma|Period|Slash|Semicolon|Minus|Equal)$/.test(
+      code,
+    )
+  ) {
+    notify('Tecla reservada. Prueba otra.')
+    return
+  }
+  const player = cursor % 2,
+    action = actions[Math.floor(cursor / 2)]
+  for (const map of settings.keys)
+    for (const a of actions) {
+      if (map[a] === code) map[a] = settings.keys[player][action]
+    }
+  settings.keys[player][action] = code
+  capture = false
+  persist()
+  render()
+}
+const hintFaces = [0, 0]
+function actionKey(i: number, action: 'taunt' | 'super') {
+  const pad = pads.names()[i]
+  return pad
+    ? (pad === 'PlayStation' ? padLabels.play : padLabels.xbox)[action]
+    : keyName(settings.keys[i][action])
+}
+function refreshHints() {
+  view.superKeys = [0, 1].map((i) => actionKey(i, 'super'))
+  view.pauseHint = pads.names().some(Boolean) ? 'ESC / START' : 'ESC'
+  hintFaces.fill(0)
+}
+function comboKeys(i: number) {
+  const pad = pads.names()[i],
+    p = match.players[i]
+  return p.style.route.map((k) => {
+    if (pad && k === 'grab') return (pad === 'PlayStation' ? padLabels.play : padLabels.xbox).grab
+    return comboButtons[k]!.map((key) => {
+      if (key === 'right')
+        return pad ? (p.face > 0 ? '→' : '←') : keyName(settings.keys[i][p.face > 0 ? 'right' : 'left'])
+      if (!pad) return keyName(settings.keys[i][key])
+      return (pad === 'PlayStation' ? padLabels.play : padLabels.xbox)[
+        key as 'jab' | 'kick' | 'special' | 'punch' | 'heavy'
+      ]
+    }).join('+')
+  })
+}
+function guide() {
+  const paused = guideReturn === 'pause'
+  const palms = paused && match.fighters.some((f) => f.ability === 'patience')
+  const mirror = palms && match.fighters.every((f) => f.ability === 'patience')
+  const tips = paused
+    ? match.fighters
+        .map((f, i) => {
+          const style = styles[f.id]
+          return (
+            '<div class="combo-card" style="--accent:' +
+            style.color +
+            '"><strong>J' +
+            (i + 1) +
+            ' · ' +
+            f.name +
+            ' / ' +
+            style.name +
+            '</strong><div>' +
+            comboKeys(i)
+              .map((x) => '<kbd>' + x + '</kbd>')
+              .join(' › ') +
+            '</div><span>' +
+            style.detail +
+            '</span><small>' +
+            [f.moves.slipper, f.moves.ram, f.moves.upper, f.moves.super].map((m) => m.name).join(' · ') +
+            '</small></div>'
+          )
+        })
+        .join('')
+    : ''
+
+  const line = (name: string, ...list: Button[]) =>
+    '<span>' +
+    name +
+    '</span>' +
+    settings.keys
+      .map((map, i) => {
+        const pad = pads.names()[i]
+        const labels = list.map((a) => {
+          const action = a === 'right' && i === 1 ? 'left' : a
+          if (!pad) return keyName(map[action])
+          if (action === 'left' || action === 'right' || action === 'up' || action === 'down')
+            return keyName('Arrow' + action[0].toUpperCase() + action.slice(1))
+          return (pad === 'PlayStation' ? padLabels.play : padLabels.xbox)[action]
+        })
+        return '<b>' + labels.map((label) => '<kbd>' + label + '</kbd>').join(' + ') + '</b>'
+      })
+      .join('')
+  return layer(
+    'Cómo jugar',
+    '<div class="panel guide' +
+      (paused ? ' combat-guide' : '') +
+      '"><section><span>Movimiento</span><b class="red">J1</b><b class="blue">J2</b>' +
+      line(
+        mirror ? 'Guantazo rápido / fuerte' : palms ? 'Puño / palma' : 'Puño rápido / fuerte',
+        'jab',
+        'punch',
+      ).replaceAll(' + ', ' / ') +
+      line(
+        mirror ? 'Revés / manotazo' : palms ? 'Patada / revés de Juan' : 'Patada rápida / fuerte',
+        'kick',
+        'heavy',
+      ).replaceAll(' + ', ' / ') +
+      line(mirror ? 'A dos carrillos' : 'Agarre', 'jab', 'kick') +
+      line(mirror ? 'La larga' : palms ? 'Proyectil / La larga' : 'Proyectil', 'special') +
+      line('Embestida · hacia el rival', 'right', 'special') +
+      line(mirror ? 'Palma ascendente · abajo' : 'Gancho · abajo', 'down', 'special') +
+      line('Definitivo · energía al 100 %', 'super') +
+      line('Provocar', 'taunt') +
+      '</section><p class="small">Mantén la dirección contraria al rival para bloquear. Doble toque para correr.<br>' +
+      (paused
+        ? 'Pulsa cada botón al conectar el golpe anterior. Usa + para pulsar a la vez.'
+        : 'Pausa durante la partida para ver los combos y efectos de ambos luchadores.') +
+      '</p>' +
+      (paused ? '<aside>' + tips + '</aside>' : '') +
+      '</div>' +
+      menu([option('Volver', back)]),
+    hints(),
+    'compact',
+  )
+}
+function fighters() {
+  const cards = ['red', 'blue'].map(
+    (color, i) =>
+      '<div class="fighter ' +
+      color +
+      '">' +
+      pixel(
+        i === 0 ? 'Jugador 1' : mode === 'cpu' ? 'CPU' : mode === 'training' ? 'Práctica' : 'Jugador 2',
+        16,
+      ) +
+      spritePreview(draft, i) +
+      pixel(draft.picks[i].name, draft.picks[i].name.length > 12 ? 17 : 23) +
+      '<small class="small">' +
+      draft.picks[i].title +
+      '</small>' +
+      '</div>',
+  )
+  return '<div class="fighters">' + cards.join('<div class="versus">VS</div>') + '</div>'
+}
+function stages() {
+  choices = arenas.map((a) => option(a.name, () => go('versus')))
+  const cards = arenas
+    .map(
+      (a, i) => `
+    <button class="stage" data-id="${i}" aria-label="${a.name}">
+      <img src="${sources[a.image]}" alt="">
+      <span class="stage-no">0${i + 1}</span>
+      <span class="stage-info">
+        ${pixel(a.name, 20)}
+        <span class="small">${a.place} · ${a.time}</span>
+      </span>
+    </button>`,
+    )
+    .join('')
+  return layer(
+    'Elige escenario',
+    '<div class="stages">' + cards + '</div>',
+    hints('¡A LUCHAR!', 'HUELVA · ESPAÑA'),
+    'stage-picker',
+  )
+}
+function resultScreen() {
+  const w = match.winner,
+    l = 1 - w
+  const winner = match.fighters[w],
+    loser = match.fighters[l]
+  const quote =
+    winner.id === 'juan'
+      ? match.players[w].angry
+        ? '«¡Y AHORA TRAE LA CUENTA, COMPI!»'
+        : 'Juan vuelve a la mesa. La croqueta sigue caliente.'
+      : '«' + winner.win + '»'
+  const excuse = loserLine(match)
+  const silent = loser.id === 'juan' && !match.players[l].angry
+  const name = (i: number) =>
+    `<span class="${i ? 'blue' : 'red'}">${side(match, i)} · ${match.fighters[i].name}</span>`
+  const actions = menu([
+    option('Revancha', start),
+    option('Selección', () => go('select')),
+    option('Menú principal', () => go('home')),
+  ])
+  return `<div class="layer result" style="--champ:var(--${w ? 'blue' : 'red'})">
+    <div class="champion">
+      <div class="winner-art" style="background-image:var(--art-${winner.portrait})"></div>
+      <strong>${side(match, w)} · ${winner.name}</strong>
+      <p>${quote}</p>
+    </div>
+    <div class="verdict">
+      ${heading('Victoria')}
+      <div class="final-score">${name(0)}<b>${match.score.join(' – ')}</b>${name(1)}</div>
+      <div class="excuse"><strong>La excusa de ${loser.name}</strong>
+        <p>${silent ? excuse : '«' + excuse + '»'}</p>
+      </div>
+      ${actions}
+    </div>
+  </div>`
+}
+function pauseQuip() {
+  if (mode === 'training') return 'Tranquilo, que aquí no cuenta.'
+  if (match.clock <= 10 * R.hz) return 'Ahora sí que te interesa parar el reloj.'
+  return {
+    bar: '¿Quién ha pedío la cuenta en mitad de la pelea?',
+    colombinas: 'La noria sigue cobrando por minuto.',
+    islantilla: 'Un momento, que me entra arena en el mando.',
+  }[view.arena.image]
+}
+function pageHtml() {
+  const choose = (m: Mode) => {
+    mode = m
+    go('select')
+  }
+  const showGuide = () => {
+    guideReturn = page
+    go('guide')
+  }
+  const showSettings = () => {
+    settingsReturn = page
+    go('settings')
+  }
+  switch (page) {
+    case 'home':
+      return (
+        logo() +
+        menu(
+          [
+            option('Jugar', () => go('modes'), 'game'),
+            option('Ajustes', showSettings, 'gear'),
+            option('Créditos', () => go('credits'), 'cup'),
+          ],
+          'home',
+        ) +
+        hints()
+      )
+    case 'modes':
+      return layer(
+        'Modo de juego',
+        menu([
+          option('Dos jugadores', () => choose('versus')),
+          option('Contra CPU', () => choose('cpu')),
+          option('Entrenamiento', () => choose('training')),
+          option('Cómo jugar', showGuide),
+        ]),
+      )
+    case 'select':
+      return selectScreen()
+    case 'pads':
+      return padGuide()
+    case 'stage':
+      return stages()
+    case 'versus':
+      choices = [option('Saltar', start)]
+      return layer(
+        view.arena.name,
+        fighters() + '<p class="banter">«' + draft.picks[0].intro + '»</p>',
+        '',
+      )
+    case 'fight':
+      return ''
+    case 'pause':
+      return layer(
+        'Pausa',
+        '<p class="pause-quip">' +
+          pauseQuip() +
+          '</p>' +
+          menu([
+            option('Continuar', () => go('fight')),
+            option('Cómo jugar', showGuide),
+            option('Ajustes', showSettings),
+            option('Reiniciar', start),
+            option('Menú principal', () => go('home')),
+          ]),
+        hints(
+          'SELECCIONAR',
+          'PROVOCAR · J1 <kbd>' +
+            actionKey(0, 'taunt') +
+            '</kbd>' +
+            (mode === 'cpu' ? '' : ' J2 <kbd>' + actionKey(1, 'taunt') + '</kbd>'),
+        ),
+        'timeout-menu',
+      )
+    case 'settings':
+      return options()
+    case 'keys':
+      return bindings()
+    case 'guide':
+      return guide()
+    case 'credits':
+      return layer(
+        'Créditos',
+        '<div class="panel"><h2 class="gold">' +
+          pixel('Paco Pepe Fights', 24) +
+          '</h2><br>Luchadores · ' +
+          draft.fighters.map((f) => f.name).join(' · ') +
+          '<br>Escenarios · ' +
+          arenas.map((a) => a.name).join(' · ') +
+          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">Edición local · v0.18</span></div>' +
+          menu([option('Volver', back)]),
+      )
+    case 'results':
+      return resultScreen()
+  }
+}
+function render() {
+  const changed = screen.dataset.page !== page
+  if (changed && page === 'results') view.backdrop(performance.now(), true)
+  screen.dataset.page = page
+  choices = []
+  screen.innerHTML =
+    pageHtml() +
+    (page === 'home' || page === 'fight'
+      ? ''
+      : '<button class="back" aria-label="Volver">' + icon('back') + '</button>')
+  if (page === 'select') updateSelection(screen, draft)
+  if (!changed) screen.querySelector<HTMLElement>('.layer')?.classList.add('steady')
+  select(cursor)
+  updateTools()
+}
+// Do not hand a stationary cursor to J2 when a click locks J1.
+let hoveredSlot: number | undefined
+screen.onpointerleave = () => {
+  hoveredSlot = undefined
+}
+screen.onpointermove = (e) => {
+  if (capture) return
+  if (page === 'select' && e.pointerType !== 'touch') {
+    const tile = (e.target as Element).closest<HTMLButtonElement>('[data-slot]:enabled')
+    const index = tile ? Number(tile.dataset.slot) : undefined
+    if (index === hoveredSlot) return
+    hoveredSlot = index
+    if (index !== undefined && draft.pointAt(index)) refreshPicks()
+    return
+  }
+  const b = (e.target as Element).closest<HTMLElement>('[data-id]')
+  if (b && Number(b.dataset.id) !== cursor) {
+    select(Number(b.dataset.id))
+    audio.play('move')
+  }
+}
+screen.onclick = (e) => {
+  const element = e.target as Element
+  if (element.closest('[data-swap]')) {
+    swapPads()
+    return
+  }
+  if (element.closest('[data-rival]')) {
+    cycleOpponent()
+    return
+  }
+  const edit = element.closest<HTMLElement>('[data-edit]')
+  if (edit && draft.unlock(Number(edit.dataset.edit))) {
+    render()
+    return
+  }
+  const tile = element.closest<HTMLButtonElement>('[data-slot]:enabled')
+  if (tile) {
+    draft.pointAt(Number(tile.dataset.slot))
+    lockPick(draft.pointerPlayer)
+    return
+  }
+  if (element.closest('.back')) {
+    back()
+    return
+  }
+  if (capture) return
+  const b = element.closest<HTMLElement>('[data-id]')
+  if (b) {
+    select(Number(b.dataset.id))
+    const r = b.getBoundingClientRect()
+    run(e.clientX < r.left + r.width * 0.68 && b.classList.contains('row') ? -1 : 1)
+  }
+}
+function highlight() {
+  if (page !== 'keys' || capture) return
+  screen.querySelectorAll<HTMLElement>('.binding').forEach((el, i) => {
+    el.classList.toggle('pressed', held.has(settings.keys[i % 2][actions[Math.floor(i / 2)]]))
+  })
+}
+window.addEventListener('pointerdown', () => audio.unlock())
+window.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.code === 'F11') return
+  audio.unlock()
+  if (e.code === 'Tab') return
+  e.preventDefault()
+  if (e.code === 'Escape') {
+    if (!e.repeat) back()
+    return
+  }
+  if (capture) {
+    if (!e.repeat) rebind(e.code)
+    return
+  }
+  if (!e.repeat) {
+    held.add(e.code)
+    pressed.add(e.code)
+  }
+  if (page === 'fight') {
+    if (e.code === 'F2' && !e.repeat) view.debug = !view.debug
+    return
+  }
+  highlight()
+  if (page === 'select' && draftKey(e.code)) return
+  if (e.code === 'Enter' || e.code === 'Space') {
+    if (!e.repeat) {
+      const target = e.target as HTMLElement
+      if (target instanceof HTMLButtonElement && target.matches(':focus-visible')) target.click()
+      else run()
+    }
+    return
+  }
+  const arrow = e.code.startsWith('Arrow')
+  if (!arrow || page === 'versus') return
+  const horizontal = e.code === 'ArrowLeft' || e.code === 'ArrowRight'
+  const dir = e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 1
+  navigate(horizontal, dir)
+})
+function navigate(horizontal: boolean, dir: number) {
+  if (page === 'versus') return
+  if (page === 'stage') screen.querySelector<HTMLElement>('button:focus')?.blur()
+  if (horizontal && page === 'settings' && cursor < Object.keys(settingNames).length) {
+    run(dir)
+    return
+  }
+  let next = cursor + dir
+  if (page === 'keys' && !horizontal) {
+    const last = choices.length - 1
+    next = cursor === last ? (dir > 0 ? 0 : last - 2) : cursor + dir * 2
+    if (next < 0 || next >= last) next = last
+  }
+  select(next)
+  audio.play('move')
+}
+window.addEventListener('keyup', (e) => {
+  held.delete(e.code)
+  highlight()
+})
+function loseFocus() {
+  held.clear()
+  pressed.clear()
+  if (page === 'fight') go('pause')
+  if (page === 'versus') go('stage')
+  audio.suspend()
+}
+window.addEventListener('blur', loseFocus)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) loseFocus()
+})
+// Each step consumes edges synchronously, including catch-up steps.
+const controls = [input(), input()]
+function inputs() {
+  for (let i = 0; i < controls.length; i++) {
+    const keys = controls[i],
+      map = settings.keys[i]
+    keys.held.clear()
+    keys.pressed.clear()
+    for (const key of actions) {
+      const code = map[key]
+      const tap = pressed.has(code)
+      if (tap) keys.pressed.add(key)
+      if (tap || held.has(code)) keys.held.add(key)
+    }
+    pads.merge(i, keys)
+  }
+  return controls
+}
+let last = performance.now(),
+  carry = 0
+const stepMs = 1000 / R.hz
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+function previewStances(now: number) {
+  const picks = draft.picks
+  for (const canvas of screen.querySelectorAll<HTMLCanvasElement>('canvas.sprite')) {
+    const i = Number(canvas.dataset.player)
+    const c = canvas.getContext('2d')!
+    c.setTransform(1, 0, 0, 1, canvas.width / 2, canvas.height)
+    c.clearRect(-canvas.width / 2, -canvas.height, canvas.width, canvas.height)
+    drawStance(c, images[palette(picks, i)], picks[i].id, 'idle', canvas.width, now / 1000, i)
+    canvas.classList.add('animated')
+  }
+}
+function frame(now: number) {
+  pollPads()
+  carry += Math.max(0, Math.min(100, now - last))
+  last = now
+  if (page === 'versus' && now - versusTime >= 3000) start()
+  while (carry >= stepMs) {
+    if (page === 'fight') {
+      match.step(inputs())
+      pressed.clear()
+      view.effects(match)
+      for (const event of match.events)
+        audio.play(
+          event.kind,
+          event.force,
+          event.attack,
+          match.fighters[event.kind === 'hit' ? 1 - event.player : event.player].id,
+        )
+      if (match.phase === 'finished') go('results')
+    }
+    carry -= stepMs
+  }
+  if (page === 'fight') {
+    if (match.mode === 'training') {
+      for (const p of match.players) {
+        if (hintFaces[p.id] === p.face) continue
+        view.practiceKeys[p.id] = comboKeys(p.id)
+        hintFaces[p.id] = p.face
+      }
+    }
+    view.fight(match, now, carry / stepMs)
+  } else if (
+    page !== 'pause' &&
+    page !== 'results' &&
+    !(page === 'guide' && guideReturn === 'pause') &&
+    !((page === 'settings' || page === 'keys') && settingsReturn === 'pause')
+  )
+    view.backdrop(now, ['select', 'stage', 'versus'].includes(page))
+  if ((page === 'select' || page === 'versus') && !reducedMotion.matches) previewStances(now)
+  audio.update()
+  requestAnimationFrame(frame)
+}
+for (const fighter of draft.fighters) {
+  for (const name of [fighter.portrait, ...fighter.colors])
+    game.style.setProperty('--art-' + name, 'url(' + sources[name] + ')')
+}
+go('home')
+requestAnimationFrame(frame)
