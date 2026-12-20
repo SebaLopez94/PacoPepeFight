@@ -71,7 +71,17 @@ export function pixel(text: string, height = 22) {
   )
 }
 // Original, slanted arcade wordmark. Outlines use the same paths at stepped depths.
+let brand: {title:string; image?:string} | undefined
+export function configureBrand(title:string, image?:string) {
+  brand={title,image}
+}
 export function logo() {
+  if(brand) {
+    if(brand.image) return '<img class="logo" alt="'+brand.title+'" src="'+brand.image+'">'
+    const words=brand.title.split(' ')
+    const last=words.length>1 ? words.pop() : ''
+    return '<div class="logo custom-logo"><strong>'+words.join(' ')+'</strong><span>'+last+'</span></div>'
+  }
   const chars: Record<string, string> = {
     P: 'M0 0H44L52 8V42L44 50H19V76H0ZM19 15V35H33V15Z',
     A: 'M0 76V12L12 0H43L54 11V76H35V54H19V76ZM19 16V39H35V16Z',

@@ -53,11 +53,11 @@ type Action = NonNullable<Fighter['action']>
 function normal(p: Fighter, a: Action, f: number, end: number): Frame {
   const leg = a.key === 'kick' || a.key === 'heavy'
   const quick = a.key === 'jab' || a.key === 'kick'
-  const slap = p.profile.id === 'juan'
+  const slap = p.profile.rig === 'juan'
   const miss = a.lastHit < 0
   if (a.air) {
     if (f < 0) return f < -3 ? 'jump' : cel.tuck
-    if (end < 0) return leg && !slap && p.profile.id !== 'paco' && f < 2 ? cel.fly : undefined
+    if (end < 0) return leg && !slap && p.profile.rig !== 'paco' && f < 2 ? cel.fly : undefined
     if (end < 3) return cel.tuck
     return 'jump'
   }
@@ -81,7 +81,7 @@ function normal(p: Fighter, a: Action, f: number, end: number): Frame {
     }
     if (end < 0) {
       // Keep Juan's open hand and the inventor's boxing-glove boot.
-      if (slap || p.profile.id === 'paco') return
+      if (slap || p.profile.rig === 'paco') return
       return cel.kick
     }
     // Let the foot travel past the opponent only on a miss. On a block
@@ -112,7 +112,7 @@ function normal(p: Fighter, a: Action, f: number, end: number): Frame {
 }
 
 function special(p: Fighter, a: Action, f: number, end: number): Frame {
-  const id = p.profile.id
+  const id = p.profile.rig
   if (a.key === 'upper') {
     if (f < 0) {
       if (f < -3) return id === 'seba' ? 'brew' : cel.dip
@@ -193,9 +193,9 @@ export function arcadeFrame(p: Fighter, m: Match, a: Fighter['action']): Frame {
       const last = p.finishingAction
       if (last && m.age >= 18 && m.age < 26 && !last.air && !last.low) {
         if (last.key === 'kick' || last.key === 'heavy')
-          return m.age < 22 ? cel.fold : p.profile.id === 'juan' ? cel.lower : cel.plant
+          return m.age < 22 ? cel.fold : p.profile.rig === 'juan' ? cel.lower : cel.plant
         if (last.key === 'punch' || last.key === 'jab')
-          return m.age < 22 ? (p.profile.id === 'juan' ? cel.plant : cel.retract) : cel.return
+          return m.age < 22 ? (p.profile.rig === 'juan' ? cel.plant : cel.retract) : cel.return
       }
       if (m.age < 34) return cel.down
       if (m.age < 43) return cel.laugh
@@ -243,14 +243,14 @@ const footPlant: Record<string, number> = {
 }
 
 export function arcadeOffset(p: Fighter, frame: number) {
-  const slap = p.profile.id === 'juan'
-  if (frame === cel.plant) return footPlant[p.profile.id]
+  const slap = p.profile.rig === 'juan'
+  if (frame === cel.plant) return footPlant[p.profile.rig]
   if (frame === cel.return && !slap) return 3
   if ((frame >= cel.lift && frame <= cel.lower) || frame === cel.fold) {
     if (slap) return frame === cel.drop ? 17 : 6
-    return p.profile.id === 'pilar' ? 21 : 15
+    return p.profile.rig === 'pilar' ? 21 : 15
   }
-  if (frame === cel.straight) return p.profile.id === 'paco' ? 5 : 9
+  if (frame === cel.straight) return p.profile.rig === 'paco' ? 5 : 9
   if (frame === cel.overshoot) return 14
   if (frame === cel.retract || frame === cel.recover) return 7
   if (frame === cel.extend) return 4

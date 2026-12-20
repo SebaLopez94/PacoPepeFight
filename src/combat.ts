@@ -18,7 +18,6 @@ import { gaits, riseTicks } from './gaits.ts'
 import { hydraulicBonus } from './emilio.ts'
 import { patience, outbursts } from './juan.ts'
 import { pedometer } from './aj.ts'
-import { exchange } from './banter.ts'
 import { styles, comboButtons, inflict, pace } from './styles.ts'
 import { blockLine } from './ringside.ts'
 import type { Condition } from './styles.ts'
@@ -198,7 +197,7 @@ export class Fighter {
   payoffTime = 0
   private taxRemainder = 0
   get style() {
-    return styles[this.profile.id]
+    return this.profile.style ?? styles[this.profile.rig]
   }
   gain(n: number) {
     if (this.condition?.kind === 'timeout') return
@@ -235,13 +234,14 @@ export class Fighter {
   losePatience(line: string) {
     this.patienceHits = 0
     this.temper = patience.duration
-    this.say(line)
+    this.say(this.profile.sprites ? this.profile.taunts[0] : line)
   }
   idleTicks = 0
   get resting() {
     return this.idleTicks >= beach.delay
   }
   constructor(id: number, profile: Profile = churumbel) {
+    if (!profile) throw new Error('Choose a fighter from the active game')
     this.profile = profile
     this.id = id
     this.x = R.width * (id === 0 ? 0.29 : 0.71)
@@ -271,9 +271,9 @@ export class Fighter {
       ? 87
       : seated
         ? 110
-        : this.profile.id === 'lazaro'
+        : this.profile.ability === 'travel'
           ? 156
-          : this.profile.id === 'pilar'
+          : this.profile.ability === 'discipline'
             ? 125
             : 139
     return { x: this.x - 23, y: this.y - h, w: 46, h }
@@ -474,7 +474,7 @@ export class Match {
       else if (roll < 0.38) {
         if (distance > 176 && !p.moves.slipper.reach) {
           held.pop()
-          if (p.profile.id === 'lazaro' && target.low) held.push(back)
+          if (p.profile.ability === 'travel' && target.low) held.push(back)
         }
         pressed.push('special')
       }
@@ -505,7 +505,7 @@ export class Match {
       return
     }
     const rival = this.players[1 - p.id]
-    const pair = exchange(p.profile.id, rival.profile.id)
+    const pair = p.profile.rivals?.[rival.profile.id]
     const lines = p.profile.taunts
     const turn = this.tauntCounts[p.id]++ % (lines.length + (pair ? 1 : 0))
     if (pair && turn === 0) {
@@ -562,7 +562,7 @@ export class Match {
     if (key === 'taunt') this.provoke(p)
     if (specialKeys.includes(key) || key === 'grab')
       p.announce(
-        pending.diving
+        p.profile.sprites ? p.moves[key].name : pending.diving
           ? lowFlight.name
           : pending.limited
             ? sideB.name
@@ -655,7 +655,7 @@ export class Match {
       }
       const inCloud = other.cloud && Math.abs(other.cloud.x - p.x) < 65
       const speed =
-        (p.profile.id === 'churumbel' && !p.backing && !p.dash ? 0.9 : 1) *
+        (p.profile.ability === 'rage' && !p.backing && !p.dash ? 0.9 : 1) *
         (p.backing && p.condition?.kind === 'butter' ? 0.7 : 1) *
         (!p.backing && p.condition?.kind === 'scalded' ? 0.75 : 1) *
         pace(p.condition) *
@@ -719,8 +719,8 @@ export class Match {
         this.emit('hydraulic', p)
       if (a.key === 'upper') {
         p.vy = 6.8
-        if (p.profile.id === 'seba') this.emit('brew', p)
-        if (p.profile.id === 'coca') this.emit('level', p)
+        if (p.profile.ability === 'interest') this.emit('brew', p)
+        if (p.profile.ability === 'afk') this.emit('level', p)
       }
     }
     if (frame >= 0 && frame < m.active) {
@@ -735,9 +735,9 @@ export class Match {
       if (m.pose === 'headphones' && m.beat && frame % m.beat === 0)
         this.emit('groove', p, p.y - 94, a.key, frame / m.beat)
       if (m.pose === 'sip' && frame === 8) this.emit('sip', p)
-      if (a.key === 'super' && p.profile.id === 'coca' && m.beat && frame % m.beat === 0)
+      if (a.key === 'super' && p.profile.ability === 'afk' && m.beat && frame % m.beat === 0)
         this.emit('trip', p)
-      if (a.key === 'grab' && p.profile.id === 'churumbel' && p.progress === 2 && a.lastHit < 0)
+      if (a.key === 'grab' && p.profile.ability === 'rage' && p.progress === 2 && a.lastHit < 0)
         p.x += p.face * 8
       if (!a.air && a.lastHit < 0) p.x += m.advance * p.face
     }
@@ -751,7 +751,7 @@ export class Match {
       if (r.grounded !== undefined) r.grounded += dt
       if (
         !p.stun &&
-        (p.action || p.vx || p.low || p.flight || (r.grounded ?? 0) >= riseTicks[p.profile.id])
+        (p.action || p.vx || p.low || p.flight || (r.grounded ?? 0) >= riseTicks[p.profile.rig])
       )
         p.reaction = undefined
     }
@@ -953,7 +953,7 @@ export class Match {
       if (t.profile.ability === 'discipline' && ++t.warnings === report.warnings) {
         t.warnings = 0
         t.gain(report.energy)
-        t.announce('¡Parte en iSéneca!', 70)
+        t.announce(t.profile.sprites ? '¡Guardia activa!' : '¡Parte en iSéneca!', 70)
         this.emit('bell', t)
       }
       return
@@ -1051,7 +1051,7 @@ export class Match {
     t.hp = Math.max(0, t.hp - damage)
     if (t.hp && t.profile.ability === 'patience' && !t.angry && ++t.patienceHits === patience.hits)
       t.losePatience(outbursts[0])
-    if (p.angry && (complete || hit.key === 'grab')) p.say(outbursts[1])
+    if (p.angry && (complete || hit.key === 'grab')) p.say(p.profile.sprites ? p.profile.taunts[0] : outbursts[1])
     if (hit.key !== 'super') p.gain(Math.ceil(damage / 5))
     if (p.profile.ability === 'diesel' && (hit.key === 'upper' || m.pose === 'levers'))
       p.gain(hydraulicBonus)
@@ -1127,7 +1127,7 @@ export class Match {
       this.freeze = Math.max(this.freeze, R.finisherStop)
       const ko = !t.hp && this.mode !== 'training'
       // Hold the fare gag inside the existing KO outro, without delaying the next round.
-      const length = ko ? (p.profile.id === 'lazaro' ? 108 : R.finisherKO) : R.finisher
+      const length = ko ? (p.profile.ability === 'travel' ? 108 : R.finisherKO) : R.finisher
       this.finale = { owner: p.id, ko, age: 0, length }
     }
   }
@@ -1242,8 +1242,8 @@ export class Match {
       if (key) {
         // Remember the variation on the button edge, including queued cancels.
         const back = key === 'slipper' && keys.held.has(p.face > 0 ? 'left' : 'right')
-        const limited = back && p.profile.id === 'seba'
-        const diving = back && p.profile.id === 'lazaro'
+        const limited = back && p.profile.ability === 'interest'
+        const diving = back && p.profile.ability === 'travel'
         queueAttack(p, { key, low: keys.held.has('down'), limited, diving }, this.tick)
       }
     }
@@ -1291,7 +1291,7 @@ export class Match {
       if (p.action || p.stun || p.guard || p.height || p.low) p.footwork.reset()
       else {
         const distance = p.vx ? (p.x - p.previousX) * p.face : 0
-        const gait = gaits[p.angry ? 'fedUp' : p.profile.id]
+        const gait = gaits[p.angry ? 'fedUp' : p.profile.rig]
         p.footwork.travel(distance, gait, p.dash > 0)
       }
       if (p.profile.ability !== 'afk') continue

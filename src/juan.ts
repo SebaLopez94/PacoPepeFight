@@ -1,4 +1,4 @@
-import { moves, rules } from './content.ts'
+import { classicFighter, rules } from './content.ts'
 import type { Pose, Profile } from './content.ts'
 import type { Fighter } from './combat.ts'
 
@@ -8,62 +8,7 @@ export const outbursts = [
   '¡EL QUE META LA MANO\nEN LA COMÍA LO MATO!',
   '¡SE ACABÓ EL JUEGO, COMPI!\n¡AHORA REPARTO YO!',
 ]
-export const juan: Profile = {
-  id: 'juan',
-  name: 'Juan de la Palmilla',
-  title: 'El de la mano abierta',
-  portrait: 'juanPortrait',
-  colors: ['juan', 'juanBlue'],
-  rows: 10,
-  intro: '…',
-  win: '…',
-  passive: 'Hasta aquí, compi',
-  ability: 'patience',
-  description:
-    'Al tercer golpe recibido o al usar la definitiva, se cabrea y pega un 15 % más fuerte durante 7 s.',
-  taunts: [
-    '¡SUELTA LA GAMBA, CABRÓN!\n¡QUE TE PELO A TI TAMBIÉN!',
-    '¡TE PEGO UN GUANTAZO\nQUE MOJAS PAN EN EL SUELO!',
-    '¡NO HAY JUEGO PA NADIE!\n¡Y PA TI MENOS, COMPI!',
-    '¡LA ENSALADILLA ES PA CUATRO!\n¡TÚ CUENTAS COMO TRES!',
-    '¡METE OTRA VEZ LA MANO!\n¡VERÁS DÓNDE TE PONGO EL PAN!',
-    '¡TE HE DAO CON LA IZQUIERDA!\n¡CON LA OTRA ESTOY COMIENDO!',
-  ],
-  moves: {
-    jab: { ...moves.jab, name: 'La de avisar', pose: 'slap', reach: 62 },
-    punch: { ...moves.punch, name: 'La de no avisar', pose: 'smack', reach: 82 },
-    kick: { ...moves.kick, name: 'De vuelta', pose: 'backhand', reach: 74 },
-    heavy: { ...moves.heavy, name: 'Con los cinco dedos', pose: 'smack', reach: 85, advance: 2 },
-    grab: { ...moves.grab, name: 'A dos carrillos', pose: 'backhand', reach: 42 },
-    slipper: {
-      ...moves.slipper,
-      name: 'La larga',
-      pose: 'lunge',
-      reach: 81,
-      active: 10,
-      advance: 6.5,
-      start: 11,
-      recovery: 17,
-      power: 88,
-    },
-    ram: { ...moves.ram, name: 'Con carrerilla', pose: 'lunge', reach: 69, power: 112 },
-    upper: { ...moves.upper, name: 'Por debajo de la barbilla', pose: 'upper' },
-    super: {
-      ...moves.super,
-      name: '¡No hay juego pa nadie, compi!',
-      pose: 'doublePalm',
-      start: 11,
-      beat: 10,
-      active: 40,
-      power: 49,
-      finisher: 165,
-      reach: 91,
-      advance: 6,
-      push: 0.35,
-    },
-    taunt: { ...moves.taunt, name: 'La miradita', pose: 'victory' },
-  },
-}
+export const juan: Profile = classicFighter('juan')
 
 const flurry: Pose[] = ['angrySlap', 'angryBackhand', 'angrySlap', 'doublePalm']
 export function palmPose(p: Fighter, a: Fighter['action']): Pose {

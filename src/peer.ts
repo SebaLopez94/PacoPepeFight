@@ -71,7 +71,9 @@ export class Peer {
   waiting = false
   expires = 0
 
-  constructor(id: string, hooks: Hooks) {
+  private scope:string
+  constructor(id: string, hooks: Hooks, scope='paco:1:1:1') {
+    this.scope=scope
     this.id = id
     this.seat = id ? 1 : 0
     this.hooks = hooks
@@ -121,7 +123,7 @@ export class Peer {
   }
 
   private async host(stop: AbortSignal) {
-    const created = await signal('create', { version: 2 }, stop)
+    const created = await signal('create', { version: 2, scope:this.scope }, stop)
     this.id = created.id
     this.key = created.key
     this.waiting = true
@@ -154,7 +156,7 @@ export class Peer {
     try {
       sessionStorage.setItem(storage, key)
     } catch {}
-    await signal('join', { id: this.id, guest: key }, stop)
+    await signal('join', { id: this.id, guest: key, scope:this.scope }, stop)
   }
   async connect() {
     const stop = this.abort.signal
@@ -165,7 +167,7 @@ export class Peer {
       this.waiting = false
       this.hooks.status()
       this.relay = new Relay(
-        { id: this.id, seat: this.seat, key: this.key },
+        { id: this.id, seat: this.seat, key: this.key, scope:this.scope },
         {
           open: () => {
             this.lastSeen = performance.now()

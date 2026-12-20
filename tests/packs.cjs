@@ -1,0 +1,131 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const { pathToFileURL } = require('node:url')
+const fs = require('node:fs')
+
+async function test() {
+  const { gameServer } = await import('../scripts/serve.mjs')
+  fs.mkdirSync('.qa', { recursive: true })
+  const server = gameServer()
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const url = 'http://127.0.0.1:' + server.address().port + '/play/?pack=liga'
+  const browser = await chromium.launch({ channel: process.env.BROWSER || 'chrome', headless: true })
+  const errors = []
+  const client = async (mobile = false) => {
+    const p = await browser.newPage(
+      mobile
+        ? { isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } }
+        : { viewport: { width: 1280, height: 720 } },
+    )
+    p.setDefaultTimeout(7500)
+    p.on('pageerror', (e) => errors.push(e.message.slice(0, 200)))
+    p.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.status() + ' ' + r.url().slice(0, 150))
+    })
+    return p
+  }
+  const press = async (p, name) => p.getByRole('button', { name, exact: true }).click()
+  const screen = async (p, page) =>
+    p.locator('#screen[data-page="' + page + '"]').waitFor({ state: 'attached' })
+  try {
+    const p = await client()
+    const paths = []
+    p.on('request', (req) => paths.push(new URL(req.url()).pathname))
+    await p.goto(url)
+    await screen(p, 'home')
+    assert.equal(await p.title(), 'Liga de Chatarra')
+    assert.equal(
+      paths.some((path) => /bot-\d+\.webp/.test(path)),
+      false,
+    )
+    await p.screenshot({ path: '.qa/pack-home.png' })
+    await press(p, 'Jugar')
+    await press(p, 'Dos jugadores')
+    assert.equal(await p.locator('.slot').count(), 20)
+    await p.waitForFunction(() => document.querySelector('.sprite.animated'))
+    await p.screenshot({ path: '.qa/pack-grid.png' })
+    await press(p, 'Nitro')
+    await press(p, 'Voltio')
+    await screen(p, 'stage')
+    await p.keyboard.press('Enter')
+    await p.keyboard.press('Enter')
+    await screen(p, 'fight')
+    await p.waitForTimeout(2600)
+    await p.screenshot({ path: '.qa/pack-fight.png' })
+    await p.keyboard.press('Escape')
+    await press(p, 'Cómo jugar')
+    assert.equal(await p.locator('.combo-card').count(), 2)
+    assert.ok(paths.some((path) => path.endsWith('bot-20.webp')))
+    assert.ok(!paths.some((path) => path.endsWith('bot-9.webp')))
+    // A second roster on the exact same HTML. No engine build between games.
+    const data = JSON.parse(fs.readFileSync('content/liga/game.json', 'utf8'))
+    data.fighters = data.fighters.slice(0, 2)
+    data.stages = data.stages.slice(0, 1)
+    data.title = 'Liga invitada'
+    data.online = false
+    data.contentVersion++
+    delete data.fighters[1].rivals
+    await p.route('**/packs/liga/game.json', (route) => route.fulfill({ json: data }))
+    await p.goto(url)
+    await screen(p, 'home')
+    assert.equal(await p.title(), data.title)
+    await press(p, 'Jugar')
+    assert.equal(await p.getByText('Jugar online').count(), 0)
+    await press(p, 'Contra CPU')
+    assert.equal(await p.locator('.slot:not(:disabled)').count(), 2)
+    await p.keyboard.press('ArrowUp')
+    await press(p, 'Tuerca')
+    await screen(p, 'stage')
+    assert.equal(await p.locator('.stage').count(), 1)
+    await p.unrouteAll()
+    const guest = await client(true)
+    for (const page of [p, guest]) {
+      await page.goto(url)
+      await press(page, 'Jugar')
+      await press(page, 'Jugar online')
+    }
+    const art = await p
+      .locator('.net-art')
+      .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).backgroundImage))
+    assert.equal(art.length, 2)
+    assert.ok(art.every((url) => url.includes('/packs/liga/')))
+    await press(p, 'Crear sala')
+    await p.locator('[data-copy]').waitFor()
+    await guest.locator('#room-code').fill(await p.locator('#invite').innerText())
+    await press(guest, 'Unirse a sala')
+    await press(guest, 'Nitro')
+    await press(guest, 'Estoy listo')
+    await press(p, 'Estoy listo')
+    await screen(p, 'fight')
+    await screen(guest, 'fight')
+    await guest.locator('#touch [data-key="special"]').tap()
+    await p.waitForTimeout(600)
+    if (fs.existsSync('PacoPepeFights-liga.html')) {
+      await p.goto(pathToFileURL('PacoPepeFights-liga.html').href)
+      await screen(p, 'home')
+      await press(p, 'Jugar')
+      await press(p, 'Entrenamiento')
+      await press(p, 'Rayo')
+      await screen(p, 'stage')
+    }
+    await p.route('**/packs/liga/game.json', (route) =>
+      route.fulfill({ json: { ...data, gameId: 'otra' } }),
+    )
+    await p.goto(url)
+    await p.getByRole('alert').waitFor()
+    assert.match(await p.getByRole('alert').innerText(), /no corresponde al enlace/)
+    assert.equal(await p.getByRole('button', { name: 'Jugar' }).count(), 0)
+    assert.deepEqual(errors, [])
+    console.log(
+      'Runtime pack, dynamic selection, local, online, touch, lazy loading and pack isolation passed',
+    )
+  } finally {
+    if (errors.length) console.error(errors)
+    await browser.close()
+    server.close()
+  }
+}
+test().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

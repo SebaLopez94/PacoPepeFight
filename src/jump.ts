@@ -184,7 +184,7 @@ export function settleStance(
   size: number,
   t: number,
 ) {
-  const id = p.profile.id
+  const id = p.profile.rig
   const style = styles[p.angry ? 'fedUp' : id]
   drawStance(c, img, id, p.angry ? 'fedUp' : 'idle', size, t / 12, p.id, undefined, {
     bend: Math.min(16, style.bend) * (1 - ease(t)),
@@ -220,7 +220,7 @@ export function drawJump(
   tick: number,
   fraction: number,
 ) {
-  const id = p.profile.id
+  const id = p.profile.rig
   const style = styles[p.angry ? 'fedUp' : id]
   const height = p.height + (p.y - p.previousY) * (1 - fraction)
   const rest = p.angry ? 'fedUp' : 'idle'

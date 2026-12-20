@@ -1,4 +1,3 @@
-import { arenas } from './content.ts'
 import { pixel } from './lettering.ts'
 import type { Selection } from './roster.ts'
 import type { Peer } from './peer.ts'
@@ -10,15 +9,21 @@ const signal = '<i class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><
 export function meter(peer: Peer) {
   return `<span class="meter">${signal} J${peer.seat + 1} · <span data-ping>…</span></span>`
 }
-export function entrance(create: string, join: string, code: string, error: string) {
+export function entrance(
+  create: string,
+  join: string,
+  code: string,
+  error: string,
+  portraits = ['pacoPortrait', 'fedePortrait'],
+) {
   return `<section class="portal">
-    <article style="--hero:var(--art-pacoPortrait)">
+    <article style="--hero:var(--art-${portraits[0]})">
       <div class="net-art"></div><small>01 &nbsp; / &nbsp; ANFITRIÓN</small>
       <strong>Hoy invitas tú</strong>
       <p>Abre una sala y pasa el enlace.<br>El que pierda paga la ronda.</p>
       ${create}
     </article>
-    <article style="--hero:var(--art-fedePortrait)">
+    <article style="--hero:var(--art-${portraits[1]})">
       <div class="net-art"></div><small>02 &nbsp; / &nbsp; INVITADO</small>
       <label for="room-code">Código de sala</label>
       <input id="room-code" maxlength="12" placeholder="XXXX-XXXX" value="${roomCode.test(code) ? displayCode(code) : ''}"
@@ -39,7 +44,7 @@ export function room(
 ) {
   const local = peer.seat,
     locked = draft.ready[local]
-  const arena = arenas[stage]
+  const arena = draft.stages[stage]
   const canMap = !local && !locked
   const side = (i: number) => {
     const f = draft.picks[i]

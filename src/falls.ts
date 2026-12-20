@@ -125,7 +125,7 @@ export function drawRecovery(
   const sweep = kind === 'sweep'
   const ko = p.hp === 0
   // Keep the hip close to the floor as the supporting hand takes the weight.
-  const duration = r.roll ? 10 : riseTicks[p.profile.id]
+  const duration = r.roll ? 10 : riseTicks[p.profile.rig]
   const rebound = r.roll ? 2 : kind === 'upper' ? 6 : 5
   if (r.roll) c.rotate(0.13 * r.roll * p.face * Math.sin(Math.PI * Math.min(floor / duration, 1)))
   const t = Math.min(1, floor / rebound)
@@ -163,7 +163,7 @@ export function drawRecovery(
     return c.drawImage(art.brace, 0, row * tile, tile, tile, -size / 2, -size, size, size)
   }
   if (rise < 0.67) {
-    const support = !sweep && (duration >= 24 || p.profile.id === 'pilar') ? art.reactions : art.rise
+    const support = !sweep && (duration >= 24 || p.profile.rig === 'pilar') ? art.reactions : art.rise
     return drawCel(c, support, first + 2, -size / 2, -size, size)
   }
   if (rise < 0.8) return drawCel(c, art.reactions, first, -size / 2, -size, size)

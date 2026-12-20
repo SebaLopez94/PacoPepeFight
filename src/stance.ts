@@ -173,7 +173,7 @@ export function drawRecoil(
   age: number,
 ) {
   const { direction, force, response } = fighter.reaction!
-  const id = fighter.profile.id
+  const id = fighter.profile.rig
   const skin = skinFor(image, poses.hurt, id)
   const neck = rigs[id].neck
   const upper = response === 'upper'
@@ -202,8 +202,8 @@ export function drawGuard(
 ) {
   const { low, angry, profile } = fighter
   const pose = low ? (angry ? 'angryLow' : 'low') : angry ? 'angryGuard' : 'guard'
-  const skin = skinFor(image, poses[pose], profile.id)
-  const neck = low ? 138 : rigs[profile.id].neck
+  const skin = skinFor(image, poses[pose], profile.rig)
+  const neck = low ? 138 : rigs[profile.rig].neck
   const pressure = (0.65 + fighter.reaction!.force) * (1 - smooth(age / 9)) * Math.cos(age * 0.34)
   for (const p of skin.joints) {
     const torso = smooth((201 - p.v) / (191 - neck))

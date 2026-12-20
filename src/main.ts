@@ -1,17 +1,19 @@
+import { loadGame, AssetStore } from './assets.ts'
+import { previewAtlas } from './atlas.ts'
 import { comboButtons, styles } from './styles.ts'
 import { loserLine, side } from './ringside.ts'
-import { actions, buttons, defaults, input, arenas, palette, rules as R } from './content.ts'
+import { actions, buttons, defaults, input, palette, rules as R } from './content.ts'
 import { drawStance } from './stance.ts'
 import type { Button, Mode } from './content.ts'
 import { Controllers, browserPads, padLabels } from './gamepads.ts'
 import { TouchControls, touchLabels } from './touch.ts'
-import { Selection, selectionMarkup, updateSelection, spritePreview, roster } from './roster.ts'
+import { Selection, selectionMarkup, updateSelection, spritePreview } from './roster.ts'
 import type { Direction } from './roster.ts'
 import { Match } from './combat.ts'
 import { Renderer } from './renderer.ts'
 import { Sound } from './audio.ts'
 import { readSettings, saveSettings, keyName, ranges } from './preferences.ts'
-import { pixel, logo, icon } from './lettering.ts'
+import { pixel, logo, icon, configureBrand } from './lettering.ts'
 import { Session } from './online.ts'
 import { cleanCode, entrance, meter, room, roomCode } from './lobby.ts'
 import { encode } from './rollback.ts'
@@ -22,60 +24,30 @@ const el = (id: string) => document.getElementById(id)!
 const game = el('game'),
   screen = el('screen'),
   tools = el('tools')
+const pack = await loadGame()
+const arenas = pack.stages
+const sources = pack.sources
+const store = new AssetStore(pack)
+const images = store.images
+document.title = pack.title
+game.setAttribute('aria-label', pack.title)
+game.style.setProperty('--gold', pack.accent)
+const custom = !!pack.fighters[0].sprites
+if(custom) {
+  game.classList.add('custom-game')
+  configureBrand(pack.title,sources.logo)
+}
 const settings = readSettings(),
   audio = new Sound(settings)
 const tactile = matchMedia('(pointer: coarse)').matches ||
   (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches)
 const touch = tactile ? new TouchControls(el('touch'), back) : undefined
 document.body.classList.toggle('tactile', tactile)
-const images: Record<string, HTMLImageElement> = {}
-const sources: Record<string, string> = JSON.parse(el('assets').textContent!)
-// Release the embedded copy before decoding the sheets on memory-limited devices.
+const draft = new Selection(pack.fighters,arenas,pack.scope)
 if (touch) el('assets').remove()
-// Use short URLs in inherited CSS and menu markup. They live as long as this document.
-function imageURL(source: string) {
-  const codec = Uint8Array as typeof Uint8Array & { fromBase64?: (s: string) => Uint8Array }
-  if (!codec.fromBase64) return source
-  const bytes = codec.fromBase64(source.slice(source.indexOf(',') + 1))
-  return URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'image/webp' }))
-}
-// Profiles under development become selectable once both palettes and the portrait ship.
-const draft = new Selection(
-  roster.filter((f) => sources[f.portrait] && f.colors.every((k) => sources[k])),
-)
-await Promise.all(
-  Object.entries(sources).map(async ([name, url]) => {
-    sources[name] = imageURL(url)
-    if (name.startsWith('arcade_')) return
-    const img = new Image()
-    img.src = sources[name]
-    await img.decode()
-    images[name] = img
-  }),
-)
-// A 35-pose sheet with both costumes costs about 13 MiB decoded. Prepare
-// just the selected pair, and let the browser reclaim the previous pair.
-const sheets = new Map<string, HTMLImageElement>()
-function prepareDrawings(pair: { id: string }[]) {
-  const wanted = pair.map((fighter) => 'arcade_' + fighter.id)
-  for (const name of sheets.keys()) {
-    if (wanted.includes(name)) continue
-    sheets.delete(name)
-    delete images[name]
-  }
-  for (const name of wanted) {
-    if (!sources[name] || sheets.has(name)) continue
-    const img = new Image()
-    sheets.set(name, img)
-    img.src = sources[name]
-    img.decode().then(() => {
-      if (sheets.get(name) === img) images[name] = img
-    }).catch(() => {
-      if (sheets.get(name) === img) sheets.delete(name)
-    })
-  }
-}
+await store.preload()
 const view = new Renderer(el('world') as HTMLCanvasElement, images, settings)
+view.arena = custom ? arenas[0] : arenas[1] ?? arenas[0]
 const frameMeter = new FrameMeter()
 const stats = el('frame-stats')
 let showStats = false
@@ -203,7 +175,7 @@ function go(next: Page, index = 0) {
   capture = false
   held.clear()
   pressed.clear()
-  if (next === 'stage' || next === 'versus') prepareDrawings(draft.picks)
+  if (next === 'stage' || next === 'versus') store.select(draft.picks)
   if (next === 'versus') {
     versusTime = performance.now()
     preparing = view.prepare(draft.picks)
@@ -282,7 +254,7 @@ function back() {
 }
 function start() {
   match = session?.game?.match ?? new Match(mode, structuredClone(settings), draft.picks)
-  prepareDrawings(match.fighters)
+  store.select(match.fighters)
   view.reset()
   go('fight')
 }
@@ -293,7 +265,7 @@ function select(index: number) {
   if (page === 'stage') {
     view.arena = arenas[cursor]
     const caption = screen.querySelector<HTMLElement>('.stage-caption')!
-    caption.innerHTML = pixel(view.arena.name, 30) + '<span>' + stageLines[view.arena.image] + '</span>'
+    caption.innerHTML = pixel(view.arena.name, 30) + '<span>' + (view.arena.line ?? stageLines[view.arena.image]) + '</span>'
     screen
       .querySelectorAll<HTMLElement>('.stage')
       .forEach((card, i) => card.setAttribute('aria-pressed', String(i === cursor)))
@@ -473,6 +445,7 @@ function refreshPicks() {
   el('notice').textContent = ''
   audio.play('move')
   updateSelection(screen, draft)
+  if(custom) store.select(draft.picks)
 }
 function draftKey(code: string) {
   if (code === 'KeyC' && mode !== 'versus') {
@@ -728,12 +701,12 @@ function comboKeys(i: number, route = match.players[i].style.route) {
 }
 function guide() {
   const paused = guideReturn === 'pause'
-  const palms = paused && match.fighters.some((f) => f.ability === 'patience')
+  const palms = !custom && paused && match.fighters.some((f) => f.ability === 'patience')
   const mirror = palms && match.fighters.every((f) => f.ability === 'patience')
   const tips = paused
     ? match.fighters
         .map((f, i) => {
-          const style = styles[f.id]
+          const style = f.style ?? styles[f.rig]
           return (
             '<div class="combo-card" style="--accent:' +
             style.color +
@@ -749,8 +722,8 @@ function guide() {
               .join(' › ') +
             '</div><span>' +
             style.detail +
-            (f.id === 'seba' ? ' Atrás + ' + comboKeys(i,['slipper'])[0] + ' lanza la cara B, que acelera.' : '') +
-            (f.id === 'lazaro' ? ' Atrás + ' + comboKeys(i, ['slipper'])[0] + ' lanza el dron rasante. Salta o bloquea.' : '') +
+            (!f.sprites && f.rig === 'seba' ? ' Atrás + ' + comboKeys(i,['slipper'])[0] + ' lanza la cara B, que acelera.' : '') +
+            (!f.sprites && f.rig === 'lazaro' ? ' Atrás + ' + comboKeys(i, ['slipper'])[0] + ' lanza el dron rasante. Salta o bloquea.' : '') +
             '</span><small class="payoff">Remate con ' + style.label + ' <kbd>' +
             comboKeys(i, [style.follow])[0] +
             '</kbd> · ' +
@@ -889,13 +862,13 @@ function resultScreen() {
   const winner = match.fighters[w],
     loser = match.fighters[l]
   const quote =
-    winner.id === 'juan'
+    !winner.sprites && winner.rig === 'juan'
       ? match.players[w].angry
         ? '«¡Y AHORA TRAE LA CUENTA, COMPI!»'
         : 'Juan vuelve a la mesa. La croqueta sigue caliente.'
       : '«' + winner.win + '»'
   const excuse = loserLine(match)
-  const silent = loser.id === 'juan' && !match.players[l].angry
+  const silent = !loser.sprites && loser.rig === 'juan' && !match.players[l].angry
   const name = (i: number) =>
     `<span class="${i ? 'blue' : 'red'}">${side(match, i)} · ${match.fighters[i].name}</span>`
   const actions = session
@@ -943,7 +916,7 @@ function onlineScreen() {
           ? 'Abre la versión web para jugar con un colega.'
           : 'Usa un navegador compatible con WebSocket.') +
         '</p>' +
-        (!web
+        (!web && !custom
           ? '<a class="gold" href="https://pacopepefight.vercel.app/">pacopepefight.vercel.app</a>'
           : '') +
         menu([option('Volver', back)]),
@@ -963,7 +936,13 @@ function onlineScreen() {
   ]
   return layer(
     'Jugar online',
-    entrance(choiceButton(choices[0], 0), choiceButton(choices[1], 1), invitation, roomError),
+    entrance(
+      choiceButton(choices[0], 0),
+      choiceButton(choices[1], 1),
+      invitation,
+      roomError,
+      custom ? draft.fighters.slice(0, 2).map((f) => f.portrait) : undefined,
+    ),
     hints('ELEGIR', 'SOLO ENTRE COLEGAS'),
     'net',
   )
@@ -1036,7 +1015,7 @@ function changeFighter(delta: number) {
 }
 async function copyInvite() {
   if (!session?.peer.waiting) return
-  const url = new URL(location.pathname, location.origin)
+  const url = new URL(location.pathname + location.search, location.origin)
   url.hash = 'sala=' + session.peer.id
   try {
     await navigator.clipboard.writeText(url.href)
@@ -1083,7 +1062,7 @@ function pageHtml() {
           option('Dos jugadores', () => choose('versus')),
           option('Contra CPU', () => choose('cpu')),
           option('Entrenamiento', () => choose('training')),
-          option('Jugar online', () => go('online')),
+          ...(pack.online ? [option('Jugar online', () => go('online'))] : []),
           option('Cómo jugar', showGuide),
         ]),
       )
@@ -1143,12 +1122,12 @@ function pageHtml() {
       return layer(
         'Créditos',
         '<div class="panel"><h2 class="gold">' +
-          pixel('Paco Pepe Fights', 24) +
+          pixel(pack.title, 24) +
           '</h2><br>Luchadores · ' +
           draft.fighters.map((f) => f.name).join(' · ') +
           '<br>Escenarios · ' +
           arenas.map((a) => a.name).join(' · ') +
-          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">Paco Pepe Fights · v0.21</span></div>' +
+          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">' + pack.title + ' · v0.21</span></div>' +
           menu([option('Volver', back)]),
       )
     case 'results':
@@ -1165,7 +1144,10 @@ function render() {
     (page === 'home' || page === 'fight'
       ? ''
       : '<button class="back" aria-label="Volver">' + icon('back') + '</button>')
-  if (page === 'select') updateSelection(screen, draft)
+  if (page === 'select') {
+    if(custom) store.select(draft.picks)
+    updateSelection(screen, draft)
+  }
   if (!changed) screen.querySelector<HTMLElement>('.layer')?.classList.add('steady')
   select(cursor)
   updateTools()
@@ -1361,7 +1343,8 @@ function previewStances(now: number) {
     const c = canvas.getContext('2d')!
     c.setTransform(1, 0, 0, 1, canvas.width / 2, canvas.height)
     c.clearRect(-canvas.width / 2, -canvas.height, canvas.width, canvas.height)
-    drawStance(c, images[palette(picks, i)], picks[i].id, 'idle', canvas.width, now / 1000, i)
+    if(picks[i].sprites) previewAtlas(c,images[palette(picks,i)],images[picks[i].portrait],picks[i].sprites!,canvas.width,reducedMotion.matches ? 0 : now/1000)
+    else drawStance(c, images[palette(picks, i)], picks[i].rig, 'idle', canvas.width, now / 1000, i)
     canvas.classList.add('animated')
   }
 }
@@ -1410,7 +1393,7 @@ function frozenScreen() {
     ((page === 'settings' || page === 'keys') && settingsReturn === 'pause')
 }
 function updateMusic() {
-  const arena = view.arena.image
+  const arena = view.arena.music ?? view.arena.image
   if (page === 'versus') return audio.update(arena, 'intro')
   if (frozenScreen() || (page === 'pads' && padsReturn === 'settings' && settingsReturn === 'pause'))
     return audio.update(arena, 'pause')
@@ -1480,7 +1463,7 @@ function frame(now: number) {
           event.kind,
           event.force,
           event.attack,
-          match.fighters[event.kind === 'hit' ? 1 - event.player : event.player].id,
+          match.fighters[event.kind === 'hit' ? 1 - event.player : event.player].rig,
           event,
         )
       if (!session && match.phase === 'finished') go('results')
@@ -1503,7 +1486,7 @@ function frame(now: number) {
       stats.textContent = frameMeter.label()
   } else if (page !== 'results' && !frozenScreen())
     view.backdrop(now, ['select', 'stage', 'versus', 'room'].includes(page))
-  if ((page === 'select' || page === 'versus') && !reducedMotion.matches) previewStances(now)
+  if ((page === 'select' || page === 'versus') && (custom || !reducedMotion.matches)) previewStances(now)
   updateMusic()
   requestAnimationFrame(frame)
 }
@@ -1514,8 +1497,8 @@ for (const fighter of draft.fighters) {
 screen.addEventListener('focusin', (e) => {
   if (page === 'online' && e.target instanceof HTMLInputElement) select(1)
 })
-if (web && roomCode.test(invitation)) {
-  history.replaceState(null, '', location.pathname)
+if (pack.online && web && roomCode.test(invitation)) {
+  history.replaceState(null, '', location.pathname + location.search)
   go('online', 1)
 } else go('home')
 requestAnimationFrame(frame)

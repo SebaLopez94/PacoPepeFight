@@ -29,7 +29,7 @@ export function strikePose(p: Fighter, a: NonNullable<Fighter['action']>): Pose 
   const move = p.moves[key]
   const frame = a.age - move.start
   const recovery = frame - move.active
-  const id = p.profile.id
+  const id = p.profile.rig
 
   if (key === 'upper') {
     if (frame < 0) return frame < -5 ? 'guard' : 'low'

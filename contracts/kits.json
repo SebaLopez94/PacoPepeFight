@@ -1,0 +1,594 @@
+{
+  "rage": {
+    "rig": "churumbel",
+    "overrides": {
+      "heavy": {
+        "power": 132
+      },
+      "slipper": {
+        "pose": "finger",
+        "speed": 7.8
+      },
+      "ram": {
+        "power": 114
+      },
+      "super": {
+        "pose": "doubleShot",
+        "reach": 171,
+        "advance": 0
+      },
+      "taunt": {
+        "pose": "cheer"
+      }
+    },
+    "passive": "¡Con la otra mano!",
+    "description": "Por debajo del 30 % de vida, tus golpes hacen un 15 % más de daño.",
+    "portable": {
+      "passive": "Furia",
+      "label": "Mareo",
+      "detail": "El agarre dificulta el movimiento.",
+      "description": "Por debajo del 30 % de vida, tus golpes hacen un 15 % más de daño."
+    }
+  },
+  "steps": {
+    "rig": "aj",
+    "overrides": {
+      "jab": {
+        "start": 3,
+        "power": 45
+      },
+      "punch": {
+        "power": 101,
+        "reach": 84
+      },
+      "kick": {
+        "start": 5,
+        "power": 63
+      },
+      "heavy": {
+        "power": 130,
+        "reach": 101
+      },
+      "grab": {
+        "power": 107,
+        "stun": 39
+      },
+      "slipper": {
+        "pose": "sneeze",
+        "start": 22,
+        "active": 12,
+        "recovery": 22,
+        "power": 75,
+        "stun": 19,
+        "push": 4,
+        "speed": 6.6
+      },
+      "ram": {
+        "pose": "stride",
+        "start": 7,
+        "active": 20,
+        "recovery": 21,
+        "power": 112,
+        "reach": 71,
+        "advance": 9
+      },
+      "upper": {
+        "start": 5,
+        "active": 11,
+        "recovery": 26,
+        "power": 122,
+        "reach": 64,
+        "push": 5
+      },
+      "super": {
+        "beat": 10,
+        "finisher": 154,
+        "pose": "solo",
+        "start": 10,
+        "active": 50,
+        "recovery": 32,
+        "power": 48,
+        "reach": 183,
+        "stun": 19,
+        "push": 0.35,
+        "advance": 0
+      },
+      "taunt": {
+        "pose": "phone"
+      }
+    },
+    "passive": "Andar sí, quedar no",
+    "description": "A los 20.000 pasos gana un 25 % de velocidad y 25 de energía.",
+    "portable": {
+      "passive": "Maratón",
+      "label": "Fatiga",
+      "detail": "Cada impacto especial frena un poco más al rival.",
+      "description": "A los 20.000 pasos gana un 25 % de velocidad y 25 de energía."
+    }
+  },
+  "afk": {
+    "rig": "coca",
+    "overrides": {
+      "jab": {
+        "start": 3,
+        "power": 46
+      },
+      "punch": {
+        "power": 96,
+        "reach": 83
+      },
+      "kick": {
+        "power": 63,
+        "reach": 94
+      },
+      "heavy": {
+        "power": 131,
+        "reach": 106
+      },
+      "grab": {
+        "power": 118,
+        "stun": 33
+      },
+      "slipper": {
+        "pose": "puff",
+        "start": 17,
+        "active": 12,
+        "recovery": 17,
+        "power": 78,
+        "stun": 24,
+        "speed": 3.8
+      },
+      "ram": {
+        "pose": "cooler",
+        "start": 10,
+        "power": 126,
+        "reach": 72,
+        "advance": 7.8
+      },
+      "upper": {
+        "start": 5,
+        "recovery": 24,
+        "power": 121
+      },
+      "super": {
+        "beat": 12,
+        "finisher": 172,
+        "pose": "puff",
+        "start": 13,
+        "active": 48,
+        "recovery": 34,
+        "power": 55,
+        "reach": 204,
+        "stun": 20,
+        "push": 0.3,
+        "advance": 0
+      },
+      "taunt": {
+        "pose": "chair"
+      }
+    },
+    "passive": "AFK en la playa",
+    "description": "Tras 1 s quieto se sienta y gana 10 de energía por segundo.",
+    "portable": {
+      "passive": "Recarga",
+      "label": "Niebla",
+      "detail": "Una nube ralentiza al rival.",
+      "description": "Tras 1 s quieto se sienta y gana 10 de energía por segundo."
+    }
+  },
+  "interest": {
+    "rig": "seba",
+    "overrides": {
+      "jab": {
+        "start": 3,
+        "power": 43
+      },
+      "punch": {
+        "power": 97,
+        "reach": 87
+      },
+      "kick": {
+        "reach": 94
+      },
+      "heavy": {
+        "power": 128,
+        "reach": 102
+      },
+      "grab": {
+        "power": 110,
+        "stun": 34
+      },
+      "slipper": {
+        "pose": "toss",
+        "active": 10,
+        "recovery": 18,
+        "power": 73,
+        "speed": 6.4
+      },
+      "ram": {
+        "pose": "crate",
+        "power": 115,
+        "reach": 76,
+        "advance": 8.5
+      },
+      "upper": {
+        "power": 120,
+        "reach": 60
+      },
+      "super": {
+        "beat": 11,
+        "finisher": 150,
+        "pose": "headphones",
+        "start": 13,
+        "active": 55,
+        "recovery": 32,
+        "power": 42,
+        "reach": 181,
+        "stun": 19,
+        "push": 0.3,
+        "advance": 0
+      },
+      "taunt": {
+        "pose": "sip"
+      }
+    },
+    "passive": "Interés compuesto",
+    "description": "Cada golpe del combo multiplica por 1,05 el daño del siguiente. Máximo 5 veces.",
+    "portable": {
+      "passive": "Multiplicador",
+      "label": "Drenaje",
+      "detail": "El rival gana un 30 % menos de energía.",
+      "description": "Cada golpe del combo multiplica por 1,05 el daño del siguiente. Máximo 5 veces."
+    }
+  },
+  "discipline": {
+    "rig": "pilar",
+    "overrides": {
+      "jab": {
+        "start": 3,
+        "power": 43,
+        "reach": 62
+      },
+      "punch": {
+        "power": 101,
+        "reach": 75
+      },
+      "kick": {
+        "reach": 83
+      },
+      "heavy": {
+        "power": 128,
+        "reach": 91
+      },
+      "grab": {
+        "stun": 34
+      },
+      "slipper": {
+        "pose": "paperPlane",
+        "start": 12,
+        "recovery": 21,
+        "power": 73,
+        "speed": 6.2
+      },
+      "ram": {
+        "pose": "tablet",
+        "power": 115,
+        "reach": 68,
+        "advance": 8.5
+      },
+      "upper": {
+        "power": 120
+      },
+      "super": {
+        "beat": 15,
+        "finisher": 172,
+        "pose": "order",
+        "start": 13,
+        "active": 60,
+        "power": 63,
+        "reach": 166,
+        "stun": 21,
+        "push": 0.3,
+        "advance": 0
+      },
+      "taunt": {
+        "pose": "marking"
+      }
+    },
+    "passive": "A la tercera, parte",
+    "description": "Cada tres bloqueos con el iPad, ganas 20 de energía.",
+    "portable": {
+      "passive": "Guardia activa",
+      "label": "Silencio",
+      "detail": "El rival pierde el puño fuerte. Bloquear acelera tu jab.",
+      "description": "Cada tres bloqueos ganas 20 de energía."
+    }
+  },
+  "travel": {
+    "rig": "lazaro",
+    "overrides": {
+      "jab": {
+        "power": 44,
+        "reach": 73
+      },
+      "punch": {
+        "power": 94,
+        "reach": 84
+      },
+      "kick": {
+        "start": 7,
+        "power": 58,
+        "reach": 95
+      },
+      "heavy": {
+        "power": 124,
+        "reach": 104
+      },
+      "slipper": {
+        "pose": "launch",
+        "power": 76,
+        "speed": 5.6
+      },
+      "ram": {
+        "pose": "notebook",
+        "power": 103,
+        "reach": 72,
+        "advance": 7.6
+      },
+      "upper": {
+        "power": 122,
+        "reach": 64
+      },
+      "super": {
+        "beat": 10,
+        "finisher": 170,
+        "pose": "code",
+        "start": 14,
+        "active": 50,
+        "power": 42,
+        "reach": 169,
+        "stun": 20,
+        "push": 0.35,
+        "advance": 0
+      },
+      "taunt": {
+        "pose": "selfie"
+      }
+    },
+    "passive": "Culo inquieto",
+    "description": "Salta por encima del rival y aterriza al otro lado para ganar 15 de energía.",
+    "portable": {
+      "passive": "Acróbata",
+      "label": "Sin carrera",
+      "detail": "El rival no puede correr.",
+      "description": "Salta por encima del rival y aterriza al otro lado para ganar 15 de energía."
+    }
+  },
+  "patience": {
+    "rig": "juan",
+    "overrides": {
+      "jab": {
+        "pose": "slap",
+        "reach": 62
+      },
+      "punch": {
+        "pose": "smack",
+        "reach": 82
+      },
+      "kick": {
+        "pose": "backhand",
+        "reach": 74
+      },
+      "heavy": {
+        "pose": "smack",
+        "reach": 85,
+        "advance": 2
+      },
+      "grab": {
+        "pose": "backhand",
+        "reach": 42
+      },
+      "slipper": {
+        "pose": "lunge",
+        "start": 11,
+        "active": 10,
+        "recovery": 17,
+        "power": 88,
+        "reach": 81,
+        "advance": 6.5
+      },
+      "ram": {
+        "pose": "lunge",
+        "power": 112,
+        "reach": 69
+      },
+      "super": {
+        "beat": 10,
+        "finisher": 165,
+        "pose": "doublePalm",
+        "start": 11,
+        "active": 40,
+        "power": 49,
+        "reach": 91,
+        "push": 0.35
+      }
+    },
+    "passive": "Hasta aquí, compi",
+    "description": "Al tercer golpe recibido o al usar la definitiva, se cabrea y pega un 15 % más fuerte durante 7 s.",
+    "portable": {
+      "passive": "Sobrecarga",
+      "label": "Bloqueo",
+      "detail": "El rival no puede ganar energía.",
+      "description": "Al tercer golpe recibido o al usar la definitiva, se cabrea y pega un 15 % más fuerte durante 7 s."
+    }
+  },
+  "diesel": {
+    "rig": "emilio",
+    "overrides": {
+      "grab": {
+        "pose": "levers",
+        "power": 112,
+        "reach": 42
+      },
+      "slipper": {
+        "pose": "smokeRing",
+        "start": 16,
+        "power": 76,
+        "speed": 5.3
+      },
+      "ram": {
+        "pose": "levers",
+        "start": 12,
+        "recovery": 24,
+        "power": 115,
+        "reach": 80,
+        "advance": 6.4
+      },
+      "upper": {
+        "start": 8,
+        "power": 122,
+        "reach": 72
+      },
+      "super": {
+        "beat": 15,
+        "finisher": 181,
+        "pose": "mix",
+        "start": 12,
+        "active": 60,
+        "power": 54,
+        "reach": 168,
+        "stun": 21,
+        "push": 0.35,
+        "advance": 0,
+        "hitstop": 5
+      },
+      "taunt": {
+        "pose": "peace"
+      }
+    },
+    "passive": "Horas extra",
+    "description": "Gana 8 de energía extra al acertar con la pala, el agarre o el gancho.",
+    "portable": {
+      "passive": "Potencia",
+      "label": "Lastre",
+      "detail": "El rival salta un 25 % menos alto.",
+      "description": "Ganas 8 de energía al conectar el agarre, el gancho o la embestida."
+    }
+  },
+  "patent": {
+    "rig": "paco",
+    "overrides": {
+      "jab": {
+        "start": 3,
+        "power": 44,
+        "reach": 71
+      },
+      "punch": {
+        "reach": 90
+      },
+      "kick": {
+        "reach": 91
+      },
+      "heavy": {
+        "power": 134,
+        "reach": 102
+      },
+      "grab": {
+        "pose": "plunger",
+        "reach": 43
+      },
+      "slipper": {
+        "pose": "toaster",
+        "start": 16,
+        "power": 76,
+        "speed": 6.4
+      },
+      "ram": {
+        "power": 114,
+        "reach": 72,
+        "advance": 7.5
+      },
+      "upper": {
+        "start": 8,
+        "reach": 68
+      },
+      "super": {
+        "beat": 11,
+        "pose": "springBox",
+        "start": 12,
+        "active": 44,
+        "power": 59,
+        "reach": 148,
+        "stun": 18,
+        "push": 0.38,
+        "advance": 4
+      },
+      "taunt": {
+        "pose": "fan"
+      }
+    },
+    "passive": "Patente pendiente",
+    "description": "Acierta con tres inventos distintos y ganas 15 de energía extra. Repetir aparato no cuenta.",
+    "portable": {
+      "passive": "Variedad",
+      "label": "Desliz",
+      "detail": "El rival retrocede un 30 % más lento.",
+      "description": "Acierta con tres técnicas distintas para ganar 15 de energía."
+    }
+  },
+  "chamuyo": {
+    "rig": "fede",
+    "overrides": {
+      "punch": {
+        "power": 96
+      },
+      "heavy": {
+        "power": 129
+      },
+      "grab": {
+        "pose": "chat",
+        "power": 118
+      },
+      "slipper": {
+        "pose": "mate",
+        "start": 15,
+        "power": 78,
+        "speed": 6.2
+      },
+      "ram": {
+        "pose": "asado",
+        "start": 10,
+        "power": 112,
+        "reach": 82,
+        "advance": 6.7
+      },
+      "upper": {
+        "start": 7,
+        "power": 120
+      },
+      "super": {
+        "beat": 12,
+        "finisher": 174,
+        "pose": "monologue",
+        "start": 11,
+        "active": 48,
+        "power": 56,
+        "reach": 151,
+        "stun": 18,
+        "push": 0.45,
+        "advance": 0
+      },
+      "taunt": {
+        "pose": "wink"
+      }
+    },
+    "passive": "Puro chamuyo",
+    "description": "Gana 18 de energía si termina de provocar cerca del rival sin que lo interrumpan.",
+    "portable": {
+      "passive": "Desafío",
+      "label": "Quemadura",
+      "detail": "El rival avanza un 25 % más lento.",
+      "description": "Gana 18 de energía si termina de provocar cerca del rival sin que lo interrumpan."
+    }
+  }
+}

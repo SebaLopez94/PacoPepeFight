@@ -61,7 +61,8 @@ const blocks: Record<string, string> = {
   paco: '¡Vaya mierda de martillo!',
 }
 export function blockLine(p: Fighter) {
-  return 'Bloqueo · ' + (blocks[p.profile.id] ?? '¡Por ahí no!')
+  if(p.profile.sprites) return p.profile.sprites.block ?? '¡Bloqueo!'
+  return 'Bloqueo · ' + (blocks[p.profile.rig] ?? '¡Por ahí no!')
 }
 
 export function side(m: Match, i: number) {
@@ -69,8 +70,9 @@ export function side(m: Match, i: number) {
 }
 
 export function comboLine(p: Fighter, hits: number) {
+  if(p.profile.sprites) return p.style.name
   if (hits >= 5) return '¡Deja algo pa la autopsia!'
-  return heckles[p.profile.id] ?? '¡Vaya repaso!'
+  return heckles[p.profile.rig] ?? '¡Vaya repaso!'
 }
 
 export function roundLine(m: Match, venue: Venue) {
@@ -85,12 +87,13 @@ export function roundLine(m: Match, venue: Venue) {
 
 export function loserLine(m: Match) {
   const loser = m.players[1 - m.winner]
-  if (loser.profile.id === 'juan' && !loser.angry)
+  if (loser.profile.sprites) return loser.profile.lose ?? 'Es que este mando va regular.'
+  if (loser.profile.rig === 'juan' && !loser.angry)
     return m.fighters[0].id === m.fighters[1].id
       ? 'Los dos señalan la misma croqueta.'
       : 'Mira el plato. Luego mira al árbitro.'
   if (m.fighters[0].id === m.fighters[1].id) return 'Si ese soy yo, he ganao yo también.'
-  return excuses[loser.profile.id] ?? 'Es que este mando va regular.'
+  return excuses[loser.profile.rig] ?? 'Es que este mando va regular.'
 }
 
 // Keep a combo legible after hitstun ends. This never extends the input window.

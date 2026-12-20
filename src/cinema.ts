@@ -1,3 +1,4 @@
+import { atlasFinale } from './atlas.ts'
 import { arm, rave } from './excavator.ts'
 import { boom } from './boom.ts'
 import { drawCel } from './sprites.ts'
@@ -145,7 +146,7 @@ function shade(c: Pen, base: string, hot: string, x: number, y: number) {
 }
 // Use the actual portrait and lockup in a moving diagonal panel. The text always reads left to right.
 export function intro(c: Pen, art: Art, p: Fighter, t: number, width = 640) {
-  const theme = themes[p.profile.id]
+  const theme = p.profile.sprites ? {color:p.profile.sprites.accent,shade:'#17102f', title:[p.profile.moves.super.name.toUpperCase(),p.profile.title.toUpperCase()]} : themes[p.profile.rig]
   const open = Math.min(ease(t / 7), ease((R.freezeSuper - t) / 6))
   if (open <= 0) return
   const right = p.face < 0
@@ -166,7 +167,7 @@ export function intro(c: Pen, art: Art, p: Fighter, t: number, width = 640) {
     c.scale(-1, 1)
   }
   shade(c, theme.shade, theme.color, 235, 174)
-  if (p.profile.id === 'coca') kaleidoscope(c, t, false)
+  if (p.profile.rig === 'coca') kaleidoscope(c, t, false)
   rays(c, theme.color, t * 2, 220, 176)
   for (let i = 0; i < 35; i++)
     rect(
@@ -533,9 +534,10 @@ export function finale(
   flash: boolean,
 ) {
   const t = f.age + fraction
+  if (m.fighters[f.owner].sprites) return atlasFinale(c,art,m,t,revealAmount(t,f.length))
   const p = m.players[f.owner],
     victim = 1 - f.owner,
-    id = p.profile.id,
+    id = p.profile.rig,
     theme = themes[id]
   const launch = ease((t - 15) / 26),
     hit = unit((t - 15) / 12)

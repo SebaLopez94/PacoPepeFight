@@ -27,7 +27,7 @@ export function attachRelay(server, store) {
       )
     },
   })
-  wss.on('connection', (socket) => {
+  wss.on('connection', (socket, req) => {
     let mate,
       slot,
       authenticating = false
@@ -79,6 +79,8 @@ export function attachRelay(server, store) {
       if (socket.readyState !== WebSocket.OPEN) return
       if (
         !row?.room.joined ||
+        (row.room.host && row.room.host !== req.headers.host) ||
+        (row.room.scope && row.room.scope !== auth.scope) ||
         Date.now() - row.room.joined > 4 * 3600000 ||
         key !== (seat === 0 ? row.room.key : row.room.guest)
       )

@@ -26,7 +26,7 @@ export function sprite(p: Fighter, m: Match): Pose {
   if (a) {
     const move = p.moves[a.key],
       frame = a.age - move.start
-    if (p.profile.id === 'seba' && a.key === 'upper' && frame < 0) return 'brew'
+    if (p.profile.rig === 'seba' && a.key === 'upper' && frame < 0) return 'brew'
     const strike = strikePose(p, a)
     if (strike) return strike
     if (a.key === 'grab' && move.pose === 'ram') {
@@ -75,7 +75,7 @@ export function sprite(p: Fighter, m: Match): Pose {
       if (frame >= move.active) return frame < move.active + 12 ? 'springBox' : 'idle'
       return frame % move.beat! < 7 ? 'springOut' : 'springBox'
     }
-    if (p.profile.id === 'paco' && frame < 0 && a.key === 'grab') return 'windup'
+    if (p.profile.rig === 'paco' && frame < 0 && a.key === 'grab') return 'windup'
     if (move.pose === 'smokeRing') {
       if (frame < 0) return 'cigarette'
       return frame < 12 ? 'smokeRing' : frame < 18 ? 'peace' : 'idle'
@@ -120,7 +120,7 @@ export function sprite(p: Fighter, m: Match): Pose {
       if (frame >= move.active - move.beat!) return frame < move.active + 15 ? 'fail' : 'idle'
       return frame % move.beat! < 10 ? 'order' : 'marking'
     }
-    if (p.profile.id === 'coca' && a.key === 'super') {
+    if (p.profile.rig === 'coca' && a.key === 'super') {
       if (frame < 0) return 'drag'
       if (frame < move.active) return frame % move.beat! < 8 ? 'puff' : 'drag'
       return frame < move.active + 11 ? 'chair' : 'idle'

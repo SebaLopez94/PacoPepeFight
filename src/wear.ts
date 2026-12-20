@@ -56,7 +56,7 @@ function tear(c: Pen, x: number, y: number, level: number) {
 type Joint = Skin['joints'][number]
 const attached = new WeakMap<Skin, Joint[]>()
 function marks(c: Pen, p: Fighter, skin: Skin, level: number, pant: number) {
-  const a = anchors[p.profile.id]
+  const a = anchors[p.profile.rig]
   let points = attached.get(skin)
   if (!points) {
     points = []
@@ -153,7 +153,7 @@ export class Wardrobe {
       else if (!p.reaction && pose !== 'ko') {
         const low = p.low || pose === 'sweep'
         const tuck = p.action?.air || pose === 'jump'
-        const bare = p.profile.id === 'churumbel'
+        const bare = p.profile.rig === 'churumbel'
         tear(b, pose === 'kick' ? 83 : 107, low ? 153 : tuck ? 154 : bare ? 147 : 116, level)
         if (level > 1) tear(b, 124, low ? 182 : tuck || bare ? 169 : 157, level - 1)
       }
@@ -308,7 +308,7 @@ export class Debris {
       if (drop) this.lost[p.id] = level
       for (let i = drop ? -1 : 0; i < 9; i++) {
         const d = this.pool.pop() ?? { x: 0, y: 0, vx: 0, vy: 0, age: 0, bounce: false }
-        d.prop = i < 0 ? loot[p.profile.id] : undefined
+        d.prop = i < 0 ? loot[p.profile.rig] : undefined
         d.spit = i >= 0 && i < 3
         d.x = p.x + (d.spit ? 17 : 8) * p.face
         d.y = p.y - p.hurtbox.h * (i < 0 ? 0.69 : 0.86)

@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { rooms } from '../server/rooms.js'
 import { attachRelay } from '../server/relay.js'
@@ -28,6 +28,28 @@ export function gameServer() {
     const url = new URL(req.url, 'http://' + req.headers.host)
     if (url.pathname === '/')
       return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html)
+    // Development-only allowlist. Production must authorize /packs/ before serving it.
+    const path = ['/play', '/play/'].includes(url.pathname) ? '/play/index.html' : url.pathname
+    if (
+      path === '/play/index.html' ||
+      /^\/(?:play\/shared|packs\/[a-z][a-z0-9-]*)(?:\/[a-zA-Z0-9_-]+)*\/(?:game\.json|[a-zA-Z0-9_-]+\.(?:webp|png))$/.test(
+        path,
+      )
+    ) {
+      const file = path.startsWith('/packs/liga/')
+        ? 'content/liga/' + path.slice('/packs/liga/'.length)
+        : 'dist' + path
+      if (!existsSync(file)) return res.writeHead(404).end()
+      const type = {
+        html: 'text/html; charset=utf-8',
+        json: 'application/json',
+        webp: 'image/webp',
+        png: 'image/png',
+      }
+      return res
+        .writeHead(200, { 'content-type': type[path.split('.').pop()], 'cache-control': 'no-store' })
+        .end(readFileSync(file))
+    }
     if (url.pathname !== '/api/rooms') return res.writeHead(404).end()
     const body = []
     for await (const chunk of req) body.push(chunk)
@@ -45,4 +67,6 @@ export function gameServer() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  gameServer().listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173'))
+  gameServer().listen(4173, '127.0.0.1', () =>
+    console.log('http://127.0.0.1:4173/  http://127.0.0.1:4173/play/?pack=liga'),
+  )

@@ -55,3 +55,17 @@ test('burst control rejects extra creates and resets after the window', async ()
   expire()
   assert.equal((await send('create', { version })).status, 201)
 })
+
+test('a different game, version or host cannot consume another invitation',async()=>{
+ const api=rooms(memoryStore())
+ const call=(host,body)=>api(new Request(host+'/api/rooms',{
+   method:'POST',headers:{origin:host,'content-type':'application/json'},body:JSON.stringify(body)
+ }))
+ const scope='liga:1:1:2'
+ const {id}=await (await call(origin,{op:'create',version,scope})).json()
+ const join={op:'join',id,scope,guest:'d'.repeat(48)}
+ assert.equal((await call(origin,{...join,scope:'liga:1:1:1'})).status,404)
+ assert.equal((await call(origin,{...join,scope:'paco:1:1:2'})).status,404)
+ assert.equal((await call('https://another.example',join)).status,404)
+ assert.equal((await call(origin,join)).status,200)
+})

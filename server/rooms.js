@@ -47,12 +47,15 @@ export function rooms(store, now = Date.now) {
 
     const { op, id, key, guest, version } = data ?? {}
     if (!allow(request, op, now())) return json(429)
+    const scope = data?.scope ?? 'paco:1:1:1'
+    if (typeof scope !== 'string' || !/^[a-z][a-z0-9-]{0,35}:1:1:[1-9][0-9]{0,4}$/.test(scope)) return json(400)
+    const host=new URL(request.url).host
     try {
       if (op === 'create') {
         if (version !== 2) return json(400)
         const id = code(),
           key = randomBytes(24).toString('hex')
-        await store.write(id, { version, key, expires: now() + 300000 })
+        await store.write(id, { version, key, scope, host, expires: now() + 300000 })
         return json(201, { id, key })
       }
       if (
@@ -64,8 +67,10 @@ export function rooms(store, now = Date.now) {
       const row = await store.read(id)
       if (!row || row.room.version !== 2) return json(404)
       const { room, etag } = row
+      if (room.host !== host) return json(404)
       if (op === 'join') {
         if (typeof guest !== 'string' || !/^[a-f0-9]{48}$/.test(guest)) return json(400)
+        if (room.scope !== scope) return json(404)
         if (room.joined) return json(guest === room.guest ? 200 : 409)
         if (room.expires <= now()) return json(404)
         if (!etag) return json(503)

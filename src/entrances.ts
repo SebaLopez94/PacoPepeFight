@@ -127,7 +127,7 @@ function suitcase(c: Pen, t: number, x: number, art: Art) {
   c.restore()
 }
 export function entrance(c: Pen, art: Art, m: Match, p: Fighter, t: number) {
-  const id = p.profile.id
+  const id = p.profile.rig
   const image = art[palette(m.fighters, p.id)]
   const exit = 1 - ease((t - 71) / 18)
   const walk: Pose = Math.floor(t / 6) % 2 ? 'idle' : 'walk'

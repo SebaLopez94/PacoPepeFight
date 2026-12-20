@@ -1731,3 +1731,20 @@ body.tactile:before {
 .tall-menu .guide, .tall-menu #screen[data-page="guide"] .techniques {
   grid-template-columns: 1.65fr 1.15fr .8fr;
 }
+
+/* Customer packs support two through twenty portraits in the same viewport. */
+.custom-game .slot { min-width: 0; min-height: 0; overflow: hidden; }
+.custom-game .tile-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.custom-game .net-roster { display:flex; flex-wrap:wrap; width:1100px; gap:6px; justify-content:center; }
+.custom-game .net-roster button { width:100px; height:58px; }
+.tall-menu .custom-game .net-roster { width:590px; }
+.tall-menu .custom-game .net-roster button { width:52px; height:56px; }
+.custom-game .identity .type, .custom-game .stage-info .type { max-width: 98%; }
+.custom-game .custom-logo, .touch-brand .custom-logo {
+  color: var(--gold); text-transform: uppercase; text-align:center;
+  font: italic 1000 68px/.97 Arial,sans-serif; text-shadow: -2px 6px #b33436, -4px 11px #1a0926;
+  -webkit-text-stroke: 2px #170824; overflow-wrap:anywhere; letter-spacing:-2px;
+}
+.custom-logo span { display:block; font-size: 1.15em; color:#fff5da; }
+.touch-brand .custom-logo { font-size:22px; -webkit-text-stroke:0; }
+.custom-game img.logo { max-height:250px; object-fit:contain; }

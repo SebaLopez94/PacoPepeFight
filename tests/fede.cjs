@@ -35,7 +35,7 @@ async function run() {
     await shot('vs')
     await key('Enter')
 
-    await p.waitForFunction(() => window.labels.has('CHAMUYO  ·  +12 AL PROVOCAR DE CERCA'))
+    await p.waitForFunction(() => window.labels.has('CHAMUYO  ·  +18 AL PROVOCAR DE CERCA'))
     await key('r')
     await p.waitForFunction(() => window.labels.has('¡CHUPÁ LA BOMBILLA!'))
     await p.waitForTimeout(510)

@@ -6,6 +6,10 @@
 
 [Cómo jugar](#cómo-jugar) · [Controles](#controles) · [Luchadores](#luchadores) · [Desarrollo](#desarrollo) · [Despliegue en Vercel](#despliegue-en-vercel)
 
+## Juegos personalizados
+
+Con `npm run demo` puedes probar [Liga de Chatarra](http://127.0.0.1:4173/play/?pack=liga), con 20 luchadores y dos escenarios. La [guía de juegos personalizados](PACKS.md) explica cómo preparar y validar otro reparto para web o para un HTML descargable.
+
 ## Cómo jugar
 
 En **móvil o tableta**, abre la versión web. Los controles táctiles aparecen al empezar el combate. En horizontal quedan a los lados y en vertical se colocan debajo del escenario.

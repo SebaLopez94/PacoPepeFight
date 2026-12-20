@@ -1,4 +1,3 @@
-import { arenas } from './content.ts'
 import type { Settings } from './content.ts'
 import type { Selection } from './roster.ts'
 import { Match } from './combat.ts'
@@ -52,7 +51,7 @@ export class Session {
         if (!this.game || this.state !== 'playing') return
         if (!this.game.receive(frame, mask)) this.fail()
       },
-    })
+    }, draft.scope)
   }
   get rules() {
     return this.settings
@@ -75,6 +74,7 @@ export class Session {
     this.peer.send({
       t,
       version: simulationVersion,
+      scope: this.draft.scope,
       pick: this.draft.positions[this.peer.seat],
       map: this.stage,
       seconds,
@@ -89,7 +89,7 @@ export class Session {
   }
   map(delta: number) {
     if (this.peer.seat || this.locked) return
-    this.stage = (this.stage + delta + arenas.length) % arenas.length
+    this.stage = (this.stage + delta + this.draft.stages.length) % this.draft.stages.length
     if (this.peer.online) this.sync('pick')
     this.nav.update()
   }
@@ -157,14 +157,14 @@ export class Session {
       return
     }
     if (this.state !== 'room' || !['hello', 'lock', 'pick'].includes(String(m.t))) return
-    if (m.version !== simulationVersion) {
+    if (m.version !== simulationVersion || m.scope !== this.draft.scope) {
       this.peer.close()
       return this.nav.error('Versiones de juego distintas. Actualizad la página y cread otra sala.')
     }
     if (this.draft.ready[rival] || !index(m.pick, this.draft.fighters.length)) return this.fail()
     if (rival === 0) {
       if (
-        !index(m.map, arenas.length) ||
+        !index(m.map, this.draft.stages.length) ||
         !index(m.seconds, 121) ||
         m.seconds < 30 ||
         !index(m.wins, 4) ||

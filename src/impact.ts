@@ -61,7 +61,7 @@ export class ImpactFX {
       for (const p of m.players) {
         const a = p.action
         const f = a ? a.age - p.moves[a.key].start : 0
-        if (!a || a.key !== 'ram' || f < 0 || f > p.moves[a.key].active) continue
+        if (p.profile.sprites || !a || a.key !== 'ram' || f < 0 || f > p.moves[a.key].active) continue
         this.ghosts.push({
           atlas: palette(m.fighters, p.id),
           index: poses[poseOf(p, m)],

@@ -1,0 +1,604 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fight pack v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "engineVersion": {
+      "const": "1"
+    },
+    "balanceVersion": {
+      "const": 1
+    },
+    "gameId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,35}$"
+    },
+    "contentVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99999
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^#[a-fA-F0-9]{6}$"
+    },
+    "online": {
+      "type": "boolean"
+    },
+    "cover": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+    },
+    "coverWide": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+    },
+    "logo": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+    },
+    "layouts": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/layout"
+      }
+    },
+    "fighters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fighter"
+      },
+      "minItems": 2,
+      "maxItems": 20
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage"
+      },
+      "minItems": 1,
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "engineVersion",
+    "balanceVersion",
+    "gameId",
+    "contentVersion",
+    "title",
+    "accent",
+    "online",
+    "layouts",
+    "fighters",
+    "stages"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "fighter": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,35}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "short": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 38,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "intro": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "win": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "lose": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "taunts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 85,
+            "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "ability": {
+          "enum": [
+            "rage",
+            "steps",
+            "afk",
+            "interest",
+            "discipline",
+            "travel",
+            "patience",
+            "diesel",
+            "patent",
+            "chamuyo"
+          ]
+        },
+        "ultimate": {
+          "enum": [
+            "rush",
+            "wave",
+            "barrage"
+          ]
+        },
+        "attacks": {
+          "type": "object",
+          "properties": {
+            "jab": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "punch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "kick": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "heavy": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "grab": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "slipper": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "ram": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "upper": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "super": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "taunt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 35,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            }
+          },
+          "required": [
+            "super",
+            "slipper"
+          ],
+          "additionalProperties": false
+        },
+        "art": {
+          "type": "object",
+          "properties": {
+            "portrait": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+            },
+            "atlas": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+            },
+            "alternate": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+            },
+            "projectile": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[a-fA-F0-9]{6}$"
+            }
+          },
+          "required": [
+            "portrait",
+            "atlas",
+            "accent"
+          ],
+          "additionalProperties": false
+        },
+        "layout": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,35}$"
+        },
+        "rivals": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 85,
+              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "passive": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "combo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "payoff": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "block": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "effects": {
+          "type": "array",
+          "maxItems": 6,
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "at",
+              "duration"
+            ],
+            "properties": {
+              "action": {
+                "enum": [
+                  "ring",
+                  "rain",
+                  "spark"
+                ]
+              },
+              "at": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 59
+              },
+              "duration": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "title",
+        "intro",
+        "win",
+        "taunts",
+        "ability",
+        "attacks",
+        "art",
+        "layout"
+      ],
+      "additionalProperties": false
+    },
+    "stage": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "enum": [
+            "bar",
+            "islantilla",
+            "malpica",
+            "colombinas"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "place": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 86,
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        },
+        "music": {
+          "enum": [
+            "bar",
+            "islantilla",
+            "malpica",
+            "colombinas"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+        },
+        "wide": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+        },
+        "late": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+        },
+        "wideLate": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+        },
+        "ambient": {
+          "type": "boolean"
+        },
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sprite",
+            "height",
+            "period",
+            "width"
+          ],
+          "properties": {
+            "sprite": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 260
+            },
+            "period": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 300
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 150
+            }
+          }
+        }
+      },
+      "required": [
+        "image",
+        "name",
+        "place",
+        "time",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "clip": {
+      "type": "object",
+      "properties": {
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 95
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "contactFrame": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 31
+        },
+        "x": {
+          "type": "integer",
+          "minimum": -112,
+          "maximum": 112
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -112,
+          "maximum": 112
+        }
+      },
+      "required": [
+        "frames"
+      ],
+      "additionalProperties": false
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "idle": {
+          "$ref": "#/$defs/clip"
+        },
+        "walk": {
+          "$ref": "#/$defs/clip"
+        },
+        "low": {
+          "$ref": "#/$defs/clip"
+        },
+        "jump": {
+          "$ref": "#/$defs/clip"
+        },
+        "guard": {
+          "$ref": "#/$defs/clip"
+        },
+        "hurt": {
+          "$ref": "#/$defs/clip"
+        },
+        "ko": {
+          "$ref": "#/$defs/clip"
+        },
+        "victory": {
+          "$ref": "#/$defs/clip"
+        },
+        "lowPunch": {
+          "$ref": "#/$defs/clip"
+        },
+        "lowKick": {
+          "$ref": "#/$defs/clip"
+        },
+        "airPunch": {
+          "$ref": "#/$defs/clip"
+        },
+        "airKick": {
+          "$ref": "#/$defs/clip"
+        },
+        "jab": {
+          "$ref": "#/$defs/clip"
+        },
+        "punch": {
+          "$ref": "#/$defs/clip"
+        },
+        "kick": {
+          "$ref": "#/$defs/clip"
+        },
+        "heavy": {
+          "$ref": "#/$defs/clip"
+        },
+        "grab": {
+          "$ref": "#/$defs/clip"
+        },
+        "slipper": {
+          "$ref": "#/$defs/clip"
+        },
+        "ram": {
+          "$ref": "#/$defs/clip"
+        },
+        "upper": {
+          "$ref": "#/$defs/clip"
+        },
+        "super": {
+          "$ref": "#/$defs/clip"
+        },
+        "taunt": {
+          "$ref": "#/$defs/clip"
+        }
+      },
+      "required": [
+        "idle",
+        "walk",
+        "low",
+        "jump",
+        "guard",
+        "hurt",
+        "ko",
+        "victory",
+        "jab",
+        "punch",
+        "kick",
+        "heavy",
+        "grab",
+        "slipper",
+        "ram",
+        "upper",
+        "super",
+        "taunt"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

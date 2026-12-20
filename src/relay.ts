@@ -1,4 +1,4 @@
-type Seat = { id: string; seat: number; key: string }
+type Seat = { id: string; seat: number; key: string; scope: string }
 type Events = {
   open: () => void
   message: (data: string | ArrayBuffer) => void

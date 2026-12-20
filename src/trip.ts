@@ -191,7 +191,7 @@ export function smokeWave(c: Pen, t: number, reach: number) {
 let waves: HTMLCanvasElement | undefined
 export function atmosphere(c: Pen, m: Match, t: number, motion: boolean) {
   if (m.phase !== 'playing') return
-  const active = m.players.find((p) => p.profile.id === 'coca' && p.action?.key === 'super')
+  const active = m.players.find((p) => p.profile.rig === 'coca' && p.action?.key === 'super')
   if (active) {
     const f = active.action!.age - active.moves.super.start
     const alpha = clamp(Math.min((f + 16) / 14, (active.moves.super.active + 13 - f) / 14), 0, 1)

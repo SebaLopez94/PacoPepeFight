@@ -33,7 +33,7 @@ function ease(t: number) {
 
 function footing(c: Pen, img: HTMLImageElement, p: Fighter, size: number, t: number) {
   const leg = p.reaction!.response === 'leg'
-  const gait = gaits[p.angry ? 'fedUp' : p.profile.id]
+  const gait = gaits[p.angry ? 'fedUp' : p.profile.rig]
   const arc = (u: number) => Math.sin(Math.PI * clamp(u, 0, 1)) ** 2
   // Catch the body on the rear foot, then bring the lead foot back under it.
   const rear = leg ? 0 : arc(t * 2)
@@ -47,7 +47,7 @@ function footing(c: Pen, img: HTMLImageElement, p: Fighter, size: number, t: num
     run: 0,
     brake: 0.55 * flex,
   }
-  drawStance(c, img, p.profile.id, p.angry ? 'fedUp' : 'idle', size, t / 4, p.id, step, {
+  drawStance(c, img, p.profile.rig, p.angry ? 'fedUp' : 'idle', size, t / 4, p.id, step, {
     bend: (leg ? 13 : 5) * flex,
     details: [],
     settle: 0,
@@ -64,11 +64,11 @@ export function drawReaction(
   alternate: boolean,
 ) {
   const r = p.reaction!
-  const row = recoveryRow(p.profile.id, alternate)
+  const row = recoveryRow(p.profile.rig, alternate)
   const sheet = art.reactions
   const extra = (frame: number) => drawCel(c, sheet, row * 3 + frame, -size / 2, -size, size)
   const age = Math.max(0, r.duration - (p.guard || p.stun) - 1 + fraction)
-  const drawings = art['arcade_' + p.profile.id]
+  const drawings = art['arcade_' + p.profile.rig]
   const impact = (frame: number) =>
     paintArcade(c, drawings, frame, alternate, size, arcadeOffset(p, frame))
   if (r.response === 'guard') return drawGuard(c, img, size, p, age)

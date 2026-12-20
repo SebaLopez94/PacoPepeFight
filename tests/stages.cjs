@@ -29,7 +29,8 @@ async function run() {
         .locator('canvas')
         .evaluate((canvas) => {
           // A firework can cross any single sky pixel during the transition.
-          const pixels = canvas.getContext('2d').getImageData(541, 159, 32, 32).data
+          // Touch controls add scenery on both sides. Sample relative to the ring.
+          const pixels = canvas.getContext('2d').getImageData(canvas.width / 2 - 99, 159, 32, 32).data
           const channels = [[], [], []]
           for (let i = 0; i < pixels.length; i += 4)
             for (let j = 0; j < 3; j++) channels[j].push(pixels[i + j])
@@ -127,7 +128,10 @@ async function run() {
     await button('Reiniciar').click()
     assert.equal(await p.locator('#screen').getAttribute('data-page'), 'fight')
     // Sample the finished dissolve on both canvas layouts, away from the HUD.
-    const distinct = await p.evaluate(async () => {
+    // Touch mode frees the embedded artwork after startup.
+    const desktop = await browser.newPage()
+    await desktop.goto(p.url())
+    const distinct = await desktop.evaluate(async () => {
       const { Renderer } = await import('game/renderer.ts')
       const { arenas, defaults } = await import('game/content.ts')
       const src = JSON.parse(document.getElementById('assets').textContent)

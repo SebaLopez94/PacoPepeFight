@@ -1,25 +1,22 @@
-import { fede } from './fede.ts'
-import { paco } from './paco.ts'
-import { emilio } from './emilio.ts'
-import { juan } from './juan.ts'
-import { aj } from './aj.ts'
-import { coca } from './coca.ts'
-import { seba } from './seba.ts'
-import { lazaro } from './lazaro.ts'
-import { pilar } from './pilar.ts'
-import { churumbel, palette } from './content.ts'
+import { arenas, churumbel, palette, classicRoster } from './content.ts'
 import type { Mode } from './content.ts'
 import { pixel, icon } from './lettering.ts'
 
-const columns = 4
 const slots = 12
-export const roster = [churumbel, aj, coca, seba, pilar, lazaro, juan, emilio, paco, fede]
+export const roster = classicRoster
 export type Direction = 'left' | 'right' | 'up' | 'down'
 const wrap = (n: number, total: number) => (n + total) % total
 
 export class Selection {
   readonly fighters: typeof roster
-  constructor(fighters = roster) {
+  readonly stages: typeof arenas
+  readonly scope: string
+  get columns() {
+    return this.fighters.length > 12 ? 5 : 4
+  }
+  constructor(fighters = roster, stages = arenas, scope = 'paco:1:1:1') {
+    this.stages = stages
+    this.scope = scope
     this.fighters = fighters
   }
   positions = [0, 0]
@@ -46,7 +43,10 @@ export class Selection {
     if (this.mode !== 'versus') this.positions[1] = wrap(this.positions[1] + 1, this.fighters.length)
   }
   get count() {
-    return Math.max(slots, Math.ceil(this.fighters.length / columns) * columns)
+    return Math.max(
+      this.fighters[0]?.sprites ? 0 : slots,
+      Math.ceil(this.fighters.length / this.columns) * this.columns,
+    )
   }
   get picks() {
     return this.positions.map((index) => this.fighters[index])
@@ -56,9 +56,19 @@ export class Selection {
   }
   move(player: number, dir: Direction) {
     if (this.ready[player]) return
+    const columns = this.columns
     const current = this.positions[player]
     const horizontal = dir === 'left' || dir === 'right'
     const delta = dir === 'left' || dir === 'up' ? -1 : 1
+    if (this.fighters[0]?.sprites) {
+      const row = current - (current % columns)
+      const width = Math.min(columns, this.fighters.length - row)
+      const height = Math.ceil((this.fighters.length - (current % columns)) / columns)
+      this.positions[player] = horizontal
+        ? row + wrap((current % columns) + delta, width)
+        : (current % columns) + columns * wrap(Math.floor(current / columns) + delta, height)
+      return
+    }
     this.positions[player] = horizontal
       ? current - (current % columns) + wrap((current % columns) + delta, columns)
       : wrap(current + delta * columns, this.count)
@@ -77,6 +87,7 @@ export class Selection {
 
 export function spriteStyle(s: Selection, player: number) {
   const fighter = s.picks[player]
+  if (fighter?.sprites) return ''
   const atlas = fighter ? palette(s.picks, player) : churumbel.colors[0]
   return (
     'background-image:var(--art-' +
@@ -93,18 +104,28 @@ export function spritePreview(s: Selection, player: number) {
     : `<div class="sprite silhouette" style="${style}"></div>`
 }
 function portrait(fighter: (typeof roster)[number]) {
-  return `<span aria-hidden="true" class="portrait ${fighter.id}" style="background-image:var(--art-${fighter.portrait})"></span>`
+  return `<span aria-hidden="true" class="portrait ${fighter.sprites ? 'custom' : fighter.rig}" style="background-image:var(--art-${fighter.portrait})"></span>`
 }
 
-function preview(s: Selection, player: number, pad: string | undefined, confirm: string, touch: boolean) {
+function preview(
+  s: Selection,
+  player: number,
+  pad: string | undefined,
+  confirm: string,
+  touch: boolean,
+) {
   const auto = player === 1 && s.mode !== 'versus'
   const label = auto ? (s.mode === 'cpu' ? 'CPU' : 'Práctica') : 'Jugador ' + (player + 1)
   const device = pad ? icon('game') + pad : 'Teclado'
   const control = auto
-    ? '<button class="opponent" data-rival aria-label="Cambiar rival">' + (touch ? '↻ Cambiar' : '↻ Cambiar · C / △ / Y') + '</button>'
+    ? '<button class="opponent" data-rival aria-label="Cambiar rival">' +
+      (touch ? '↻ Cambiar' : '↻ Cambiar · C / △ / Y') +
+      '</button>'
     : s.ready[player]
       ? `<button class="locked" data-edit="${player}" aria-label="Cambiar elección de ${label}">✓ LISTO · CAMBIAR</button>`
-      : touch && !player ? '<small>Táctil</small>' : `<small>${device} <kbd>${confirm}</kbd></small>`
+      : touch && !player
+        ? '<small>Táctil</small>'
+        : `<small>${device} <kbd>${confirm}</kbd></small>`
   return `<section class="preview ${player ? 'blue' : 'red'}" aria-label="${label}">
     <div class="player-name">${pixel(label, 16)}${control}</div>
     <div class="profile" aria-live="polite" aria-atomic="true"></div>
@@ -143,8 +164,7 @@ export function selectionMarkup(
   const tiles = Array.from({ length: s.count }, (_, i) => {
     const fighter = s.fighters[i]
     const face = fighter
-      ? portrait(fighter) +
-        `<span class="tile-name">${fighter.id === 'juan' ? 'Juan' : fighter.id === 'emilio' ? 'El Palini' : fighter.name}</span>`
+      ? portrait(fighter) + `<span class="tile-name">${fighter.short ?? fighter.name}</span>`
       : pixel('?', 34)
     return `<button class="slot" data-slot="${i}" aria-label="${fighter?.name ?? 'Hueco vacío ' + (i + 1)}" ${fighter ? '' : 'disabled'}>
       ${face}<strong class="tag tag0">J1</strong><strong class="tag tag1">${rival}</strong>
@@ -158,7 +178,7 @@ export function selectionMarkup(
       <div class="turn ${turn ? 'blue' : 'red'}" role="status">
         <strong>J${turn + 1}</strong> ${touch ? 'Toca un luchador para elegir' : 'Pasa el ratón y haz clic para elegir'}
       </div>
-      <div class="roster" style="--columns:${columns}">${tiles}</div>
+      <div class="roster" style="--columns:${s.columns}">${tiles}</div>
       ${action}
     </div>
     ${preview(s, 1, names[1], confirm[1], touch)}

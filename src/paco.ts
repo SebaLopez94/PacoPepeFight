@@ -1,4 +1,4 @@
-import { moves } from './content.ts'
+import { classicFighter } from './content.ts'
 import type { Attack, Profile } from './content.ts'
 
 export const patentBonus = 15
@@ -13,60 +13,7 @@ export const prototypes: Partial<Record<Attack, string>> = {
   ram: 'aspiradora',
   upper: 'paraguas',
 }
-export const paco: Profile = {
-  id: 'paco',
-  name: 'Paco Pepe',
-  title: 'El inventor de Sevilla',
-  portrait: 'pacoPortrait',
-  colors: ['paco', 'pacoPlum'],
-  rows: 8,
-  intro: 'Tú ponte ahí, que los de la ITV ya no se fían de mí.',
-  win: '¡Funciona! Ahora me hace falta otro gilipollas pa la segunda prueba.',
-  passive: 'Patente pendiente',
-  ability: 'patent',
-  description:
-    'Acierta con tres inventos distintos y ganas 15 de energía extra. Repetir aparato no cuenta.',
-  taunts: [
-    'He inventao un detector de tontos.\nContigo se ha fundío.',
-    'Tú aguanta ahí la ventosa.\n¡Con la cara, coño, con la cara!',
-    '¿Hueles a quemao?\nPues deja de pensar, picha.',
-    'Pa ser el tonto del pueblo\nte has movío media provincia.',
-    'Pone «alejar de los niños».\nDe los cabrones no pone na.',
-    'Tranquilo, que hay garantía.\nDe la máquina. Tú te jodes.',
-  ],
-  moves: {
-    jab: { ...moves.jab, name: 'Desatascaorejas', reach: 71, start: 3, power: 44 },
-    punch: { ...moves.punch, name: 'Ventosa de largo alcance', reach: 90, start: 9 },
-    kick: { ...moves.kick, name: 'El guante de pie', reach: 91 },
-    heavy: { ...moves.heavy, name: 'El muelle del Guadalquivir', reach: 102, start: 13, power: 134 },
-    grab: { ...moves.grab, name: 'Sacacorchos de personas', pose: 'plunger', reach: 43 },
-    slipper: {
-      ...moves.slipper,
-      name: 'Tostá a domicilio',
-      pose: 'toaster',
-      start: 16,
-      speed: 6.4,
-      power: 76,
-    },
-    ram: { ...moves.ram, name: 'Aspiradora sin frenos', advance: 7.5, reach: 72, start: 9, power: 114 },
-    upper: { ...moves.upper, name: 'Paraguas de interior', start: 8, reach: 68 },
-    super: {
-      ...moves.super,
-      name: 'El apagaluces',
-      pose: 'springBox',
-      start: 12,
-      beat: 11,
-      active: 44,
-      advance: 4,
-      reach: 148,
-      power: 59,
-      finisher: 175,
-      push: 0.38,
-      stun: 18,
-    },
-    taunt: { ...moves.taunt, name: 'Abanico pa ventiladores', pose: 'fan' },
-  },
-}
+export const paco: Profile = classicFighter('paco')
 
 // A spinning slice with a melting pat of butter and a trail of crumbs.
 export function toast(c: CanvasRenderingContext2D, age: number) {

@@ -1,3 +1,8 @@
+import type { Style } from './styles.ts'
+import original from '../content/paco/game.json' with { type: 'json' }
+import kits from '../contracts/kits.json' with { type: 'json' }
+import type { SpriteSpec, GameStage } from './packs.ts'
+
 export const rules = {
   width: 640,
   height: 360,
@@ -45,12 +50,8 @@ export const rules = {
   superFloor: 0.7,
   juggleScale: 0.78,
 }
-export const arenas = [
-  { name: 'Bar Paco Pepe', place: 'Huelva', time: 'Atardecer', image: 'bar' },
-  { name: 'Playa de Islantilla', place: 'Costa de la Luz', time: 'Tarde', image: 'islantilla' },
-  { name: 'Las Colombinas', place: 'Huelva', time: 'Noche', image: 'colombinas' },
-  { name: 'Rave de Malpica', place: 'Malpica', time: 'Madrugada', image: 'malpica' },
-] as const
+export const classicGame = original
+export const arenas = original.stages as GameStage[]
 export const poses = {
   kiss: 18,
   chat: 19,
@@ -325,47 +326,41 @@ export type Profile = {
   description: string
   taunts: string[]
   moves: Record<Attack, Move>
-  ability:
-    | 'rage'
-    | 'steps'
-    | 'afk'
-    | 'interest'
-    | 'discipline'
-    | 'travel'
-    | 'patience'
-    | 'chamuyo'
-    | 'diesel'
-    | 'patent'
+  ability: keyof typeof kits
+  rig: string
+  short?: string
+  lose?: string
+  rivals?: Record<string, readonly [string, string]>
+  sprites?: SpriteSpec
+  style?: Style
 }
-export const churumbel: Profile = {
-  id: 'churumbel',
-  name: 'Churumbel',
-  title: 'El gitano de Málaga',
-  portrait: 'churumbelPortrait',
-  rows: 8,
-  win: '¡Arriba las caras! La tuya está debajo de la mesa.',
-  intro: '¿Tú eres el duro del barrio? Pues vaya mierda de barrio.',
-  colors: ['churumbel', 'churumbelRuby'],
-  passive: '¡Con la otra mano!',
-  description: 'Por debajo del 30 % de vida, tus golpes hacen un 15 % más de daño.',
-  ability: 'rage',
-  taunts: [
-    'Te voy a dejar los anillos\ngrabaos en la cara, carajote.',
-    '¡No corras, cabrón!\nQue te señalo y llego antes.',
-    '¿Te parto como una gamba\no ya vienes pelao de casa?',
-    'Me han dicho «dale un toque».\nLo mismo me he pasao.',
-    '¡Arriba las caras!\nTú recoge los cachitos.',
-    'La primera es de aviso.\n¡Esa era la segunda, coño!',
-  ],
-  moves: {
-    ...moves,
-    ram: { ...moves.ram, power: 114 },
-    heavy: { ...moves.heavy, power: 132 },
-    slipper: { ...moves.slipper, pose: 'finger', speed: 7.8 },
-    super: { ...moves.super, pose: 'doubleShot', advance: 0, reach: 171 },
-    taunt: { ...moves.taunt, pose: 'cheer' },
-  },
+
+export type Ability = Profile['ability']
+export const abilities = Object.keys(kits) as Ability[]
+export type Definition = Omit<Profile, 'moves' | 'rig' | 'passive' | 'description'> & {
+  attacks: Partial<Record<Attack, string>>
 }
+
+// Only engine-owned kits supply timings, hitboxes, special behaviours and combo chains.
+export function createProfile(definition: Definition): Profile {
+  const { attacks, ...identity } = definition
+  const { rig, passive, description, overrides } = kits[definition.ability]
+  const set = {} as Record<Attack, Move>
+  for (const key of Object.keys(moves) as Attack[]) {
+    const override = (overrides as Partial<Record<Attack, Partial<Move>>>)[key]
+    set[key] = { ...moves[key], ...override, name: attacks[key] ?? moves[key].name }
+  }
+  return { ...identity, rig, passive, description, moves: set }
+}
+export const classicRoster = (original.fighters as unknown as Definition[]).map(createProfile)
+export function classicFighter(id: string) {
+  const profile = classicRoster.find(f => f.id === id)
+  // The hosted build leaves these compatibility exports unused. It has no default fighters.
+  if (!profile && classicRoster.length) throw new Error('Missing built-in profile: ' + id)
+  return profile ?? classicRoster[0]
+}
+export const churumbel = classicFighter('churumbel')
+
 export function palette(pair: Profile[], player: number) {
   return pair[player].colors[player === 1 && pair[0]?.id === pair[1]?.id ? 1 : 0]
 }

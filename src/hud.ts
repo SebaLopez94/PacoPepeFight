@@ -147,7 +147,8 @@ function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: numb
     low = p.hp <= R.life * 0.25
   const tag = side(m, i),
     cpu = tag === 'CPU'
-  const [detail, value, limit] = passive(p)
+  const [originalDetail, value, limit] = passive(p)
+  const detail = p.profile.sprites ? p.profile.passive.toUpperCase() + (limit ? ' · '+Math.round(value)+' / '+limit : '') : originalDetail
   const hot = p.rage || p.boosted || p.resting
   const edge = hot ? gold : '#a9f6fc'
   const wins = m.mode === 'training' ? 0 : m.settings.wins
@@ -198,7 +199,7 @@ function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: numb
   shape(c, ink, [11, 16, 18, 9, 58, 9, 52, 51, 47, 56, 11, 56], 1)
   c.save()
   c.clip()
-  if (p.profile.id === 'emilio') {
+  if (!p.profile.sprites && p.profile.rig === 'emilio') {
     c.translate(69, 0)
     c.scale(-1, 1)
   }
@@ -347,7 +348,7 @@ function energy(
   }
   if (m.phase !== 'playing' || !p.condition) return
   const s = p.condition,
-    info = conditions[s.kind],
+    info = m.fighters[1-i].style ?? conditions[s.kind],
     x = i ? 482 : 9
   ribbon(c, x, 292, 149, 20, ink, 2)
   c.fillStyle = info.color
