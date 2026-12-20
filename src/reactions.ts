@@ -20,6 +20,10 @@ const rows: Record<string, number> = {
   fede: 9,
 }
 
+export function recoveryRow(id: string, alternate: boolean) {
+  return rows[id] + (alternate ? 10 : 0)
+}
+
 function ease(t: number) {
   const u = clamp(t, 0, 1)
   return u * u * (3 - 2 * u)
@@ -58,7 +62,7 @@ export function drawReaction(
   alternate: boolean,
 ) {
   const r = p.reaction!
-  const row = rows[p.profile.id] + (alternate ? 10 : 0)
+  const row = recoveryRow(p.profile.id, alternate)
   const extra = (frame: number) => drawCel(c, sheet, row * 3 + frame, -size / 2, -size, size)
   const prone = () => drawCel(c, img, poses.ko, -size / 2, -size, size)
   const age = Math.max(0, r.duration - (p.guard || p.stun) - 1 + fraction)

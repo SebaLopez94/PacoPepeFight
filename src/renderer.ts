@@ -6,8 +6,8 @@ import { boom } from './boom.ts'
 import { sprite, visibleAction } from './animation.ts'
 import { chamberOffset } from './strikes.ts'
 import { drawCel, tile } from './sprites.ts'
-import { drawStance } from './stance.ts'
-import { drawReaction } from './reactions.ts'
+import { drawStance, skinFor } from './stance.ts'
+import { drawReaction, recoveryRow } from './reactions.ts'
 import { drawJump, jumpFrame, drawDust } from './jump.ts'
 import type { Landing } from './jump.ts'
 import { atmosphere, smokeWave } from './trip.ts'
@@ -25,7 +25,7 @@ import { weight, ImpactFX } from './impact.ts'
 import { Presentation } from './presentation.ts'
 import { stepSample } from './footwork.ts'
 import { entrance } from './entrances.ts'
-import type { Settings, Pose } from './content.ts'
+import type { Settings, Pose, Profile } from './content.ts'
 import type { Fighter, Match, Box } from './combat.ts'
 type Art = Record<string, HTMLImageElement>
 type Particle = { x: number; y: number; vx: number; vy: number; ttl: number; color: string }
@@ -114,7 +114,23 @@ export class Renderer {
   private impact = new ImpactFX()
   private flash = 0
   private previous = 0
-  private life = [R.life, R.life]
+  private shade?: CanvasGradient
+  private life = [R.life, R.life];
+  // Reading pixels and binding the mesh can stall a first hit. Spread this
+  // work across the versus screen, one drawing at a time for the chosen pair.
+  *prepare(pair: Profile[]) {
+    for (const pose of ['idle', 'hurt', 'jump', 'guard', 'low', 'body'] as const) {
+      for (let i = 0; i < 2; i++) {
+        const key = palette(pair, i)
+        const fighter = pair[i]
+        if (pose === 'body') {
+          const row = recoveryRow(fighter.id, key === fighter.colors[1])
+          skinFor(this.art.reactions, row * 3, 'reactions')
+        } else skinFor(this.art[key], poses[pose], fighter.id)
+        yield
+      }
+    }
+  }
   reset() {
     this.hud = new FightHud()
     this.impact = new ImpactFX()
@@ -665,12 +681,15 @@ export class Renderer {
     this.backdrop(time, true)
     if (this.arena.image === 'malpica') {
       // Separate the fighters from the crowd without dimming the dance floor.
-      const shade = c.createLinearGradient(0, 76, 0, 278)
-      shade.addColorStop(0, '#10082500')
-      shade.addColorStop(0.52, '#10082570')
-      shade.addColorStop(0.82, '#10082570')
-      shade.addColorStop(1, '#10082500')
-      c.fillStyle = shade
+      if (!this.shade) {
+        const shade = c.createLinearGradient(0, 76, 0, 278)
+        shade.addColorStop(0, '#10082500')
+        shade.addColorStop(0.52, '#10082570')
+        shade.addColorStop(0.82, '#10082570')
+        shade.addColorStop(1, '#10082500')
+        this.shade = shade
+      }
+      c.fillStyle = this.shade
       c.fillRect(0, 76, R.width, 202)
     }
     if (m.phase === 'intro' && m.age < 89 && !this.debug) {
@@ -847,6 +866,7 @@ export class Renderer {
       this.superKeys,
       this.pauseHint,
       !!casting && !this.debug,
+      fraction,
     )
     if (!this.debug && casting)
       for (const p of m.players) {

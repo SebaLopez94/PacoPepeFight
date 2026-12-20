@@ -56,6 +56,16 @@ function gradient(
   g.addColorStop(1, bottom)
   return g
 }
+function barPaints(c: Pen) {
+  return {
+    low: gradient(c, 0, 15, '#ffb35a', '#ff6b39', '#ff4832', '#cf1435'),
+    life: gradient(c, 0, 15, '#fff78c', '#ffdf38', '#ffca21', '#ffa312'),
+    clock: gradient(c, 10, 30, '#fffef6', '#fffdd1', '#ffe976', '#ffb627'),
+    full: gradient(c, 0, 12, '#fffda2', '#ffe451', '#ffc213', '#ff8d0b'),
+    energy: teams.map((color, i) => gradient(c, 0, 12, paper, color, color, shadows[i])),
+  }
+}
+type Paints = ReturnType<typeof barPaints>
 function face(c: Pen, i: number) {
   c.save()
   if (i) {
@@ -131,7 +141,7 @@ function passive(p: Fighter): [string, number, number] {
   }
 }
 
-function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: number) {
+function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: number, paints: Paints) {
   const i = p.id,
     tint = teams[i],
     low = p.hp <= R.life * 0.25
@@ -164,9 +174,7 @@ function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: numb
     fill = (span * p.hp) / R.life
   c.fillStyle = '#ff493e'
   c.fillRect(start, 0, (span * trail) / R.life, 15)
-  c.fillStyle = low
-    ? gradient(c, 0, 15, '#ffb35a', '#ff6b39', '#ff4832', '#cf1435')
-    : gradient(c, 0, 15, '#fff78c', '#ffdf38', '#ffca21', '#ffa312')
+  c.fillStyle = low ? paints.low : paints.life
   c.fillRect(start, 0, fill, 15)
   c.fillStyle = '#fffee2b8'
   c.fillRect(start, 0, fill, 1.5)
@@ -213,7 +221,7 @@ function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: numb
   type(c, detail, local(i, 61), 55, 10.5, hot ? gold : paper, limit ? 128 : 164, align(i))
 }
 
-function timer(c: Pen, m: Match) {
+function timer(c: Pen, m: Match, paints: Paints) {
   const practice = m.mode === 'training',
     secs = Math.ceil(m.clock / R.hz)
   const urgent = !practice && secs <= 10
@@ -234,7 +242,7 @@ function timer(c: Pen, m: Match) {
   shape(c, rim, [298, 5, 342, 5, 354, 16, 346, 49, 339, 57, 301, 57, 294, 49, 286, 16], 5)
   shape(c, '#191537', [299, 7, 341, 7, 351, 17, 345, 43, 295, 43, 289, 17], 2)
   shape(c, '#302953', [300, 8, 340, 8, 350, 17, 348, 24, 292, 24, 290, 17])
-  const color = urgent ? '#ff825b' : gradient(c, 10, 30, '#fffef6', '#fffdd1', '#ffe976', '#ffb627')
+  const color = urgent ? '#ff825b' : paints.clock
   type(
     c,
     practice ? '∞' : String(secs).padStart(2, '0'),
@@ -250,7 +258,15 @@ function timer(c: Pen, m: Match) {
   type(c, practice ? 'LIBRE' : 'R ' + m.round, 320, 54, 10.5, ink, 39)
 }
 
-function energy(c: Pen, p: Fighter, m: Match, key: string, route?: string[]) {
+function energy(
+  c: Pen,
+  p: Fighter,
+  m: Match,
+  key: string,
+  paints: Paints,
+  tick: number,
+  route?: string[],
+) {
   const i = p.id,
     full = p.energy === R.maxEnergy,
     color = full ? gold : teams[i]
@@ -268,14 +284,12 @@ function energy(c: Pen, p: Fighter, m: Match, key: string, route?: string[]) {
   c.transform(1, 0, -0.35, 1, 0, 0)
   c.fillStyle = '#484369'
   c.fillRect(0, 0, bar, 12)
-  c.fillStyle = full
-    ? gradient(c, 0, 12, '#fffda2', '#ffe451', '#ffc213', '#ff8d0b')
-    : gradient(c, 0, 12, paper, color, color, shadows[i])
+  c.fillStyle = full ? paints.full : paints.energy[i]
   c.fillRect(0, 0, (bar * p.energy) / R.maxEnergy, 12)
   c.fillStyle = ink
   for (let j = 1; j < 4; j++) c.fillRect((bar * j) / 4 - 1, 0, 2, 12)
   if (full && m.phase === 'playing' && m.settings.flashes) {
-    const dx = ((m.tick * 2 + i * 38) % (bar + 160)) - 24
+    const dx = ((tick * 2 + i * 38) % (bar + 160)) - 24
     c.beginPath()
     c.rect(0, 0, bar, 12)
     c.clip()
@@ -516,6 +530,7 @@ export function roundIntro(c: Pen, m: Match, arena: Arena) {
   c.restore()
 }
 export class FightHud {
+  private paints?: Paints
   private combos = [new ComboReadout(), new ComboReadout()]
   private round = 0
   draw(
@@ -528,7 +543,9 @@ export class FightHud {
     special: string[],
     pause: string,
     casting: boolean,
+    fraction: number,
   ) {
+    const paints = (this.paints ??= barPaints(c))
     c.save()
     c.lineJoin = 'round'
     if (this.round !== m.round) {
@@ -538,15 +555,15 @@ export class FightHud {
     const talking = m.phase === 'playing' && !casting && m.players.some((p) => p.speechTime)
     for (const p of m.players) {
       const i = p.id
-      status(c, p, m, art[p.profile.portrait], life[i])
-      energy(c, p, m, special[i], keys[i])
+      status(c, p, m, art[p.profile.portrait], life[i], paints)
+      energy(c, p, m, special[i], paints, m.tick + (m.freeze ? 0 : fraction), keys[i])
       if (m.phase === 'playing') {
         const count = this.combos[i]
         count.update(p, m.tick)
         if (!casting) callout(c, p, count.hits, talking)
       }
     }
-    timer(c, m)
+    timer(c, m, paints)
     const training = m.mode === 'training'
     if (pause) {
       ribbon(c, training ? 286 : 274, 330, training ? 68 : 92, 17, '#0b0821ec', 2)

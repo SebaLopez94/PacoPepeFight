@@ -36,6 +36,7 @@ export class FrameMeter {
   }
 
   sample(now: number, renderMs: number) {
+    this.worst = Math.max(this.worst, renderMs)
     const interval = this.last < 0 ? 0 : now - this.last
     this.last = now
     if (!this.count) this.start = now
@@ -63,7 +64,6 @@ export class FrameMeter {
     this.fps = Math.round((1000 * n) / sum)
     this.average = total / n
     this.p95 = sorted[Math.ceil(n * 0.95) - 1]
-    this.worst = sorted[n - 1]
     this.count = 0
     return true
   }

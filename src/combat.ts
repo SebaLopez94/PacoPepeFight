@@ -692,17 +692,20 @@ export class Match {
       a.lastHit = segment
       record(p, t, a.key, box, !!move.beat && (segment + 1) * move.beat >= move.active)
     }
-    if (this.shots.length)
-      this.shots = this.shots.filter((s) => {
+    if (this.shots.length) {
+      let alive = 0
+      for (const s of this.shots) {
         s.x += s.dx
         const target = this.players[1 - s.owner]
         const box = { x: s.x - 11, y: s.y - 6, w: 22, h: 12 }
         if (!target.down && overlaps(box, target.hurtbox)) {
           record(this.players[s.owner], target, 'slipper', box, false, s)
-          return false
+          continue
         }
-        return --s.life > 0 && s.x > -15 && s.x < R.width + 15
-      })
+        if (--s.life > 0 && s.x > -15 && s.x < R.width + 15) this.shots[alive++] = s
+      }
+      this.shots.length = alive
+    }
     return hits
   }
   private apply(hit: Impact) {

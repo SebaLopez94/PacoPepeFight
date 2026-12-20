@@ -49,6 +49,7 @@ const view = new Renderer(el('world') as HTMLCanvasElement, images, settings)
 const frameMeter = new FrameMeter()
 const stats = el('frame-stats')
 let showStats = false
+let preparing: ReturnType<Renderer['prepare']> | undefined
 const resize = () =>
   game.style.setProperty('--scale', String(Math.min(innerWidth / 1280, innerHeight / 720)))
 window.addEventListener('resize', resize)
@@ -172,7 +173,10 @@ function go(next: Page, index = 0) {
   held.clear()
   pressed.clear()
   audio.combat = next === 'fight'
-  if (next === 'versus') versusTime = performance.now()
+  if (next === 'versus') {
+    versusTime = performance.now()
+    preparing = view.prepare(draft.picks)
+  } else preparing = undefined
   render()
 }
 function back() {
@@ -1241,6 +1245,7 @@ window.addEventListener('pagehide', () => {
   if (session) leave()
 })
 document.addEventListener('visibilitychange', () => {
+  frameMeter.reset()
   if (document.hidden) loseFocus()
 })
 // Each step consumes edges synchronously, including catch-up steps.
@@ -1320,6 +1325,7 @@ function frame(now: number) {
   const steps = clock.advance(now - last)
   last = now
   if (page === 'versus' && now - versusTime >= 3000) start()
+  if (preparing?.next().done) preparing = undefined
   for (let i = 0; i < steps; i++) {
     if (page === 'fight') {
       if (session) onlineTick(session, now)
