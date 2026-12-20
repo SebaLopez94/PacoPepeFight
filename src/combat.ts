@@ -10,16 +10,17 @@ import { styles, comboButtons, inflict, pace } from './styles.ts'
 import { blockLine } from './ringside.ts'
 import type { Condition } from './styles.ts'
 import { beach } from './coca.ts'
-import { interest } from './seba.ts'
+import { interest, sideB } from './seba.ts'
 import { travelBonus } from './lazaro.ts'
 import { report } from './pilar.ts'
 import { rules as R, clamp, input, churumbel } from './content.ts'
 import type { Attack, Button, Input, Mode, Settings, Profile, Pose } from './content.ts'
 
-type Command = { key: Attack; low: boolean }
+type Command = { key: Attack; low: boolean; limited?: boolean }
 type Pending = Command & { expires: number; link: boolean; next?: Command }
 type Action = {
   key: Attack
+  limited?: boolean
   age: number
   lastHit: number
   low: boolean
@@ -60,6 +61,10 @@ export type Effect = {
     | 'hydraulic'
     | 'pour'
     | 'voiceNote'
+    | 'brew'
+    | 'record'
+    | 'groove'
+    | 'sip'
   force?: number
   direction?: number
   low?: boolean
@@ -69,13 +74,14 @@ export type Effect = {
   y: number
   player: number
 }
-type Projectile = { owner: number; x: number; y: number; dx: number; life: number }
+type Projectile = { owner: number; x: number; y: number; dx: number; life: number; sideBAge?: number }
 type ResponsePose = 'face' | 'body' | 'leg' | 'upper' | 'stagger' | 'guard'
 type Impact = {
   response: ResponsePose
   x: number
   y: number
   direction: number
+  air: boolean
   projectile: boolean
   owner: number
   key: Attack
@@ -89,7 +95,13 @@ const overlaps = (a: Box, b: Box) =>
   a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h
 const specialKeys: Attack[] = ['ram', 'upper', 'slipper', 'super']
 // Horizontal release point relative to the fighter, in stage pixels.
-const releaseX: Partial<Record<Pose, number>> = { mate: 59, toaster: 58, finger: 68, paperPlane: 66 }
+const releaseX: Partial<Record<Pose, number>> = {
+  toss: 61,
+  mate: 59,
+  toaster: 58,
+  finger: 68,
+  paperPlane: 66,
+}
 const projectileSound: Partial<Record<Pose, Effect['kind']>> = {
   mate: 'pour',
   toaster: 'bell',
@@ -98,7 +110,7 @@ const projectileSound: Partial<Record<Pose, Effect['kind']>> = {
   sneeze: 'sneeze',
   puff: 'smoke',
   smokeRing: 'smoke',
-  kanji: 'coin',
+  toss: 'record',
 }
 const powerCap = (n: number) => clamp(n, 0, R.maxEnergy)
 
@@ -143,6 +155,7 @@ export class Fighter {
   riposte = 0
   sniff = 0
   signatureTime = 0
+  payoffTime = 0
   private taxRemainder = 0
   get style() {
     return styles[this.profile.id]
@@ -358,12 +371,32 @@ export class Match {
     }
     const held: Button[] = [],
       pressed: Button[] = []
+    const follow = p.style.follow
+    const finisher = p.moves[follow]
+    const range = finisher.reach ? finisher.reach + finisher.advance * finisher.active + 21 : R.width
+    const canSpend =
+      target.condition?.kind === p.style.kind &&
+      target.condition.left > finisher.start &&
+      !target.down &&
+      !p.stun &&
+      !p.action &&
+      !p.guard &&
+      !p.height &&
+      distance <= range &&
+      !(follow === 'punch' && p.condition?.kind === 'detention')
     const danger =
       (!!target.action && distance < 115) ||
       this.shots.some((s) => s.owner === 0 && Math.abs(s.x - p.x) < 135)
     if (danger && this.random() < [0.18, 0.44, 0.73][level]) {
       held.push(back)
       if (target.low) held.push('down')
+    } else if (canSpend && this.random() < [0.2, 0.5, 0.78][level]) {
+      // Use the same directional commands and jump timing as a human.
+      if (p.style.kind === 'spam') pressed.push('up')
+      for (const key of comboButtons[follow]!) {
+        if (key === 'right') held.push(forward)
+        else pressed.push(key)
+      }
     } else if (distance > 92) {
       held.push(forward)
       const roll = this.random()
@@ -415,6 +448,7 @@ export class Match {
     const air = p.height > 0 || p.vy > 0
     p.action = {
       key,
+      limited: pending.limited,
       age: 0,
       lastHit: -1,
       low: low && !air && !specialKeys.includes(key) && key !== 'grab' && key !== 'taunt',
@@ -453,7 +487,11 @@ export class Match {
     if (key === 'taunt') this.provoke(p)
     if (specialKeys.includes(key) || key === 'grab')
       p.announce(
-        p.angry && key === 'super' ? 'La última croqueta' : p.moves[key].name,
+        pending.limited
+          ? sideB.name
+          : p.angry && key === 'super'
+            ? 'La última croqueta'
+            : p.moves[key].name,
         key === 'super' ? 90 : 68,
       )
   }
@@ -461,6 +499,7 @@ export class Match {
     if (p.flight?.landed !== undefined && this.tick - p.flight.landed >= 10) p.flight = undefined
     if (p.temper && !--p.temper) p.speechTime = 0
     if (p.signatureTime) p.signatureTime--
+    if (p.payoffTime) p.payoffTime--
     if (p.riposte) p.riposte--
     if (p.sniff) p.sniff--
     if (p.cloud && !--p.cloud.life) p.cloud = undefined
@@ -569,7 +608,8 @@ export class Match {
           y:
             p.y -
             (m.pose === 'toaster' ? 104 : m.pose === 'finger' ? 103 : m.pose === 'smokeRing' ? 114 : 98),
-          dx: p.face * (m.speed ?? R.throwSpeed),
+          sideBAge: a.limited ? 0 : undefined,
+          dx: p.face * (a.limited ? sideB.slow : (m.speed ?? R.throwSpeed)),
           life: m.speed ? Math.ceil(R.width / m.speed) : R.throwLife,
         })
         this.emit(projectileSound[m.pose] ?? 'throw', p)
@@ -578,6 +618,7 @@ export class Match {
         this.emit('hydraulic', p)
       if (a.key === 'upper') {
         p.vy = 6.8
+        if (p.profile.id === 'seba') this.emit('brew', p)
         if (p.profile.id === 'coca') this.emit('level', p)
       }
     }
@@ -589,8 +630,9 @@ export class Match {
       if (m.pose === 'solo' && m.beat && frame % m.beat === 0) this.emit('guitar', p)
       if (m.pose === 'order' && m.beat && frame % m.beat === 0)
         this.emit(frame + m.beat >= m.active ? 'bell' : 'chalk', p)
-      if (m.pose === 'trade' && m.beat && frame % m.beat === 0)
-        this.emit(frame + m.beat >= m.active ? 'profit' : 'coin', p)
+      if (m.pose === 'headphones' && m.beat && frame % m.beat === 0)
+        this.emit('groove', p, p.y - 94, a.key, frame / m.beat)
+      if (m.pose === 'sip' && frame === 8) this.emit('sip', p)
       if (a.key === 'super' && p.profile.id === 'coca' && m.beat && frame % m.beat === 0)
         this.emit('trip', p)
       if (a.key === 'grab' && p.profile.id === 'churumbel' && p.progress === 2 && a.lastHit < 0)
@@ -680,6 +722,7 @@ export class Match {
         x: direction > 0 ? left + (right - left) * 0.28 : right - (right - left) * 0.28,
         y,
         direction,
+        air: !!p.action?.air && !shot,
         projectile: !!shot,
         owner: p.id,
         key,
@@ -705,6 +748,8 @@ export class Match {
     if (this.shots.length) {
       let alive = 0
       for (const s of this.shots) {
+        if (s.sideBAge !== undefined && s.sideBAge++ === sideB.leadIn)
+          s.dx = Math.sign(s.dx) * sideB.fast
         s.x += s.dx
         const target = this.players[1 - s.owner]
         const box = { x: s.x - 11, y: s.y - 6, w: 22, h: 12 }
@@ -717,6 +762,15 @@ export class Match {
       this.shots.length = alive
     }
     return hits
+  }
+  private countSteps(p: Fighter, amount: number) {
+    if (p.boosted) return
+    p.steps = Math.min(pedometer.goal, p.steps + amount)
+    if (p.boosted) {
+      p.gain(pedometer.energy)
+      p.announce('¡20.000! Me voy a casa.', 90)
+      this.emit('goal', p)
+    }
   }
   private apply(hit: Impact) {
     const p = this.players[hit.owner],
@@ -770,6 +824,64 @@ export class Match {
     const chain = hit.key === 'super' ? 1 : Math.max(0.55, R.comboScale ** p.combo)
     const bonus = p.profile.ability === 'interest' ? interest(p.combo) : 1
     const style = p.style
+    const payoff =
+      t.condition?.kind === style.kind && style.follow === hit.key && (style.kind !== 'spam' || hit.air)
+        ? style.kind
+        : undefined
+    // Spend the old status before a new combo can apply its own. Record the
+    // airborne flag at contact, since a trade can already have cleared action.
+    let extra = 0
+    if (payoff) {
+      t.condition = undefined
+      p.payoffTime = 66
+      switch (payoff) {
+        case 'cold':
+          if (p.boosted) p.gain(8)
+          else this.countSteps(p, 4000)
+          this.emit('sneeze', p)
+          break
+        case 'haze':
+          p.cloud = undefined
+          if (p.hp) p.hp = Math.min(R.life, p.hp + 36)
+          this.emit('level', p)
+          break
+        case 'fine': {
+          const tax = Math.min(t.energy, 10, R.maxEnergy - p.energy)
+          const before = p.energy
+          p.gain(tax)
+          t.energy -= p.energy - before
+          this.emit('profit', p)
+          break
+        }
+        case 'detention':
+          p.riposte = 120
+          this.emit('bell', p)
+          break
+        case 'spam':
+          extra = 30
+          p.gain(travelBonus)
+          this.emit('boarding', p)
+          break
+        case 'timeout':
+          p.temper = Math.min(patience.duration, p.temper + 2 * R.hz)
+          this.emit('snap', p)
+          break
+        case 'scalded':
+          extra = 24
+          p.gain(chamuyo.energy)
+          this.emit('voiceNote', p)
+          break
+        case 'butter':
+          this.emit('coin', p)
+          break
+        case 'rubble':
+          this.emit('hydraulic', p)
+          break
+        case 'dazed':
+          this.emit('snap', p)
+          break
+      }
+    }
     const route = style.route
     p.progress = progressAfter(route, p.progress, hit.key)
     const complete = p.progress === route.length
@@ -778,9 +890,11 @@ export class Match {
       p.signatureTime = 72
       this.emit('signature', p)
     }
-    const damage = Math.round(
-      (hit.last ? (m.finisher ?? m.power) : m.power) * factor * chain * bonus * (complete ? 1.22 : 1),
-    )
+    const damage =
+      extra +
+      Math.round(
+        (hit.last ? (m.finisher ?? m.power) : m.power) * factor * chain * bonus * (complete ? 1.22 : 1),
+      )
     p.combo++
     if (['jab', 'punch', 'kick', 'heavy'].includes(hit.key)) p.announce(m.name, 57)
     if (hit.counter) p.announce('¡Contraataque!')
@@ -810,6 +924,12 @@ export class Match {
       const next = p.moves[route[p.progress]]
       if (route[p.progress] !== 'slipper') t.stun = Math.max(m.stun, next.start + 6)
     }
+    if (payoff === 'butter') t.recoil = -dir * 6
+    if (payoff === 'rubble') {
+      t.recoil = dir * 8
+      t.stun = Math.max(t.stun, 32)
+    }
+    if (payoff === 'dazed') t.stun = Math.max(t.stun, 24)
     if (t.hp > 0 && (complete || hit.key === style.trigger || hit.last)) {
       t.condition = inflict(style, t.condition, complete || hit.last)
       if (style.kind === 'haze') p.cloud = { x: t.x, life: complete || hit.last ? 210 : 145 }
@@ -824,8 +944,9 @@ export class Match {
     t.backing = false
     t.low = false
     t.vx = 0
-    t.down = !!m.down || hit.last || !t.hp
-    if (t.down) t.vy = hit.key === 'upper' ? 5.6 : hit.low ? 2.8 : hit.last ? 5.1 : 4.2
+    t.down = payoff === 'dazed' || !!m.down || hit.last || !t.hp
+    if (t.down)
+      t.vy = payoff === 'rubble' ? 6.3 : hit.key === 'upper' ? 5.6 : hit.low ? 2.8 : hit.last ? 5.1 : 4.2
     const force = !t.hp || hit.last ? 1.35 : clamp(damage / 135, hit.counter ? 1 : 0.32, 1.15)
     t.reaction = {
       response: hit.response,
@@ -923,7 +1044,12 @@ export class Match {
         p.lastTap = this.tick
       }
       const key = selectAttack(p, keys)
-      if (key) queueAttack(p, { key, low: keys.held.has('down') }, this.tick)
+      if (key) {
+        // Remember the variation on the button edge, including queued cancels.
+        const limited =
+          key === 'slipper' && p.profile.id === 'seba' && keys.held.has(p.face > 0 ? 'left' : 'right')
+        queueAttack(p, { key, low: keys.held.has('down'), limited }, this.tick)
+      }
     }
     if (this.freeze) {
       this.freeze--
@@ -954,15 +1080,7 @@ export class Match {
       const stride = p.action?.key === 'ram' ? p.moves.ram.advance * p.face : p.vx
       const distance = (p.x - (p.id === 0 ? left : right)) * Math.sign(stride)
       if (distance <= 0) continue
-      p.steps = Math.min(
-        pedometer.goal,
-        p.steps + Math.round(Math.min(distance, Math.abs(stride)) * pedometer.perUnit),
-      )
-      if (p.boosted) {
-        p.gain(pedometer.energy)
-        p.announce('¡20.000! Me voy a casa.', 90)
-        this.emit('goal', p)
-      }
+      this.countSteps(p, Math.round(Math.min(distance, Math.abs(stride)) * pedometer.perUnit))
     }
     for (const hit of this.contacts()) this.apply(hit)
     for (const p of this.players) {

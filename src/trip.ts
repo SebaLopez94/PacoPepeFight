@@ -54,9 +54,20 @@ export function kaleidoscope(c: Pen, t: number, motion: boolean) {
   }
   c.save()
   c.imageSmoothingEnabled = false
-  c.drawImage(tunnel!, 0, 0, 640, 360)
+  const width = c.canvas.width / 2
+  const left = 320 - width / 2
+  for (let x = -640; x < 640 - left; x += 640) {
+    if (x + 640 <= left) continue
+    c.save()
+    if (x) {
+      c.translate(x + 640, 0)
+      c.scale(-1, 1)
+    }
+    c.drawImage(tunnel!, 0, 0, 640, 360)
+    c.restore()
+  }
   c.fillStyle = '#16053562'
-  c.fillRect(0, 0, 640, 360)
+  c.fillRect(left, 0, width, 360)
   c.translate(320, 166)
   for (let i = 0; i < 17; i++) {
     const a = (i * TAU) / 17 + t * (motion ? 0.012 : 0.002)
@@ -194,22 +205,33 @@ export function atmosphere(c: Pen, m: Match, t: number, motion: boolean) {
     c.save()
     const left = Math.max(...m.players.map((p) => (p.condition?.kind === 'haze' ? p.condition.left : 0)))
     const amp = Math.min(1, left / 25)
+    const width = c.canvas.width / 2
     if (motion) {
-      if (!waves) {
+      if (!waves || waves.width !== width) {
         waves = document.createElement('canvas')
-        waves.width = 640
+        waves.width = width
         waves.height = 360
       }
-      waves.getContext('2d')!.drawImage(c.canvas, 0, 0, 640, 360)
+      waves.getContext('2d')!.drawImage(c.canvas, 0, 0, width, 360)
       c.save()
       c.setTransform(2, 0, 0, 2, 0, 0)
       for (let y = 0; y < 360; y += 4)
-        c.drawImage(waves, 0, y, 640, 4, amp * 6 * Math.sin(t * 0.074 + y * 0.059) - 6, y, 652, 4)
+        c.drawImage(
+          waves,
+          0,
+          y,
+          width,
+          4,
+          amp * 6 * Math.sin(t * 0.074 + y * 0.059) - 6,
+          y,
+          width + 12,
+          4,
+        )
       c.restore()
     }
     c.globalAlpha = 0.18 * amp
     c.fillStyle = '#af24e3'
-    c.fillRect(0, 0, 640, 360)
+    c.fillRect(320 - width / 2, 0, width, 360)
     c.restore()
   }
   for (const p of m.players)

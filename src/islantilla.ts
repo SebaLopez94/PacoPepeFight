@@ -1,5 +1,5 @@
 // Coordinates in the game's 640 × 360 space, aligned with the sea in the background.
-export function coast(c: CanvasRenderingContext2D, time: number) {
+export function coast(c: CanvasRenderingContext2D, time: number, width = 640) {
   c.save()
   const t = Math.floor(time / 60)
   if (!water) {
@@ -20,7 +20,7 @@ export function coast(c: CanvasRenderingContext2D, time: number) {
   c.drawImage(water, 148, 170)
   // A small flock glides between wingbeats.
   for (let i = 0; i < 3; i++) {
-    const x = Math.round((time * 0.023) % 765) - 25 - i * 27
+    const x = 320 - width / 2 + Math.round((time * 0.023) % (width + 125)) - 25 - i * 27
     const y = Math.round(98 + [0, 11, -7][i] + 8 * Math.sin(time / 1440 + i))
     const wing = [2, 1, 0, -1, 0, 1, 1, 1, 1, 1][Math.floor(t / 2 + i * 3) % 10]
     c.fillStyle = '#244361'

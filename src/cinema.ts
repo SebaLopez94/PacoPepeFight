@@ -7,6 +7,7 @@ import type { Pose } from './content.ts'
 import type { Fighter, Match } from './combat.ts'
 import { drone } from './drone.ts'
 import { stamp } from './stickers.ts'
+import { vinyl } from './indie.ts'
 
 type Pen = CanvasRenderingContext2D
 type Art = Record<string, HTMLImageElement>
@@ -53,8 +54,8 @@ const themes: Record<string, { shade: string; color: string; title: string[]; ko
   seba: {
     shade: '#481485',
     color: '#45ffbd',
-    title: ['¡WAIFU, INVIERTE', 'EN EL S&P 500!'],
-    ko: '¡A LA LUNA!',
+    title: ['DIEZ OYENTES', 'AL MES'],
+    ko: '¡YA SON MAINSTREAM!',
   },
   pilar: {
     shade: '#98164f',
@@ -139,10 +140,11 @@ function shade(c: Pen, base: string, hot: string, x: number, y: number) {
   g.addColorStop(0.52, base)
   g.addColorStop(1, ink)
   c.fillStyle = g
-  c.fillRect(0, 0, 640, 360)
+  const width = c.canvas.width / 2
+  c.fillRect(320 - width / 2, 0, width, 360)
 }
 // Use the actual portrait and lockup in a moving diagonal panel. The text always reads left to right.
-export function intro(c: Pen, art: Art, p: Fighter, t: number) {
+export function intro(c: Pen, art: Art, p: Fighter, t: number, width = 640) {
   const theme = themes[p.profile.id]
   const open = Math.min(ease(t / 7), ease((R.freezeSuper - t) / 6))
   if (open <= 0) return
@@ -152,10 +154,11 @@ export function intro(c: Pen, art: Art, p: Fighter, t: number) {
   c.transform(1, -0.052, 0, 1, 0, 0)
   c.scale(1, open)
   c.translate(-320, -180)
-  rect(c, -8, 40, 656, 280, ink)
-  rect(c, -8, 45, 656, 270, theme.color)
+  const left = 320 - width / 2
+  rect(c, left - 8, 40, width + 16, 280, ink)
+  rect(c, left - 8, 45, width + 16, 270, theme.color)
   c.beginPath()
-  c.rect(0, 49, 640, 262)
+  c.rect(left, 49, width, 262)
   c.clip()
   c.save()
   if (right) {
@@ -256,14 +259,11 @@ function moon(c: Pen, t: number, art: Art) {
     rect(c, 20 + i * 38, y - 17, 2, 90, '#3ac9b565')
     rect(c, 16 + i * 38, y, 10, 42, '#3ac9b565')
   }
-  circle(c, 535, 86, 59, '#f8f3d9')
-  for (const [x, y, r] of [
-    [506, 69, 11],
-    [528, 53, 6],
-    [552, 103, 15],
-    [568, 82, 6],
-  ])
-    circle(c, x, y, r, '#dfcdb5')
+  c.save()
+  c.translate(535,86)
+  c.scale(4,4)
+  vinyl(c,t*.43)
+  c.restore()
   c.save()
   c.translate(-53 + ease(t / 16) * 18, 25 + 6 * Math.cos(t / 7))
   c.drawImage(art.broker, 0, 0, 276, 276)
@@ -539,8 +539,10 @@ export function finale(
   c.save()
   // Wipe the complete scene so overlapping layers stay opaque.
   const reveal = revealAmount(t, f.length)
+  const width = c.canvas.width / 2,
+    left = 320 - width / 2
   c.beginPath()
-  c.rect(0, 180 - 180 * reveal, 640, 360 * reveal)
+  c.rect(left, 180 - 180 * reveal, width, 360 * reveal)
   c.clip()
   c.imageSmoothingEnabled = false
   if (p.face < 0) {
@@ -642,7 +644,7 @@ export function finale(
     c.restore()
   } else if (id === 'seba') {
     moon(c, t, art)
-    pose = t < 11 ? 'trade' : 'rally'
+    pose = t < 11 ? 'headphones' : 'pressing'
     x = 253
     size = 208
     tx = 378 + 162 * launch
@@ -713,6 +715,16 @@ export function finale(
     caption(c, t < 28 ? '▶  47:32   ×2' : '¿ME SEGUÍS?', 0, 0, 22, ink, 180, 0)
     c.restore()
   }
+  if (id === 'seba') {
+    c.save()
+    c.translate(335, 65)
+    if (p.face < 0) c.scale(-1,1)
+    rect(c,-101,-27,202,54,ink)
+    rect(c,-98,-24,196,48,'#502068')
+    caption(c,t < 15 ? '10 OYENTES' : '11 OYENTES',0,-10,15,'#7effce',176,0)
+    caption(c,t < 15 ? 'MI GRUPO FAVORITO' : '¡SE HAN VENDIDO!',0,9,18,cream,185,0)
+    c.restore()
+  }
   if (id === 'pilar' && t >= 10) grade(c, t)
   if (id === 'churumbel' && t >= 15) {
     const pop = ease((t - 15) / 5)
@@ -735,11 +747,11 @@ export function finale(
   c.restore()
   c.save()
   c.beginPath()
-  c.rect(0, 180 - 180 * reveal, 640, 360 * reveal)
+  c.rect(left, 180 - 180 * reveal, width, 360 * reveal)
   c.clip()
-  rect(c, 0, 0, 640, 15, ink)
-  rect(c, 0, 323, 640, 37, ink)
-  rect(c, 0, 323, 640, 2, theme.color)
+  rect(c, left, 0, width, 15, ink)
+  rect(c, left, 323, width, 37, ink)
+  rect(c, left, 323, width, 2, theme.color)
   if (f.ko && t >= 33) {
     const s = 1 + 0.8 * (1 - ease((t - 33) / 6))
     c.save()

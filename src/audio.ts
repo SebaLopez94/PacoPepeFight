@@ -1,53 +1,76 @@
-import type { Settings } from './content.ts'
+import { rules, type Settings } from './content.ts'
+import type { Effect } from './combat.ts'
+import { Instruments } from './instruments.ts'
+import { Music, type Mix, type Track } from './music.ts'
 
-// Schedule notes on the audio clock, independent of display refresh rate.
 export class Sound {
   private ctx?: AudioContext
   private fx?: GainNode
   private song?: GainNode
   private noise?: AudioBuffer
-  private next = 0
-  private beat = 0
+  private instruments = new Instruments()
+  private music?: Music
+  private duck?: GainNode
+  private lastMove = -1
+  private suspended = false
   private riff = 0
   settings: Settings
-  combat = false
   constructor(settings: Settings) {
     this.settings = settings
   }
   unlock() {
     if (!window.AudioContext) return
+    this.suspended = false
     if (!this.ctx) {
-      const ctx = (this.ctx = new AudioContext())
+      const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }))
       this.fx = ctx.createGain()
       this.song = ctx.createGain()
+      this.duck = ctx.createGain()
+      this.duck.connect(this.song)
+      this.music = new Music(this.duck, this.instruments)
       const limiter = ctx.createDynamicsCompressor()
-      limiter.threshold.value = -9
+      limiter.threshold.value = -11
       limiter.knee.value = 6
-      limiter.ratio.value = 8
-      limiter.attack.value = 0.003
+      limiter.ratio.value = 12
+      limiter.attack.value = 0.001
       limiter.release.value = 0.15
       this.fx.connect(limiter)
       this.song.connect(limiter)
-      limiter.connect(ctx.destination)
-      this.noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate)
+      // Catch simultaneous transients at maximum volume without changing quieter samples.
+      const peak = ctx.createWaveShaper()
+      peak.curve = Float32Array.from({ length: 1025 }, (_, i) => {
+        const x = i / 512 - 1
+        return Math.abs(x) <= 0.74
+          ? x
+          : Math.sign(x) * (0.74 + 0.2 * Math.tanh((Math.abs(x) - 0.74) / 0.2))
+      })
+      limiter.connect(peak).connect(ctx.destination)
+      this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
       const sample = this.noise.getChannelData(0)
       for (let i = 0; i < sample.length; i++) sample[i] = Math.random() * 2 - 1
-      this.sync()
+      this.sync(true)
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume()
   }
-  sync() {
-    if (!this.fx || !this.song) return
+  sync(initial = false) {
+    if (!this.fx || !this.song || !this.ctx) return
     const s = this.settings,
       master = s.mute ? 0 : s.sound / 100
-    this.fx.gain.value = (master * s.effects) / 100
-    this.song.gain.value = (master * s.music) / 100
+    for (const [bus, level] of [
+      [this.fx, s.effects],
+      [this.song, s.music],
+    ] as const) {
+      const target = (master * level) / 100
+      if (initial) bus.gain.value = target
+      else bus.gain.setTargetAtTime(target, this.ctx.currentTime, 0.008)
+    }
   }
   suspend() {
+    this.suspended = true
     void this.ctx?.suspend()
   }
   private tone(
-    bus: GainNode,
+    bus: AudioNode,
     at: number,
     pitch: number,
     end: number,
@@ -70,7 +93,7 @@ export class Sound {
       source.buffer = this.noise!
       source.connect(filter)
       filter.connect(amp)
-      source.start(at)
+      source.start(at, Math.random() * 0.28)
       source.stop(at + length)
     } else {
       const osc = c.createOscillator()
@@ -83,7 +106,7 @@ export class Sound {
     }
   }
   // An arcade voice made from a lip closure, rounded vowel and nasal tail.
-  private boom(bus: GainNode, now: number, duration: number) {
+  private boom(bus: AudioNode, now: number, duration: number) {
     const ctx = this.ctx!
     const voice = ctx.createOscillator()
     voice.type = 'sawtooth'
@@ -114,10 +137,98 @@ export class Sound {
     this.tone(bus, now, 690, 130, 0.071, 0.48, 'noise')
     this.tone(bus, now, 142, 39, 0.43, 0.44, 'sine')
   }
-  play(name: string, force = 0.7, attack = '', fighter = '') {
-    if (!this.ctx || !this.fx || !this.fx.gain.value) return
-    const now = this.ctx.currentTime,
-      bus = this.fx
+  private accent(now: number, gain: number, hold: number) {
+    const level = this.duck!.gain
+    level.cancelScheduledValues(now)
+    level.setTargetAtTime(gain, now, 0.009)
+    level.setTargetAtTime(1, now + hold, 0.13)
+  }
+  play(
+    name: Effect['kind'] | 'move' | 'back' | 'ok',
+    force = 0.7,
+    attack = '',
+    fighter = '',
+    event?: Effect,
+  ) {
+    const s = this.settings
+    if (
+      !this.ctx ||
+      !this.fx ||
+      !s.effects ||
+      !s.sound ||
+      s.mute ||
+      this.suspended ||
+      this.ctx.state === 'closed'
+    )
+      return
+    const now = this.ctx.currentTime
+    let bus: AudioNode = this.fx
+    if (event && name !== 'start' && name !== 'finish' && this.ctx.createStereoPanner) {
+      const position = this.ctx.createStereoPanner()
+      position.pan.value = Math.max(-0.55, Math.min(0.55, (event.x / rules.width - 0.5) * 1.1))
+      position.connect(this.fx)
+      bus = position
+    }
+    if (name === 'move' || name === 'ok' || name === 'back') {
+      if (name === 'move') {
+        if (now - this.lastMove < 0.045) return
+        this.lastMove = now
+        this.instruments.play(bus, now, 'keys', 0.14, 79, 0.085)
+        this.tone(bus, now, 1600, 620, 0.041, 0.11, 'noise')
+      } else {
+        const notes = name === 'ok' ? [69, 76, 81] : [74, 67]
+        notes.forEach((note, i) => this.instruments.play(bus, now + i * 0.052, 'keys', 0.2, note, 0.26))
+        this.instruments.play(bus, now, 'conga', 0.14, 57)
+      }
+      return
+    }
+    if (name === 'start' || name === 'finish') {
+      const start = name === 'start'
+      this.accent(now, start ? 0.58 : 0.3, start ? 0.13 : 0.55)
+      this.instruments.play(bus, now, 'kick', 0.51, start ? 40 : 33)
+      this.instruments.play(bus, now, 'guard', 0.33, start ? 72 : 54)
+      const notes = start ? [57, 64, 69] : [62, 57, 53, 50]
+      notes.forEach((note, i) => {
+        const at = now + (start ? i * 0.062 : 0.09 + i * 0.129)
+        this.instruments.play(bus, at, 'brass', 0.29, note, start ? 0.25 : 0.5)
+        this.instruments.play(bus, at, 'keys', 0.17, note + 12, 0.5)
+      })
+      if (!start) this.instruments.play(bus, now + 0.48, 'bass', 0.47, 38)
+      return
+    }
+    if (name === 'super' || name === 'climax') {
+      this.accent(now, 0.34, 0.48)
+      this.instruments.play(bus, now, 'swish', 0.29, name === 'super' ? 45 : 51)
+    }
+    if (name === 'record') {
+      // Stylus drop and a short backspin.
+      this.instruments.play(bus, now, 'swish', 0.26, 65)
+      this.instruments.play(bus, now + 0.103, 'swish', 0.16, 56)
+      this.tone(bus, now, 3600, 1100, 0.065, 0.22, 'noise')
+      this.tone(bus, now + 0.03, 260, 1160, 0.115, 0.115, 'triangle')
+      this.tone(bus, now + 0.115, 1300, 140, 0.18, 0.16, 'triangle')
+      this.tone(bus, now + 0.045, 520, 5300, 0.22, 0.11, 'noise')
+      return
+    }
+    if (name === 'groove') {
+      // One picked bass note per confirmed beat, including on block.
+      const hz = [110, 164.81, 196, 185, 82.41][force] ?? 110
+      this.tone(bus, now, hz * 1.04, hz, 0.36, 0.33, 'triangle')
+      this.tone(bus, now + 0.009, hz * 2, hz * 1.996, 0.27, 0.11, 'sawtooth')
+      this.tone(bus, now + 0.01, 4900, 510, 0.09, 0.16, 'noise')
+      this.tone(bus, now + 0.065, hz * 3, hz * 3.012, 0.32, 0.115, 'sine')
+      if (force === 4) this.tone(bus, now, 196, 39, 0.32, 0.36, 'sine')
+      return
+    }
+    if (name === 'brew' || name === 'sip') {
+      const sip = name === 'sip'
+      this.tone(bus, now, sip ? 860 : 5400, sip ? 2400 : 1450, 0.26, sip ? 0.15 : 0.31, 'noise')
+      for (let j = 0; j < 3; j++)
+        this.tone(bus, now + j * 0.046, 360 + j * 88, 660 + j * 150, 0.09, 0.12, 'sine')
+      this.tone(bus, now + 0.18, 1920, 1910, 0.33, 0.09, 'sine')
+      this.tone(bus, now + 0.182, 2750, 2745, 0.18, 0.05, 'sine')
+      return
+    }
     if (name === 'kickDrum') {
       this.tone(bus, now, 255, 42, 0.083, 0.46, 'sine')
       this.tone(bus, now + 0.03, 59, 46, 0.31, 0.36, 'sine')
@@ -162,8 +273,8 @@ export class Sound {
         pilar: [1319, 1319],
         lazaro: [165, 247, 330],
       }
-      for (const [i, n] of motif[fighter].entries())
-        this.tone(bus, now + i * 0.09, n, n, 0.32, 0.13, 'sine')
+      for (const [i, n] of (motif[fighter] ?? [440, 660]).entries())
+        this.instruments.play(bus, now + i * 0.082, 'keys', 0.17, 69 + 12 * Math.log2(n / 440), 0.29)
       if (fighter === 'emilio') this.play('hydraulic')
       if (fighter === 'lazaro') this.play('drone')
       if (fighter === 'coca') this.tone(bus, now + 0.25, 340, 122, 0.24, 0.31, 'noise')
@@ -181,7 +292,7 @@ export class Sound {
         juan: [196, 233, 294, 392],
         aj: [780, 780, 988],
         coca: [185, 277, 370, 554],
-        seba: [440, 554, 659, 988],
+        seba: [220, 330, 392, 370],
         lazaro: [659, 988, 1319, 988],
         pilar: [1175, 880, 1175],
       }
@@ -195,7 +306,7 @@ export class Sound {
         this.play('hydraulic')
       }
       if (fighter === 'aj') this.play('sneeze')
-      if (fighter === 'seba') this.play('profit')
+      if (fighter === 'seba') this.play('record')
       if (fighter === 'coca') {
         this.play('trip')
         this.tone(bus, now, 767, 54, 0.78, 0.26, 'triangle')
@@ -241,24 +352,21 @@ export class Sound {
       this.tone(bus, now + 0.07, 3400, 1, 0.28, 0.75, 'noise')
       this.tone(bus, now, 470, 104, 0.25, 0.25, 'triangle')
     } else if (name === 'hit') {
-      // Separate the short crack from the low thump. Long bass tails are
-      // reserved for heavy blows so fast chains stay articulate.
+      // Pitch follows the striking limb. A counter has a separate bright edge.
       const foot = attack === 'kick' || attack === 'heavy'
-      const pitch = (0.94 + Math.random() * 0.12) * (foot ? 0.8 : 1)
-      const weight = Math.min(1.35, force)
       const body = attack === 'ram' || attack === 'grab'
-      this.tone(
-        bus,
-        now,
-        (body ? 128 : 184) * pitch,
-        46,
-        0.075 + weight * 0.14,
-        0.14 + weight * 0.37,
-        'sine',
-      )
+      const weight = Math.min(1.35, force)
+      const pitch = 60 + Math.random() * 2 - 1 - (foot ? 3 : body ? 5 : 0) - (event?.low ? 2 : 0)
+      this.instruments.play(bus, now, 'smack', (body ? 0.18 : 0.27) + 0.13 * weight, pitch)
+      this.instruments.play(bus, now + 0.006, 'thud', 0.21 + 0.27 * weight, pitch + 5 - 6 * weight)
       if (weight > 0.68) {
-        this.tone(bus, now + 0.018, 91 * pitch, 38, 0.16 + weight * 0.12, 0.28 * weight, 'sine')
-        this.tone(bus, now + 0.036, 540 * pitch, 105, 0.19, 0.29 * weight, 'noise')
+        this.accent(now, weight > 1 ? 0.52 : 0.72, 0.085)
+        this.tone(bus, now + 0.017, 100, 36, 0.25, 0.24 * weight, 'sine')
+        this.instruments.play(bus, now + 0.031, 'smack', 0.115 * weight, pitch - 8)
+      }
+      if (event?.counter) {
+        this.instruments.play(bus, now, 'guard', 0.34, 76)
+        this.tone(bus, now + 0.012, 1750, 890, 0.18, 0.125, 'sine')
       }
       if (fighter === 'paco') {
         // A spring releases and bounces once before the ordinary impact fades.
@@ -271,35 +379,17 @@ export class Sound {
         this.tone(bus, now, 320, 68, 0.09 + 0.07 * force, 0.26 + 0.24 * force, 'sine')
         return
       }
-      this.tone(
-        bus,
-        now,
-        (body ? 1750 : 3900) * pitch,
-        650,
-        0.04 + 0.025 * weight,
-        0.28 + weight * 0.19,
-        'noise',
-      )
-      this.tone(
-        bus,
-        now + 0.009,
-        (foot ? 820 : 1200) * pitch,
-        180,
-        0.07 + 0.1 * weight,
-        0.29 + weight * 0.24,
-        'noise',
-      )
       if (attack === 'upper') this.tone(bus, now + 0.012, 600, 2400, 0.13, 0.18, 'noise')
     } else if (name === 'block') {
-      this.tone(bus, now, 2600 + 420 * Math.random(), 1200, 0.09, 0.25 + force * 0.4, 'noise')
-      this.tone(bus, now, 520, 380, 0.075, 0.11, 'triangle')
-      this.tone(bus, now + 0.01, 164, 79, 0.085, 0.09 + force * 0.37, 'sine')
+      this.instruments.play(bus, now, 'guard', 0.33 + force * 0.23, 60 + Math.random() * 2)
+      this.instruments.play(bus, now + 0.009, 'thud', 0.12 + force * 0.17, 69, 0.1)
     } else if (name === 'takeoff') {
       this.tone(bus, now, 780, 2900, 0.11, 0.2 * force, 'noise')
       this.tone(bus, now + 0.018, 480, 1150, 0.13, 0.13 * force, 'noise')
     } else if (name === 'land' && attack) {
       // Body contact, fabric dragging, then the softer second tap of the heels.
-      this.tone(bus, now, 116, 35, 0.21, 0.54 * force, 'sine')
+      this.instruments.play(bus, now, 'thud', 0.52 * force, 54)
+      this.instruments.play(bus, now + 0.036, 'swish', 0.12 * force, 57)
       this.tone(bus, now, 580, 94, 0.16, 0.63 * force, 'noise')
       this.tone(bus, now + 0.018, 1450, 330, attack === 'heavy' ? 0.26 : 0.16, 0.18 * force, 'noise')
       const heels = now + (attack === 'upper' ? 0.104 : 0.084)
@@ -313,7 +403,7 @@ export class Sound {
       this.tone(bus, heel, 550, 170, 0.19, 0.55 * force, 'noise')
       this.tone(bus, heel + 0.035, 1620, 370, 0.16, 0.18 * force, 'noise')
     } else if (name === 'swing' || name === 'throw') {
-      this.tone(bus, now, 2000 - force * 670, 280, 0.08 + 0.1 * force, 0.17 + 0.14 * force, 'noise')
+      this.instruments.play(bus, now, 'swish', 0.105 + 0.11 * force, 73 - 16 * force)
       if (name === 'throw') this.tone(bus, now, 670, 140, 0.27, 0.13, 'triangle')
     } else {
       const notes: Record<string, number[]> = {
@@ -321,44 +411,15 @@ export class Sound {
         coin: [988, 1319],
         profit: [659, 831, 988, 1319, 1976],
         level: [523, 659, 784, 1046, 1568],
-        move: [480],
-        ok: [523, 784],
-        back: [392, 262],
-        start: [220, 440, 880],
-        finish: [523, 392, 330, 262, 131],
       }
       notes[name]?.forEach((f, i) =>
-        this.tone(bus, now + i * 0.08, f, f * 0.98, name === 'move' ? 0.09 : 0.33, 0.15, 'square'),
+        this.instruments.play(bus, now + i * 0.077, 'steel', 0.21, 69 + 12 * Math.log2(f / 440), 0.33),
       )
     }
   }
-  update() {
-    if (!this.ctx || !this.song || !this.song.gain.value || this.ctx.state !== 'running') return
-    const now = this.ctx.currentTime,
-      bus = this.song
-    if (this.next < now) this.next = now
-    const unit = 60 / (this.combat ? 144 : 112) / 4
-    while (this.next < now + 0.1) {
-      const beat = this.beat++,
-        i = beat % 16,
-        bar = Math.floor(beat / 16) % 8,
-        t = this.next
-      const root = [110, 110, 98, 87.31, 110, 130.81, 98, 82.41][bar]
-      if ([0, 3, 6, 8, 11, 14].includes(i)) {
-        const f = root * (i === 6 || i === 14 ? 1 : 0.5)
-        this.tone(bus, t, f, f, 0.29, 0.46, 'triangle')
-        this.tone(bus, t, f * 2, f * 2, 0.13, 0.075, 'sawtooth')
-      }
-      if (i % 8 === 0 || i === 11) this.tone(bus, t, 150, 33, 0.19, 0.45, 'sine')
-      if (i % 8 === 4) this.tone(bus, t, 1750, 1, 0.22, 0.32, 'noise')
-      if (i % 2 === 0) this.tone(bus, t, 7900, 1, 0.066, 0.16, 'noise')
-      const melody = [0, 7, 12, 10, 7, 3, 7, 10, 12, 15, 12, 7, 10, 7, 3, 0]
-      if (i % 4 === 2 || i === 0 || i === 13) {
-        const f = 220 * 2 ** (melody[(Math.floor(i / 2) + bar * 3) % melody.length] / 12)
-        this.tone(bus, t, f, f, 0.34, 0.084, 'square')
-        this.tone(bus, t + unit * 2, f * 1.003, f, 0.3, 0.055, 'triangle')
-      }
-      this.next += unit
-    }
+  update(track: Track = 'menu', mix: Mix = 'normal') {
+    const s = this.settings
+    if (this.ctx?.state !== 'running' || this.suspended || s.mute || !s.music || !s.sound) return
+    this.music?.update(track, mix)
   }
 }

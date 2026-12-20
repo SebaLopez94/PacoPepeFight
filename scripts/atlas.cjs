@@ -1,7 +1,9 @@
 // The first 18 cells have a common order. Character-specific poses follow.
 const sharp = require('sharp')
 const size = 224
+const packSeba = () => packFighter(['seba0','seba1','seba2','seba3','seba6'],'seba','sebaJade')
 async function pack() {
+  if (process.argv.includes('--seba')) return packSeba()
   if (process.argv.includes('--fede') || process.argv.length === 2) {
     await sharp('art/fede4.png').resize(384).webp({ quality: 96 }).toFile('assets/fedePortrait.webp')
     await packFighter(['fede0', 'fede1', 'fede2', 'fede3'], 'fede', 'fedeViolet')
@@ -63,7 +65,7 @@ async function pack() {
   await packFighter(['aj0', 'aj1', 'aj2', 'aj3'], 'aj', 'ajPurple')
   await packBed()
   await sharp('art/seba4.png').resize(256).webp({ quality: 95 }).toFile('assets/sebaPortrait.webp')
-  await packFighter(['seba0', 'seba1', 'seba2', 'seba3'], 'seba', 'sebaJade')
+  await packSeba()
   const { data, info } = await sharp('art/seba5.png')
     .ensureAlpha()
     .raw()
@@ -276,7 +278,9 @@ async function packFighter(sheets, primary, alternate) {
       // Match Lázaro's head size and leg length across the four sheets.
       const cell = sheet * 6 + i
       const slot = juan ? (palmCells[cell] ?? cell) : cell
-      const target = fede
+      const target = seba && sheet === 4
+        ? {height: [170,163,188,171,187,172][i], width:220, fit:'inside'}
+        : fede
         ? {
             height: [
               188, 192, 139, 188, 188, 207, 151, 181, 178, 62, 202, 149,

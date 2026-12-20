@@ -20,7 +20,7 @@ Abre el archivo **PacoPepeFights.html** que se genera en la raíz. Para compilar
 
 1. Pulsa **Intro** y elige **Dos jugadores**, **Contra CPU**, **Entrenamiento** o **Jugar online**.
 2. Elige luchador con el ratón, el teclado o un mando. En los modos individuales, pulsa **C** para cambiar de rival.
-3. Elige el **Bar Paco Pepe**, la **Playa de Islantilla** o **Las Colombinas de Huelva**. Pulsa **Intro** para confirmar y otra vez si quieres saltarte la presentación.
+3. Elige el **Bar Paco Pepe**, la **Playa de Islantilla**, **Las Colombinas de Huelva** o la **Rave de Malpica**. Pulsa **Intro** para confirmar y otra vez si quieres saltarte la presentación.
 
 En **Dos jugadores** compartís el mismo equipo. Podéis usar un teclado, combinar teclado y mando o conectar dos mandos.
 
@@ -92,7 +92,7 @@ En combate, pulsa **Esc → Cómo jugar** para consultar las técnicas y los com
 | Churumbel | ¡BOOOOOM! | ¡Requetona! | ¡Arriba las caras! | ¡BOOOOOM! A dos manos |
 | AJ | ¡Acércate, que es alergia! | 20.000 pasos hasta la farmacia | ¡Me ha subido a 37! | Solo de baja médica |
 | Coca | ¡Es orégano, agente! | ¡La nevera, que sube la marea! | ¡Nivel 60 sin salir del agua! | ¡María, llévame a Marte! |
-| Seba | ¡Te pago en kanjis! | ¡El último tren a Akihabara! | Gancho del libre mercado | ¡Waifu, invierte en el S&P 500! |
+| Seba | Vinilo original | La caja de importación | V60 sin declarar | Diez oyentes al mes |
 | Pilar | ¡Sacad medio folio! | ¡Parte directo a iSéneca! | ¡Levanta la mano! | Go, went… ¡a septiembre! |
 | Juan de la Palmilla | La larga | Con carrerilla | Por debajo de la barbilla | ¡No hay juego pa nadie, compi! |
 | Lázaro | ¡Es mi primer vuelo! | ¡Cierro el portátil y salgo! | ¡Al compartimento superior! | ¡Solo ida a Bangkok! |
@@ -149,9 +149,11 @@ Al caminar o embestir suma pasos. Al llegar a 20.000 recibe 25 de energía una v
 
 El humo lleva una hoja de marihuana. Avance + R lanza una carga con la nevera y el definitivo encadena cuatro oleadas de humo multicolor antes de que aparezca una hoja gigante. Tras un segundo sin moverse, se sienta en la silla y gana 10 de energía por segundo. Su segunda paleta usa un bañador coral.
 
-### Seba · El samurái del S&P 500
+### Seba · El purista de Shimokitazawa
 
-Lanza una moneda con el kanji 金 (oro o dinero). La waifu aparece en el agarre, el gancho y el definitivo. En los dos primeros se ve ドキドキ, el latido de un corazón acelerado. Con T, la gráfica de bolsa alcanza al rival cinco veces a media distancia.
+Con **R** lanza un vinilo negro a velocidad constante. Con **atrás + R** lanza una edición ámbar que avanza despacio los primeros 18 pasos de simulación (0,3 s) y luego acelera. Los dos discos hacen el mismo daño y se pueden esquivar agachándose.
+
+Con **avance + R** embiste con la caja de discos. Con **abajo + R** prepara un V60 y conecta un gancho. Con **Q** cata el café con el meñique levantado. Su definitivo enlaza cinco golpes al ritmo del bajo. Cuando llega el oyente número once, el grupo ya es demasiado comercial para Seba.
 
 Cada impacto anterior del combo multiplica el daño del siguiente por 1,05, con un máximo de cinco acumulaciones. Los bloqueos no suman interés. La bonificación termina al salir el rival del aturdimiento.
 
@@ -175,7 +177,7 @@ Empieza cerca del rival y pulsa el siguiente botón al conectar cada golpe. El s
 | Churumbel | Gamba partida | F → G → F+V | El agarre hace que el rival camine a trompicones. |
 | AJ | Paciente cero | V → F → R | El pañuelo provoca estornudos que frenan el avance. Se acumulan hasta tres contagios. |
 | Coca | Pásalo, que se apaga | F → V → R | El humo ondula el escenario y crea una nube que ralentiza al rival dentro de ella. Salta para salir. |
-| Seba | Mano invisible | F → F → V → G | El gancho retiene el 30 % de la energía nueva. Entrenamiento siempre rellena la barra. |
+| Seba | Doble extracción | F → F → V → G | El gancho retiene el 30 % de la energía nueva. Entrenamiento siempre rellena la barra. |
 | Pilar | Jefatura de estudios | F → G → B | La embestida confisca el puño fuerte. Pilar también puede responder con un puño rápido acelerado tras bloquear. |
 | Juan de la Palmilla | Ni una papa más | F → V → B | La larga corta la ganancia de energía del rival. |
 | Fede | Ronda de mate | F → F → R | El mate caliente reduce un 25 % la velocidad de avance. |
@@ -189,7 +191,7 @@ En Ajustes puedes desactivar Sacudida de cámara para quitar la ondulación y re
 
 En Entrenamiento, acércate al rival y pulsa **T** (J1), **I** (J2) o **R2 / RT**. El retrato aparece al gastar la barra. El remate se activa al conectar el último golpe de la serie o al ganar la ronda con cualquiera de sus impactos. Durante la escena se detiene el reloj. Si el rival bloquea, esquiva o interrumpe el ataque, conserva la posibilidad de contraatacar.
 
-Para ver el desenlace exclusivo, juega contra la CPU o en Dos jugadores y acaba la ronda con el definitivo. En Entrenamiento el rival se recupera. Churumbel apunta con las dos manos y grita «¡BOOOOOM!», AJ termina el solo con un estornudo, Coca abre un túnel psicodélico, Seba manda al rival a la luna, Pilar estampa el 4,9, Lázaro factura al rival como equipaje y Juan se queda con la última croqueta. El Palini remata la sesión con el cucharón de la excavadora.
+Para ver el desenlace exclusivo, juega contra la CPU o en Dos jugadores y acaba la ronda con el definitivo. En Entrenamiento el rival se recupera. Churumbel apunta con las dos manos y grita «¡BOOOOOM!», AJ termina el solo con un estornudo, Coca abre un túnel psicodélico, Seba manda al rival contra un vinilo gigante, Pilar estampa el 4,9, Lázaro factura al rival como equipaje y Juan se queda con la última croqueta. El Palini remata la sesión con el cucharón de la excavadora.
 
 Los golpes fuertes dejan una estela. La fuerza del impacto determina el sonido, el retroceso visual y la vibración. Puedes desactivar los destellos y la vibración en Ajustes. F2 oculta los planos cinematográficos mientras inspeccionas las colisiones.
 
@@ -204,7 +206,9 @@ La respuesta aparece automáticamente tras 1,35 segundos de combate y deja al ri
 <details>
 <summary><strong>Escenarios y opciones de partida</strong></summary>
 
-Islantilla está seleccionada al abrir el juego. Cambia entre el Bar Paco Pepe, la Playa de Islantilla y Las Colombinas de Huelva con las flechas o la cruceta y confirma con Intro, × o A. Con ratón, pasa por encima para cambiar de vista previa y pulsa sobre la foto para entrar. La revancha y el reinicio mantienen el escenario. Las luces de la noria y la caseta, los reflejos en la ría y los fuegos artificiales son decorativos. Para ocultar los fuegos, desactiva «Destellos» en Ajustes.
+Islantilla está seleccionada al abrir el juego. Cambia de escenario con las flechas o la cruceta y confirma con Intro, × o A. Con ratón, pasa por encima para cambiar de vista previa y pulsa sobre la foto para entrar. La revancha y el reinicio mantienen el escenario. Para ocultar los fuegos, desactiva «Destellos» en Ajustes.
+
+El juego aprovecha automáticamente la anchura adicional hasta 32:9. La zona de combate, el marcador y los menús siguen centrados. Cada mapa tiene tres escenas aleatorias con distintas bromas. Son locales y decorativas, así que los dos jugadores online pueden ver bromas distintas. Activa la preferencia de movimiento reducido del sistema para ocultarlas.
 
 - En Ajustes puedes cambiar teclas, sonido, dificultad, rondas y efectos. Asignar una tecla ocupada intercambia ambas teclas. Prueba las combinaciones en esa pantalla para detectar limitaciones del teclado.
 - El sonido empieza tras la primera interacción. Los ajustes se conservan en el navegador cuando el almacenamiento local está disponible. Las reglas de partida se aplican al iniciar un combate nuevo.
@@ -237,6 +241,7 @@ Ejecuta `npm test` con Node.js 24 o superior para probar el motor. Instala las h
 | `npm run smoke` | Prueba el HTML compilado en Chrome con Playwright. |
 | `npm run check:stance` | Comprueba las posturas de guardia. |
 | `npm run check:hud` | Comprueba el marcador de combate. |
+| `npm run check:ultrawide` | Comprueba el encuadre, los cambios de tamaño, las escenas aleatorias y el movimiento reducido en Chrome. |
 | `npm run bench` | Mide el rendimiento de la selección y del entrenamiento. |
 
 Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `$env:BROWSER = "msedge"` en PowerShell. Las capturas van a `.qa/`. Durante una partida, **F2** muestra las zonas de impacto en rojo y las vulnerables en verde.
@@ -256,7 +261,7 @@ Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `
 | src/coca.ts | Perfil de Coca, ataques y recuperación de energía |
 | src/aj.ts | Perfil de AJ, técnicas, frases y parámetros del contador de pasos |
 | src/pilar.ts | Perfil de Pilar, verbos irregulares, frases y avisos |
-| src/seba.ts y src/market.ts | Perfil de Seba, interés compuesto, moneda y gráfico de bolsa |
+| src/seba.ts, src/indie.ts y src/market.ts | Perfil de Seba, interés compuesto, vinilos, café y gráfico de bolsa |
 | src/fede.ts | Perfil de Fede, mate y pasiva de chamuyo |
 | src/combat.ts | Simulación a 60 pasos por segundo, CPU, colisiones y arbitraje de rondas sin DOM |
 | src/styles.ts | Secuencias personales, efectos y tiempos |

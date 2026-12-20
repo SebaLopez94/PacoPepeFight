@@ -26,6 +26,7 @@ export function sprite(p: Fighter, m: Match): Pose {
   if (a) {
     const move = p.moves[a.key],
       frame = a.age - move.start
+    if (p.profile.id === 'seba' && a.key === 'upper' && frame < 0) return 'brew'
     const strike = strikePose(p, a)
     if (strike) return strike
     if (a.key === 'grab' && move.pose === 'ram') {
@@ -34,6 +35,25 @@ export function sprite(p: Fighter, m: Match): Pose {
       if (frame < move.active + 1) return 'ram'
       if (frame < move.active + 4) return 'low'
       return frame < move.active + 8 ? 'guard' : 'idle'
+    }
+    if (move.pose === 'toss') {
+      if (frame < -12) return 'guard'
+      if (frame < 0) return 'headphones'
+      if (frame < 9) return 'toss'
+      return frame < 14 ? 'guard' : 'idle'
+    }
+    if (move.pose === 'crate') {
+      if (frame < -5) return 'guard'
+      if (frame < 0) return 'low'
+      if (frame < move.active + 2) return 'crate'
+      return frame < move.active + 7 ? 'guard' : 'idle'
+    }
+    if (move.pose === 'sip') return frame < 4 || frame > 32 ? 'brew' : 'sip'
+    if (move.pose === 'headphones') {
+      if (frame < 0) return 'headphones'
+      if (frame < move.active)
+        return frame >= move.active - move.beat! || frame % move.beat! < 6 ? 'pressing' : 'headphones'
+      return frame < move.active + 9 ? 'headphones' : 'idle'
     }
     if (move.pose === 'mate') {
       if (frame < 0) return frame < -9 ? 'guard' : 'windup'
@@ -97,14 +117,6 @@ export function sprite(p: Fighter, m: Match): Pose {
       if (frame < 0) return 'marking'
       if (frame >= move.active - move.beat!) return frame < move.active + 15 ? 'fail' : 'idle'
       return frame % move.beat! < 10 ? 'order' : 'marking'
-    }
-    if (move.pose === 'kanji' && frame < 0) return 'charge'
-    if (move.pose === 'portfolio' && frame < move.active) return 'portfolio'
-    if (move.pose === 'trade') {
-      if (frame < 0) return 'trade'
-      if (frame < move.active)
-        return frame >= move.active - move.beat! || frame % move.beat! < 5 ? 'rally' : 'trade'
-      return frame < move.active + 12 ? 'portfolio' : 'idle'
     }
     if (p.profile.id === 'coca' && a.key === 'super') {
       if (frame < 0) return 'drag'

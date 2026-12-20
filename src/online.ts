@@ -6,7 +6,7 @@ import { Peer } from './peer.ts'
 import { Rollback } from './rollback.ts'
 
 // Both peers must consume buffered inputs on the same simulation tick.
-const simulationVersion = 4
+const simulationVersion = 6
 
 type Navigation = {
   error: (reason: string) => void

@@ -42,6 +42,8 @@ async function test() {
   try {
     a = await client(1)
     b = await client(3)
+    // Both clients must see the same fight even with different screen widths.
+    await b.setViewportSize({ width: 2560, height: 720 })
     const both = (state) => Promise.all([page(a, state), page(b, state)])
     await a.goto(url)
     await click(a, 'Jugar')
@@ -85,6 +87,8 @@ async function test() {
     await click(a, 'Estoy listo')
     await both('versus')
     await both('fight')
+    assert.equal(await a.locator('#world').evaluate(c => c.width), 1280)
+    assert.equal(await b.locator('#world').evaluate(c => c.width), 2560)
     const sockets = [...server.relay.clients]
     assert.equal(sockets.length, 2)
     sockets[0].terminate()

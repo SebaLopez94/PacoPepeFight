@@ -50,10 +50,6 @@ const frameMeter = new FrameMeter()
 const stats = el('frame-stats')
 let showStats = false
 let preparing: ReturnType<Renderer['prepare']> | undefined
-const resize = () =>
-  game.style.setProperty('--scale', String(Math.min(innerWidth / 1280, innerHeight / 720)))
-window.addEventListener('resize', resize)
-resize()
 type Page =
   | 'home'
   | 'modes'
@@ -172,7 +168,6 @@ function go(next: Page, index = 0) {
   capture = false
   held.clear()
   pressed.clear()
-  audio.combat = next === 'fight'
   if (next === 'versus') {
     versusTime = performance.now()
     preparing = view.prepare(draft.picks)
@@ -658,10 +653,10 @@ function refreshHints() {
   view.pauseHint = session ? '' : pads.names().some(Boolean) ? 'ESC / START' : 'ESC'
   hintFaces.fill(0)
 }
-function comboKeys(i: number) {
+function comboKeys(i: number, route = match.players[i].style.route) {
   const pad = pads.names()[i],
     p = match.players[i]
-  return p.style.route.map((k) => {
+  return route.map((k) => {
     if (pad && k === 'grab') return (pad === 'PlayStation' ? padLabels.play : padLabels.xbox).grab
     return comboButtons[k]!.map((key) => {
       if (key === 'right')
@@ -696,7 +691,12 @@ function guide() {
               .join(' › ') +
             '</div><span>' +
             style.detail +
-            '</span><small>' +
+            (f.id === 'seba' ? ' Atrás + ' + comboKeys(i,['slipper'])[0] + ' lanza la cara B, que acelera.' : '') +
+            '</span><small class="payoff">Remate con ' + style.label + ' <kbd>' +
+            comboKeys(i, [style.follow])[0] +
+            '</kbd> · ' +
+            style.hint +
+            '</small><small>' +
             [f.moves.slipper, f.moves.ram, f.moves.upper, f.moves.super].map((m) => m.name).join(' · ') +
             '</small></div>'
           )
@@ -776,10 +776,10 @@ function fighters() {
   return '<div class="fighters">' + cards.join('<div class="versus">VS</div>') + '</div>'
 }
 const stageLines = {
-  bar: 'El que pierda paga la ronda. Y la que debe del viernes.',
-  islantilla: 'Hay una toalla en el ring desde las siete de la mañana.',
-  colombinas: 'Tres golpes, dos fichas y un peluche del Betis.',
-  malpica: 'Eran dos temitas y pa casa. Es lunes.',
+  bar: 'De noche salen los vecinos. El que palme paga hasta sus copas.',
+  islantilla: 'Se pone el sol. El cabrón de la toalla sigue guardando sitio.',
+  colombinas: 'Traca final. El que salga volando se lleva el peluche.',
+  malpica: 'Dos temas y pa casa, dijeron. Está amaneciendo, cabrones.',
 }
 function stages() {
   choices = arenas.map((a) => option(a.name, () => go('versus')))
@@ -1075,7 +1075,7 @@ function pageHtml() {
 }
 function render() {
   const changed = screen.dataset.page !== page
-  if (changed && page === 'results') view.backdrop(performance.now(), true)
+  if (changed && page === 'results') view.resultsBackdrop()
   screen.dataset.page = page
   choices = []
   screen.innerHTML =
@@ -1319,6 +1319,37 @@ function networkStatus(s: Session, now: number) {
     if (stalledSince && now - stalledSince > 20000) leave('Tu rival ha dejado de responder.')
   }
 }
+function frozenScreen() {
+  return page === 'pause' ||
+    (page === 'guide' && guideReturn === 'pause') ||
+    ((page === 'settings' || page === 'keys') && settingsReturn === 'pause')
+}
+function updateMusic() {
+  const arena = view.arena.image
+  if (page === 'versus') return audio.update(arena, 'intro')
+  if (frozenScreen() || (page === 'pads' && padsReturn === 'settings' && settingsReturn === 'pause'))
+    return audio.update(arena, 'pause')
+  if (page !== 'fight') return audio.update()
+  if (match.phase === 'intro') return audio.update(arena, 'intro')
+  if (match.phase !== 'playing') return audio.update(arena, 'outro')
+  const lowLife = Math.min(match.players[0].hp, match.players[1].hp) <= R.life * 0.3
+  const lastSeconds = match.mode !== 'training' && match.clock <= 10 * R.hz
+  audio.update(arena, lowLife || lastSeconds ? 'danger' : 'normal')
+}
+function resize() {
+  const scale = Math.min(innerWidth / 1280, innerHeight / 720)
+  if (!scale) return
+  // Extra backing pixels per side. The artwork spans at most twice the arena.
+  const wing = Math.min(R.width, Math.max(0, Math.ceil((R.height * innerWidth) / innerHeight) - R.width))
+  game.style.setProperty('--scale', String(scale))
+  game.style.setProperty('--wing', wing + 'px')
+  if (!view.resize(wing)) return
+  // Canvas resizing clears its pixels, even on screens without a render loop.
+  if (frozenScreen()) view.redrawPaused(match, clock.fraction)
+  else if (page === 'results') view.resultsBackdrop()
+}
+window.addEventListener('resize', resize)
+resize()
 function frame(now: number) {
   pollPads()
   if (session) networkStatus(session, now)
@@ -1342,6 +1373,7 @@ function frame(now: number) {
           event.force,
           event.attack,
           match.fighters[event.kind === 'hit' ? 1 - event.player : event.player].id,
+          event,
         )
       if (!session && match.phase === 'finished') go('results')
     }
@@ -1351,6 +1383,8 @@ function frame(now: number) {
       for (const p of match.players) {
         if (hintFaces[p.id] === p.face) continue
         view.practiceKeys[p.id] = comboKeys(p.id)
+        view.followKeys[p.id] =
+          (p.style.kind === 'spam' ? 'AIRE · ' : '') + comboKeys(p.id, [p.style.follow])[0]
         hintFaces[p.id] = p.face
       }
     }
@@ -1358,15 +1392,10 @@ function frame(now: number) {
     view.fight(match, now, session && stalledSince ? 1 : clock.fraction)
     if (frameMeter.sample(now, performance.now() - startDraw) && showStats)
       stats.textContent = frameMeter.label()
-  } else if (
-    page !== 'pause' &&
-    page !== 'results' &&
-    !(page === 'guide' && guideReturn === 'pause') &&
-    !((page === 'settings' || page === 'keys') && settingsReturn === 'pause')
-  )
+  } else if (page !== 'results' && !frozenScreen())
     view.backdrop(now, ['select', 'stage', 'versus', 'room'].includes(page))
   if ((page === 'select' || page === 'versus') && !reducedMotion.matches) previewStances(now)
-  audio.update()
+  updateMusic()
   requestAnimationFrame(frame)
 }
 for (const fighter of draft.fighters) {

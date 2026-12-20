@@ -1,139 +1,107 @@
 // Each pairing is directional. The first player to provoke sets up the joke.
 type Exchange = readonly [opener: string, reply: string]
 const exchanges: Record<string, Record<string, Exchange>> = {
-  fede: {
-    paco: ['¿Inventaste algo pa coger, genio?', 'Unas pinzas.\n¿Qué se te ha caío?'],
-    emilio: ['Poné algo pa chapar, boludo.', '¿Te vale el cierre del local?'],
-    juan: ['¡Qué lengua, hijo de puta!\n¿Vos también estás en Tinder?', '¡YO ESTOY EN LA COLA\nDE LAS GAMBAS!'],
-    churumbel: ['Con tanto anillo, boludo,\n¿cuántas veces te casaste?', 'Ninguna. Por eso tengo oro.'],
-    aj: ['Anoche no paraban de gritarme\n«¡Más duro, más duro!»', 'A mí igual. Me hicieron soplar\nen un tubito.'],
-    coca: ['Una piba me pidió hierba\ny le cebé un mate.', 'Qué manera de joder una cita.'],
-    seba: ['¿Tu novia te grita en japonés\ncuando se calienta?', 'Sí. Y se enciende el ventilador.'],
-    pilar: ['Pilar, ¿cómo se dice en inglés\n«te comería toda»?', 'En tu caso, «I wish».'],
-    lazaro: ['¿Conocés el polvo del viajero?', 'Sí, llevo tres días en el Rocío.'],
-    fede: ['¡Mirá qué fachero, la puta madre!', '¡Por fin uno que me daría bola!'],
-  },
-  paco: {
-    fede: ['Te he hecho un traductor de piropos.', '¿Por qué traduce todo\ncomo «qué pelotudo»?'],
-    churumbel: ['Te he inventao un dedal antibalas.', '¿Y ahora por dónde sale la bala?'],
-    aj: ['Andrés, he inventao una cama\nque te lleva al trabajo.', '¿Tú me quieres matar?'],
-    coca: ['Coca, mira. Un mechero solar.', 'Paco, son las tres de la mañana.'],
-    seba: ['Este botón te lleva a Japón\nsin salir de casa.', 'Eso es el botón del anime, Paco.'],
-    pilar: ['Este boli corrige solo.', '¿Y cómo ha suspendido el boli?'],
-    lazaro: ['He inventao una maleta\nque llega un día antes.', '¿Y cómo meto la ropa mañana?'],
-    juan: ['He hecho un plato que cuenta\nlas gambas que te comes.', '¡QUÍTAME ESE CHIVATO DE AQUÍ!'],
-    emilio: ['Mira, un cenicero con Bluetooth.', '¿Y pa qué quiero yo oír la ceniza?'],
-    paco: ['¡Funciona la fotocopiadora!', 'Sí. Y sigo debiendo la hipoteca.'],
-  },
-  emilio: {
-    fede: ['Fede, ¿te pongo un temita largo?', 'Dale, que la última vez\nacabé antes que la intro.'],
-    paco: ['¿Me haces unos cascos sin cable?', 'Toma las tijeras.'],
-    churumbel: ['Churumbel, ¿me das fuego?', '¿Tú has visto una gasolinera\ncon anillos?'],
-    aj: ['Andrés, te he puesto en lista.', '¿En la del especialista?'],
-    coca: ['Coca, ¿me lías uno normal?', '¿Normal pa ti o normal pa mí?'],
-    seba: ['¿Te pongo algo de Japón?', 'El yen a doscientos, por favor.'],
-    pilar: ['¿Tú me pones un cinco?', 'Si le quitas el bombo al timbre.'],
-    lazaro: ['¿Tú no estabas en Tailandia?', 'Sí. Se escucha desde allí.'],
-    juan: ['Juan, ¿te echo otra palá?', '¡DE ENSALADILLA, COMPI!'],
-    emilio: ['¿Quién está pinchando entonces?', 'El de la radial. Ni se ha enterao.'],
-  },
-  juan: {
-    fede: ['¡QUITA LA MANO DE MI CHORIZO!', 'Pará, Juan, que eso\nme lo dicen a mí.'],
-    paco: ['¡ME HAS TIRAO LA TOSTÁ!', 'Tú has pedío una volando.'],
-
-    emilio: ['¡BAJA ESO, QUE ESTOY COMIENDO!', 'Es el ralentí, Juan.'],
-    churumbel: ['¡QUITA EL DEDO DE MI PLATO!', '¿Y con qué te señalo la mosca?'],
-    aj: ['¡COMPI, HAS TOSÍO EN LA TORTILLA!', 'Es que si toso en el codo,\nse me cae la tortilla.'],
-    coca: ['¡TÚ HAS PEDÍO MEDIA RACIÓN!', 'Y me he comío media.\nLa tuya.'],
-    seba: ['¡SUELTA ESA GAMBA, COMPI!', 'La compré cuando estaba baja.'],
-    pilar: ['¡QUE NO SE METE LA MANO!', 'Muy bien, Juan.\nAhora con la voz de interior.'],
-    lazaro: ['¡QUE TE HE VISTO MOJAR DOS VECES!', 'Una fue ayer.\nTengo la hora de Bangkok.'],
-    juan: ['¡A VER QUIÉN TOCA LA ÚLTIMA!', '¡QUE SE ENFRÍE!'],
-  },
   churumbel: {
-    fede: ['¿Tú ligas con ese bigotillo?', '¿Y vos con ese dedo pedís\ntaxis o hacés feliz a alguien?'],
-    paco: ['Paco, ¿eso explota?', 'En las instrucciones pone que no.\nLas he escrito yo.'],
-
-    emilio: ['¡Arriba las caras, Palini!', 'Tú deja el dedo ahí.\nQue me falta una aguja.'],
-    juan: ['¿Ves este dedo, Juan?', '¡COMO LO METAS EN EL ALIOLI…!'],
-    lazaro: ['¡Arriba las caras!', '¡Espera, que tengo la mía\nen el otro pantalón!'],
-    churumbel: ['¡Requetona!\n¿Tú quién eres?', 'Baja el dedo y lo bajo yo.'],
+    churumbel: ['¿Quién coño te ha dao\nmis anillos?', 'El que te dio mi cara de cabrón.'],
     aj: ['¡Te parto como una gamba!', '¿Me lo puedes poner por escrito?\nEs pa la baja.'],
     coca: ['Coca, ¿cuántos dedos ves?', 'Uno. Pero lo estoy oyendo\npor los dos lados.'],
     seba: ['¡Seba! ¿Cómo se dice BOOM\nen japonés?', 'Igual, pero con subtítulos.'],
-    pilar: ['Pilar, ¿puedo ir al baño?', 'En inglés, Churumbel.\nY baja el dedo.'],
+    pilar: ['¿Puedo ir al baño, maestra?', 'Con ese dedo levantado\nmás te vale ir solo.'],
+    lazaro: [
+      '¿Pa qué coño quieres un dron\nsi ya ves por encima de la tapia?',
+      'Pa ver dónde acaba tu frente.',
+    ],
+    juan: ['¿Ves este dedo, Juan?', '¡COMO LO METAS EN EL ALIOLI\nTE LO SIRVO EMPANAO!'],
+    emilio: ['¡Arriba las caras, Palini!', 'Tú deja el dedo ahí.\nQue me falta una aguja.'],
+    paco: [
+      'Paco, ¿qué pasa si aprieto aquí?',
+      'Que llamas al seguro.\nAhora diles que ha sío sin querer.',
+    ],
+    fede: ['¿Tú ligas con ese bigotillo?', '¿Y vos con ese dedo pedís\ntaxis o hacés feliz a alguien?'],
   },
   aj: {
-    fede: ['Fede, ¿tú también acabas\nsudando y sin aliento?', 'Sí, boludo. Pero a mí\nme dicen «¿ya?».'],
-    paco: ['¿Tienes algo pa la tos?', 'Un silenciador. Te vas a hinchar\nde toser, pero yo duermo.'],
-
-    emilio: ['Emilio, me pita el oído.', 'Es la marcha atrás, Andrés.\n¡Apártate!'],
-    juan: ['¿Me das una palmadita?\nSe me ha quedao algo aquí.', '¡TE LO SACO POR LA OREJA!'],
-    lazaro: [
-      '¿Tú cómo haces para viajar tanto?',
-      'Le doy a «confirmar» donde tú\nle das a «ya os digo algo».',
-    ],
     churumbel: ['¿Eso del dedo duele mucho?', 'Ayer señalé la farmacia.\nHoy es un solar.'],
-    aj: ['¿Quedamos el sábado?', 'No puedo.\n¿Qué sábado?'],
+    aj: ['¿Quedamos cuando estemos buenos?', 'Tú no has querío quedar\nen tu puta vida, Andrés.'],
     coca: [
       'Coca, ¿me cubres en la daily?\nEstoy malo.',
       'Ya he tosido por ti.\nHan dicho «salud, Andrés».',
     ],
     seba: [
-      '¿Otra vez a Japón?\nDile a ella que venga un día.',
-      'Tú estás a dos calles del bar\ny tampoco vienes.',
+      '¿Otra vez a Japón, cabrón?\nDile a ella que venga un día.',
+      'Tú vives encima del bar\ny te conectas por Teams.',
     ],
-    pilar: ['Pilar, hoy falto. Tengo 37,1.', 'De fiebre, ¿no?\nDe asistencia ni de coña.'],
+    pilar: ['Pilar, no voy. Tengo 37,1.', '¿De fiebre o de faltas\npor semana, pedazo de vago?'],
+    lazaro: [
+      '¿Tú cómo haces para viajar tanto?',
+      'Le doy a «confirmar» donde tú\nle das a «ya os digo algo».',
+    ],
+    juan: [
+      '¿Me das un golpecito en la espalda?\nA ver si echo el moco.',
+      '¡COMO CAIGA EN EL PLATO\nTE LO COMES CON PAN!',
+    ],
+    emilio: [
+      'Emilio, llevo tres días con pitos.',
+      'Es la marcha atrás, carajote.\n¡Sal de la puta zanja!',
+    ],
+    paco: ['¿Tienes algo pa la tos?', 'Un silenciador. Te vas a hinchar\nde toser, pero yo duermo.'],
+    fede: [
+      'Fede, ¿tú también acabas\nsudando y sin aliento?',
+      'Sí, boludo. Pero a mí\nme dicen «¿ya?».',
+    ],
   },
   coca: {
-    fede: ['¿Tú también le das a la verde?', 'Sí, pero yo después\nme acuerdo de con quién cogí.'],
-    paco: ['Paco, el ventilador echa calor.', 'Es de Sevilla. ¿Qué va a echar?'],
-
-    emilio: ['¿Tú también ves humo?', 'El tuyo sí. El mío ya se ha ido.'],
-    juan: ['Juan, ¿tú te vas a comer eso?', '¡SI TODAVÍA NO LO HAN TRAÍO!'],
-    lazaro: ['¿El dron ese aguanta dos gramos?', 'Coca, te he dicho que graba en 4K.'],
     churumbel: ['¿Me das fuego, Churumbel?', '¿Con este dedo?\n¿Tú has visto cómo está el monte?'],
-    aj: ['Andrés, sal de casa, hombre.\nQue te dé el aire.', '¡El aire fue lo que me puso así!'],
-    coca: ['¿A ti te ha subido ya?', 'Coca, le estás hablando\nal espejo.'],
+    aj: [
+      'Andrés, vente a la playa, coño.\nQue te dé el aire.',
+      'La última vez que me dio\nme tiré tres semanas de baja.',
+    ],
+    coca: ['¿Cuántos nos hemos fumao, tío?', 'Ni puta idea.\nYo soy tu reflejo en la nevera.'],
     seba: [
       'Seba, tu waifu está a 2 km de mí.\nLo pone en el anuncio.',
       '¡Me cago en la puta!\n¡Y yo en Osaka!',
     ],
     pilar: ['¿Cómo se dice «voy ciego»\nen inglés?', 'En tu caso, «as usual».'],
+    lazaro: [
+      '¿El dron ese aguanta dos gramos?',
+      'Coca, a ti te grabo en 4K.\nA la Guardia Civil se lo paso en HD.',
+    ],
+    juan: ['Juan, ¿tú te vas a comer eso?', '¡SI TODAVÍA NO LO HAN TRAÍO!'],
+    emilio: ['¿Tú también ves humo?', 'El tuyo sí. El mío ya se ha ido.'],
+    paco: [
+      'Paco, tu puta aspiradora\nse ha tragao mi hierba.',
+      'Por eso lleva media hora\ndándole vueltas a la nevera.',
+    ],
+    fede: [
+      '¿Otro audio de mierda, Fede?\n¿Qué le has dicho a la chavala?',
+      '«Hola». El resto son disculpas.',
+    ],
   },
   seba: {
-    fede: ['Mi waifu dice que eres un capullo.', '¿Y pagás por eso, boludo?\nA mí me lo dicen gratis.'],
-    paco: ['¿Cuánto vale la patente?', 'Doce euros. Te doy veinte\nsi te llevas el aparato.'],
-
-    emilio: ['¿Tú en qué fondo inviertes?', 'En el de la zanja.\nLlevo dos metros.'],
-    juan: ['Si dividimos la cuenta entre seis…', '¡LAS CROQUETAS TAMBIÉN, SEBA!'],
-    lazaro: [
-      'Yo en Japón desconecto del curro.',
-      'Seba, me revisaste el código\ndesde un váter con wifi.',
-    ],
-    churumbel: ['Ese anillo, ¿es una inversión?', 'Sí. Te lo dejo marcao\ny ya tienes un sello.'],
+    churumbel: ['¿Qué haces con la aguja del plato?', 'Quitándome una gamba, cabrón.'],
     aj: ['En Japón hay gente que muere\nde tanto trabajar.', '¿Y tú por qué te crees\nque no voy?'],
     coca: [
       'Si dejas los porros,\nte da para ir a Japón.',
       'Con dos caladas estoy en Kioto.\nY duermo en mi casa.',
     ],
-    seba: ['¿Por qué te llama «mi amor»\nmi waifu?', 'Has pagado el plan familiar.'],
+    seba: ['Ese grupo lo descubrí yo.', 'Tú me pasaste el enlace, cabrón.\nAhora somos once.'],
     pilar: ['Pilar, ¿me subes el 4,9 al cinco?', '¿Ahora sí quieres que\nintervenga el Estado?'],
+    lazaro: [
+      'En Japón desconecto del curro.',
+      'Me rechazaste un pull request\ndesde un puto váter de Tokio.',
+    ],
+    juan: ['¿Dividimos la cuenta entre seis?', '¡Y LAS CROQUETAS, HIJO DE PUTA!\n¡Y LAS CROQUETAS!'],
+    emilio: [
+      '¿Diez oyentes al mes, Emilio?\nAhora sí me mola tu música.',
+      'Son los de la obra, gilipollas.\nNo se pueden ir.',
+    ],
+    paco: ['Paco, ¿qué origen tiene este café?', 'El termo de ayer.\n¿Te pongo la finca también?'],
+    fede: ['Mi waifu dice que eres un capullo.', '¿Y pagás por eso, boludo?\nA mí me lo dicen gratis.'],
   },
   pilar: {
-    fede: ['Fede, conjúgame el verbo ligar.', 'Yo ligo, vos ligás…\nél se va a casa con la que me gusta.'],
-    paco: ['Paco, esto no tiene ni pies\nni cabeza.', 'Espérate, que se lo monto.'],
-
-    emilio: ['Emilio, el verbo «to dig».', 'Dig, dug, dug.\nY a las tres, pa casa.'],
-    juan: ['Juan, saca la lengua.\nVamos a practicar la TH.', '¡TE VA A SALIR A TI SOLA!'],
-    lazaro: [
-      'Lázaro, define «ir de paso».',
-      'Llevo tres años en Chiang Mai\ny no he deshecho la mochila.',
-    ],
     churumbel: ['Churumbel, usa «boom»\nen una oración.', 'Padre nuestro que estás en…\n¡BOOOOOM!'],
     aj: [
-      'Según tu justificante, tienes\n«inserte dolencia aquí».',
-      'Y eso que me lo han cogido\na tiempo.',
+      'Pone «inserte dolencia aquí».\nEres un cutre hasta pa mentir.',
+      'Pues el médico lo ha firmao.\nSuspéndelo a él.',
     ],
     coca: ['Coca, ¿qué viene\ndespués de «high»?', 'Dos pizzas familiares\ny un poquito de paranoia.'],
     seba: [
@@ -144,31 +112,121 @@ const exchanges: Record<string, Record<string, Exchange>> = {
       'Este ha entregado en blanco.\n¿Qué le ponemos?',
       'Un cinco. Es el único\nque no ha usado ChatGPT.',
     ],
+    lazaro: [
+      'Lázaro, traduce «get lost».',
+      '«Piérdete». Me lo dice mi madre\ncada vez que vuelvo sin avisar.',
+    ],
+    juan: [
+      'Juan, saca la lengua.\nVamos a practicar la TH.',
+      '¡TÚ METE MANO EN MI PLATO\nY TE SALE EL «FUCK» SOLO!',
+    ],
+    emilio: [
+      'Dime los tres tiempos de «cavar».',
+      'Antes del café, después del café\ny mañana, que hoy no da tiempo.',
+    ],
+    paco: ['Paco, esto no tiene ni pies\nni cabeza.', 'Espérate, que se lo monto.'],
+    fede: ['Conjuga «ligar», Fede.', 'Yo ligo, vos ligás.\nEl hijo de puta de él se la lleva.'],
   },
   lazaro: {
-    fede: ['¿Has follao en un avión?', 'Casi. Me bajé el pantalón\ny era el control de seguridad.'],
-    paco: ['¿Eso lleva inteligencia artificial?', 'Lleva dos pilas y una aceituna.'],
-
-    emilio: ['¿Has pinchao en Ibiza?', 'Una tubería.\nSalí hasta en el periódico.'],
-    juan: ['En Tailandia se come con la mano.', '¡PUES ALLÍ LA METES!'],
-    churumbel: ['Mi dron sigue el dedo que señala.', 'Pues mira dónde está Portugal.'],
+    churumbel: [
+      'Mi dron sigue lo que señales.',
+      'Pues apunta a tomar por culo.\nQue hay sitio pa aterrizar.',
+    ],
     aj: [
       'Andrés, he conocido a tu médico\nen un hostal de Bangkok.',
       '¡Con razón me han dao cita\npa marzo!',
     ],
     coca: [
-      'Coca, he programado el dron\npara que siga al que más se mueva.',
-      'Pues lleva media hora\nsiguiendo a mi toalla.',
+      'He programao el dron pa seguir\nal que más se mueva.',
+      'Pues lleva media hora\nsiguiendo a mi puta toalla.',
     ],
-    seba: ['Seba, mi IA ya liga en japonés.', 'Pues dile que deje de escribirle\na mi novia.'],
+    seba: [
+      'Mi IA liga en japonés, cabrón.',
+      'Dile que deje de escribirle\na mi mujer. Me gasta los tokens.',
+    ],
     pilar: [
       'Pilar, te he hecho una IA\nque corrige los exámenes.',
       'Estupendo. Ya puede discutir\ncon la madre del niño.',
     ],
-    lazaro: ['¡Hostia! ¿Tú de dónde eres?', 'De Huelva. ¿Tú no serás\nel que me subalquila mi piso?'],
+    lazaro: ['¡Hostia! ¿Tú de dónde eres?', 'De Huelva. ¿Tú eres el cabrón\nque me subalquila mi piso?'],
+    juan: ['En Tailandia se come con la mano.', '¡PUES ALLÍ LA METES!'],
+    emilio: ['¿Has pinchao en Ibiza?', 'Una tubería.\nSalí hasta en el periódico.'],
+    paco: [
+      '¿Eso lleva inteligencia artificial?',
+      'En cuanto lo sueltes,\nserá lo más listo de los dos.',
+    ],
+    fede: ['¿Has follao en un avión?', 'Casi. Me bajé el pantalón\ny era el control de seguridad.'],
+  },
+  juan: {
+    churumbel: ['¡QUITA EL DEDO DE MI PLATO!', '¿Y con qué te señalo la mosca?'],
+    aj: ['¡HAS TOSÍO EN LA TORTILLA,\nHIJO DE PUTA!', 'Es pa que compartas algo\naparte de la cuenta.'],
+    coca: ['¡TÚ HAS PEDÍO MEDIA RACIÓN!', 'Y me he comío media.\nLa tuya.'],
+    seba: ['¡COMPI! ¡ESA GAMBA ERA MÍA!', 'Era pública. La he privatizado.'],
+    pilar: ['¡QUE NO SE METE LA MANO!', 'Muy bien, Juan.\nAhora con la voz de interior.'],
+    lazaro: ['¡HAS MOJAO DOS VECES, CABRÓN!', 'En Bangkok ya es mañana.\nEs otro desayuno.'],
+    juan: ['¡A VER QUIÉN TOCA LA ÚLTIMA!', '¡QUE SE ENFRÍE!'],
+    emilio: [
+      '¡BAJA EL BOMBO, COÑO!\n¡QUE SE ME MUEVE LA SOPA!',
+      'Eso es el ralentí.\nComo meta segunda, bebes.',
+    ],
+    paco: ['¡TU PUTA TOSTADORA ME MUERDE!', 'Te ha reconocío la huella.\nMe debías seis desayunos.'],
+    fede: ['¡QUITA LA MANO DE MI CHORIZO!', 'Pará, Juan, que eso\nme lo dicen a mí.'],
+  },
+  emilio: {
+    churumbel: ['Churumbel, ¿me das fuego?', '¿Tú has visto una gasolinera\ncon anillos?'],
+    aj: ['Andrés, te he puesto en lista.', '¿En la del especialista?'],
+    coca: ['Coca, ¿me lías uno normal?', '¿Normal pa ti o normal pa mí?'],
+    seba: [
+      '¿Te pongo algo que no haya oído\nni Dios, Seba?',
+      'Como sea otra puta vez la radial\nme voy.',
+    ],
+    pilar: ['Profe, ¿qué tal mi sesión?', 'Tienes un diez en repetir curso.'],
+    lazaro: [
+      '¿Qué haces aquí, cabrón?\n¿No estabas en Tailandia?',
+      'He venío a pedirte que bajes\nel puto bombo. Se oye allí.',
+    ],
+    juan: ['¿Te echo otra palá, Juan?', '¡DE ENSALADILLA, COÑO!\n¡QUE ME HAS TAPAO EL COCHE!'],
+    emilio: ['¿Quién está pinchando entonces?', 'El de la radial. Ni se ha enterao.'],
+    paco: ['¿Me haces unos cascos sin cable?', 'Toma las tijeras.'],
+    fede: ['Fede, ¿te pongo algo largo?', 'Poné mi audio, boludo.\nEs lo único que me dura.'],
+  },
+  paco: {
+    churumbel: ['Te he inventao un dedal antibalas.', '¿Y ahora por dónde sale la bala?'],
+    aj: ['Andrés, he inventao una cama\nque te lleva al trabajo.', '¡Tú eres un hijo de puta, Paco!'],
+    coca: [
+      'He inventao un cenicero\nque te avisa si te pasas.',
+      'Pues quítale la puta alarma.\nLleva tres días sonando.',
+    ],
+    seba: [
+      'He inventao una novia\nque te dice siempre que sí.',
+      'Ponle «aceptar cookies»\ny ya tienes la mía.',
+    ],
+    pilar: ['Este boli corrige solo.', '¿Y cómo ha suspendido el boli?'],
+    lazaro: ['He inventao una maleta\nque llega un día antes.', '¿Y cómo meto la ropa mañana?'],
+    juan: ['He hecho un plato que cuenta\nlas gambas que te comes.', '¡QUÍTAME ESE CHIVATO DE AQUÍ!'],
+    emilio: ['He hecho unos cascos\nque quitan el ruido.', '¿Y de qué coño vivo yo ahora?'],
+    paco: ['¡Funciona la puta clonadora!', 'Qué va. Soy tu avalista.\nDame mi dinero.'],
+    fede: ['Te he inventao un condón con GPS.', '¿Pa encontrar dónde carajo\nlo guardé en 2017?'],
+  },
+  fede: {
+    churumbel: ['Con tanto anillo, boludo,\n¿cuántas veces te casaste?', 'Ninguna. Por eso tengo oro.'],
+    aj: [
+      'Anoche no paraban de gritarme\n«¡Más duro, más duro!»',
+      'A mí igual. Me hicieron soplar\nen un tubito.',
+    ],
+    coca: ['Che, vendeme algo pa olvidar\na mi ex, boludo.', '¿La morena?\nTambién me ha comprao.'],
+    seba: ['¿Tu novia gime en japonés?', 'Sí. A la tuya le da la risa\ncuando te quitas los vaqueros.'],
+    pilar: ['Pilar, ¿cómo se dice en inglés\n«te comería toda»?', 'En tu caso, «I wish».'],
+    lazaro: ['Che, con tantas millas\n¿te sobra un asiento?', 'Sí, el de al lao de tu cita.'],
+    juan: [
+      '¡Qué lengua tenés, hijo de puta!\n¿Vos también estás en Tinder?',
+      '¡ESTOY SACANDO LA GAMBA\nDEL FONDO DEL VASO, IMBÉCIL!',
+    ],
+    emilio: ['Poné algo pa chapar, boludo.', '¿Te vale el cierre del local?'],
+    paco: ['¿Me inventás algo pa durar más?', 'Una foto, Fede.'],
+    fede: ['¡Mirá qué fachero, la puta madre!', '¡Por fin uno que me daría bola!'],
   },
 }
-
 export function exchange(speaker: string, rival: string): Exchange | undefined {
   return exchanges[speaker]?.[rival]
 }

@@ -265,6 +265,7 @@ function energy(
   key: string,
   paints: Paints,
   tick: number,
+  follow: string | undefined,
   route?: string[],
 ) {
   const i = p.id,
@@ -314,6 +315,11 @@ function energy(
   if (full && !cpu) type(c, key, local(i, w - 15), 330, 11, ink, 21)
   if (!full)
     type(c, Math.floor(p.energy) + '%', local(i, w - 4), 331, 11, color, 40, i ? 'left' : 'right')
+  if (practice && follow && m.players[1 - i].condition?.kind === p.style.kind) {
+    const x = i ? 359 : 163
+    ribbon(c, x, 296, 118, 20, ink, 2)
+    type(c, 'REMATE · ' + follow, x + 59, 310, 12, p.style.color, 108)
+  }
   if (practice && route) {
     const x = i ? 359 : 163,
       step = 118 / route.length
@@ -361,17 +367,20 @@ function energy(
 
 function callout(c: Pen, p: Fighter, hits: number, talking: boolean) {
   const i = p.id
-  const label = p.signatureTime
-    ? '★ ' + p.style.name
-    : p.labelTime
-      ? p.label
-      : p.riposte
-        ? '¡Contraataca!'
-        : ''
+  const label = p.payoffTime
+    ? '★ ' + p.style.payoff
+    : p.signatureTime
+      ? '★ ' + p.style.name
+      : p.labelTime
+        ? p.label
+        : p.riposte
+          ? '¡Contraataca!'
+          : ''
   if (!label && !hits && !p.progress) return
   const y = talking ? 257 : 69
-  const tint = p.signatureTime ? p.style.color : teams[i]
-  const message = hits && !p.signatureTime && !p.combo && !p.action ? comboLine(p, hits) : label
+  const tint = p.signatureTime || p.payoffTime ? p.style.color : teams[i]
+  const message =
+    hits && !p.signatureTime && !p.payoffTime && !p.combo && !p.action ? comboLine(p, hits) : label
   const start = hits ? 100 : 10
   c.save()
   c.font = '15px ' + heavy
@@ -398,7 +407,7 @@ function callout(c: Pen, p: Fighter, hits: number, talking: boolean) {
       local(i, start + w / 2 + i * -2 + 1),
       y + 16,
       15,
-      p.signatureTime ? tint : paper,
+      p.signatureTime || p.payoffTime ? tint : paper,
       w - 15,
       'center',
       true,
@@ -540,6 +549,7 @@ export class FightHud {
     arena: Arena,
     life: number[],
     keys: string[][],
+    follow: string[],
     special: string[],
     pause: string,
     casting: boolean,
@@ -556,7 +566,7 @@ export class FightHud {
     for (const p of m.players) {
       const i = p.id
       status(c, p, m, art[p.profile.portrait], life[i], paints)
-      energy(c, p, m, special[i], paints, m.tick + (m.freeze ? 0 : fraction), keys[i])
+      energy(c, p, m, special[i], paints, m.tick + (m.freeze ? 0 : fraction), follow[i], keys[i])
       if (m.phase === 'playing') {
         const count = this.combos[i]
         count.update(p, m.tick)

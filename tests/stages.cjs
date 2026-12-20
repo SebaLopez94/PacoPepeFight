@@ -27,7 +27,14 @@ async function run() {
       assert.equal(await p.locator('#screen').getAttribute('data-page'), 'fight')
       const sky = await p
         .locator('canvas')
-        .evaluate((canvas) => Array.from(canvas.getContext('2d').getImageData(557, 175, 1, 1).data))
+        .evaluate((canvas) => {
+          // A firework can cross any single sky pixel during the transition.
+          const pixels = canvas.getContext('2d').getImageData(541, 159, 32, 32).data
+          const channels = [[], [], []]
+          for (let i = 0; i < pixels.length; i += 4)
+            for (let j = 0; j < 3; j++) channels[j].push(pixels[i + j])
+          return channels.map(values => values.sort((a,b) => a-b)[512])
+        })
       if (name === fair) assert.ok(sky[2] < 165 && sky[0] < 85, 'night sky')
       else assert.equal(sky[2] > sky[0], name === beach)
     }
@@ -119,6 +126,45 @@ async function run() {
     await key('Escape')
     await button('Reiniciar').click()
     assert.equal(await p.locator('#screen').getAttribute('data-page'), 'fight')
+    // Sample the finished dissolve on both canvas layouts, away from the HUD.
+    const distinct = await p.evaluate(async () => {
+      const { Renderer } = await import('game/renderer.ts')
+      const { arenas, defaults } = await import('game/content.ts')
+      const src = JSON.parse(document.getElementById('assets').textContent)
+      const images = {}
+      await Promise.all(arenas.flatMap(a => ['', 'Late', 'Wide', 'WideLate'].map(async suffix => {
+        const key = a.image + suffix
+        const image = new Image()
+        image.src = src[key]
+        await image.decode()
+        images[key] = image
+      })))
+      const canvas = document.createElement('canvas')
+      canvas.width = 1280
+      canvas.height = 720
+      const renderer = new Renderer(canvas, images, defaults())
+      const sample = mix => {
+        renderer.backdrop(0, true, mix)
+        return canvas.getContext('2d').getImageData(canvas.width / 2 - 200, 80, 400, 200).data
+      }
+      return [0, 320].flatMap(wing => {
+        renderer.resize(wing)
+        return arenas.map(a => {
+          renderer.arena = a
+          const early = sample(0), late = sample(1)
+          // A single frame at mid-transition must not change the whole image.
+          const middle = sample(0.5), next = sample(0.505)
+          let step = 0
+          let diff = 0
+          for (let i = 0; i < early.length; i += 4) {
+            diff += Math.abs(early[i] - late[i])
+            step += Math.abs(middle[i] - next[i])
+          }
+          return diff > 400 * 200 * 5 && step < 400 * 200 * 4
+        })
+      })
+    })
+    assert.deepEqual(distinct, Array(8).fill(true))
     assert.deepEqual(errors, [])
     console.log('All four stages passed via pointer, touch, keyboard and back navigation')
   } finally {

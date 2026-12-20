@@ -6,21 +6,21 @@ const crowd: Record<Venue, string[]> = {
   malpica: [
     '¡El de la silla lleva así desde el jueves!',
     '¡Se le ha caído la mandíbula y sigue bailando!',
-    '¡Ese guantazo ha entrao a tempo!',
+    '¡El DJ pide que le deis al puto ritmo!',
   ],
   bar: [
     '¡Apúntaselo al que está en el suelo!',
-    '¡El que pierda paga las dos!',
-    '¿Pero no erais amigos?',
+    '¡Ese cabrón se ha tirao pa no pagar!',
+    '¡Recoge los dientes, que van a fregar!',
   ],
   islantilla: [
-    '¡Ya tiene sitio pa la sombrilla!',
+    '¡Ya hay hoyo pa la puta sombrilla!',
     '¿Eso lo cubre la Cruz Roja?',
     '¡El del chiringuito está grabando!',
   ],
   colombinas: [
-    '¡El de la tómbola se ha callao!',
-    '¡Otro viaje sin ficha!',
+    '¡Mira, un muñeco de la tómbola!',
+    '¡Otro viaje sin ficha, carajote!',
     '¡Y decían que mareaba la noria!',
   ],
 }
@@ -41,7 +41,7 @@ const heckles: Record<string, string> = {
   churumbel: '¡Y con un dedo!',
   aj: '¡Eso se pega!',
   coca: '¡Se ha levantao de la silla!',
-  seba: '¡Ha doblado la inversión!',
+  seba: '¡Ha saltado la aguja!',
   pilar: '¡Y entra en el examen!',
   lazaro: '¡Sin facturar!',
   juan: '¡Y sin soltar el pan!',
@@ -49,16 +49,16 @@ const heckles: Record<string, string> = {
   paco: '¡Pues sí que funciona!',
 }
 const blocks: Record<string, string> = {
-  fede: '¡Bloqueado hasta en Tinder!',
-  churumbel: '¡Me has rayao el anillo!',
-  aj: '¡Estoy de baja!',
-  coca: '¡Escudo de sombrilla!',
-  seba: '¡Riesgo diversificado!',
+  fede: '¡Hasta tu vieja me da like!',
+  churumbel: '¡Mi anillo, carajote!',
+  aj: '¡Hoy no curro, coño!',
+  coca: '¡Pega más la brisa!',
+  seba: '¡Eso es torrefacto!',
   pilar: '¡Turno de palabra!',
-  lazaro: '¡Puerta de embarque cerrada!',
-  juan: '¡Por aquí no se moja!',
-  emilio: '¡Calle cortada por obras!',
-  paco: '¡Funciona el airbag!',
+  lazaro: '¡A la cola, pringao!',
+  juan: '¡NI LO HUELES, COMPI!',
+  emilio: '¡Por el desvío, figura!',
+  paco: '¡Vaya mierda de martillo!',
 }
 export function blockLine(p: Fighter) {
   return 'Bloqueo · ' + (blocks[p.profile.id] ?? '¡Por ahí no!')
@@ -69,7 +69,7 @@ export function side(m: Match, i: number) {
 }
 
 export function comboLine(p: Fighter, hits: number) {
-  if (hits >= 5) return '¡Que mañana trabaja!'
+  if (hits >= 5) return '¡Deja algo pa la autopsia!'
   return heckles[p.profile.id] ?? '¡Vaya repaso!'
 }
 
@@ -78,7 +78,7 @@ export function roundLine(m: Match, venue: Venue) {
     return m.clock ? '¡Que se levante el que ha ganao!' : 'Pues a medias, como la cuenta.'
   if (m.clock === 0) return '¡Ha pitao justo cuando iba a ganar!'
   const hp = m.players[m.winner].hp
-  if (hp === R.life) return '¡Perfecto! Ni se ha despeinao.'
+  if (hp === R.life) return '¡Perfecto! ¿El otro tenía mando?'
   if (hp <= R.life / 10) return '¡Le soplas y empatan!'
   return crowd[venue][(m.round - 1) % crowd[venue].length]
 }

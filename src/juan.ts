@@ -4,9 +4,9 @@ import type { Fighter } from './combat.ts'
 
 export const patience = { hits: 3, duration: 7 * rules.hz }
 export const outbursts = [
-  '¡TE PEGO UN GUANTAZO!',
+  '¡ME HAS TOCAO LA ÚLTIMA GAMBA,\nPEDAZO DE CABRÓN!',
   '¡EL QUE META LA MANO\nEN LA COMÍA LO MATO!',
-  '¡NO HAY JUEGO PA NADIE, COMPI!',
+  '¡SE ACABÓ EL JUEGO, COMPI!\n¡AHORA REPARTO YO!',
 ]
 export const juan: Profile = {
   id: 'juan',
@@ -22,11 +22,11 @@ export const juan: Profile = {
   description:
     'Al tercer golpe recibido o al usar la definitiva, se cabrea y pega un 15 % más fuerte durante 7 s.',
   taunts: [
-    outbursts[1],
-    outbursts[0],
-    outbursts[2],
-    '¡QUE ERA PA COMPARTIR\nCONMIGO!',
-    '¡EL PAN ES PA MOJAR!\n¡LA MANO NO!',
+    '¡SUELTA LA GAMBA, CABRÓN!\n¡QUE TE PELO A TI TAMBIÉN!',
+    '¡TE PEGO UN GUANTAZO\nQUE MOJAS PAN EN EL SUELO!',
+    '¡NO HAY JUEGO PA NADIE!\n¡Y PA TI MENOS, COMPI!',
+    '¡LA ENSALADILLA ES PA CUATRO!\n¡TÚ CUENTAS COMO TRES!',
+    '¡METE OTRA VEZ LA MANO!\n¡VERÁS DÓNDE TE PONGO EL PAN!',
     '¡TE HE DAO CON LA IZQUIERDA!\n¡CON LA OTRA ESTOY COMIENDO!',
   ],
   moves: {
@@ -46,7 +46,7 @@ export const juan: Profile = {
       recovery: 17,
       power: 88,
     },
-    ram: { ...moves.ram, name: 'Con carrerilla', pose: 'lunge', reach: 71 },
+    ram: { ...moves.ram, name: 'Con carrerilla', pose: 'lunge', reach: 69, power: 112 },
     upper: { ...moves.upper, name: 'Por debajo de la barbilla', pose: 'upper' },
     super: {
       ...moves.super,
@@ -55,8 +55,8 @@ export const juan: Profile = {
       start: 11,
       beat: 10,
       active: 40,
-      power: 52,
-      finisher: 172,
+      power: 49,
+      finisher: 165,
       reach: 91,
       advance: 6,
       push: 0.35,

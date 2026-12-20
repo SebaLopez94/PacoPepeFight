@@ -20,9 +20,15 @@ export type Style = {
   label: string
   color: string
   detail: string
+  follow: Attack
+  payoff: string
+  hint: string
 }
 export const styles: Record<string, Style> = {
   fede: {
+    follow: 'ram',
+    payoff: '¡Asado doble!',
+    hint: 'La embestida suma 24 de daño y 18 de energía.',
     name: 'Ronda de mate',
     route: ['jab', 'jab', 'slipper'],
     kind: 'scalded',
@@ -32,6 +38,9 @@ export const styles: Record<string, Style> = {
     detail: 'El mate está hirviendo. El rival avanza un 25 % más despacio.',
   },
   paco: {
+    follow: 'punch',
+    payoff: '¡Ventosa industrial!',
+    hint: 'El puño fuerte arrastra al rival hacia ti.',
     name: 'Desayuno completo',
     route: ['jab', 'punch', 'slipper'],
     kind: 'butter',
@@ -41,6 +50,9 @@ export const styles: Record<string, Style> = {
     detail: 'La tostá deja manteca en los zapatos. El rival retrocede un 30 % más lento.',
   },
   emilio: {
+    follow: 'heavy',
+    payoff: '¡Arranca el asfalto!',
+    hint: 'La patada fuerte lo lanza más alto y más lejos.',
     name: 'Licencia de derribo',
     route: ['jab', 'punch', 'ram'],
     kind: 'rubble',
@@ -50,6 +62,9 @@ export const styles: Record<string, Style> = {
     detail: 'La pala deja escombros. El rival salta un 25 % menos alto.',
   },
   juan: {
+    follow: 'grab',
+    payoff: '¡NI UNA GAMBA MÁS!',
+    hint: 'El agarre te da 2 s de cabreo extra, hasta 7 s.',
     name: 'Ni una papa más',
     route: ['jab', 'kick', 'heavy'],
     kind: 'timeout',
@@ -59,6 +74,9 @@ export const styles: Record<string, Style> = {
     detail: 'Todo son guantazos. La larga impide al rival ganar energía.',
   },
   churumbel: {
+    follow: 'slipper',
+    payoff: '¡Gamba al suelo!',
+    hint: 'El disparo derriba de un solo dedo.',
     name: 'Gamba partida',
     route: ['jab', 'punch', 'grab'],
     kind: 'dazed',
@@ -68,6 +86,9 @@ export const styles: Record<string, Style> = {
     detail: 'El agarre hace que el rival camine a trompicones.',
   },
   aj: {
+    follow: 'ram',
+    payoff: '¡Baja a domicilio!',
+    hint: 'La carrera suma 4.000 pasos o, tras la meta, 8 de energía.',
     name: 'Paciente cero',
     route: ['kick', 'jab', 'slipper'],
     kind: 'cold',
@@ -77,6 +98,9 @@ export const styles: Record<string, Style> = {
     detail: 'El pañuelo provoca estornudos. Cada contagio frena más.',
   },
   coca: {
+    follow: 'grab',
+    payoff: '¡Saqueo épico!',
+    hint: 'El agarre disipa el humo y recupera 36 de vida.',
     name: 'Pásalo, que se apaga',
     route: ['jab', 'kick', 'slipper'],
     kind: 'haze',
@@ -86,15 +110,21 @@ export const styles: Record<string, Style> = {
     detail: 'El humo ondula el fondo y deja una nube que frena al rival.',
   },
   seba: {
-    name: 'Mano invisible',
+    follow: 'punch',
+    payoff: '¡Inspección fiscal!',
+    hint: 'El puño fuerte le quita hasta 10 de energía y te la da.',
+    name: 'Doble extracción',
     route: ['jab', 'jab', 'kick', 'punch'],
     kind: 'fine',
     trigger: 'upper',
     label: 'IRPF −30 %',
     color: '#54fadb',
-    detail: 'El gancho retiene un 30 % de la energía que gane el rival.',
+    detail: 'El V60 retiene un 30 % de la energía que gane el rival.',
   },
   pilar: {
+    follow: 'kick',
+    payoff: '¡Examen sorpresa!',
+    hint: 'La patada rápida prepara un jab inmediato durante 2 s.',
     name: 'Jefatura de estudios',
     route: ['jab', 'punch', 'heavy'],
     kind: 'detention',
@@ -104,6 +134,9 @@ export const styles: Record<string, Style> = {
     detail: 'La tablet confisca el puño fuerte. Tras bloquear, el jab sale antes.',
   },
   lazaro: {
+    follow: 'heavy',
+    payoff: '¡Exceso de equipaje!',
+    hint: 'La patada fuerte en el aire suma 30 de daño y 15 de energía.',
     name: 'Escala en Bangkok',
     route: ['kick', 'punch', 'ram'],
     kind: 'spam',

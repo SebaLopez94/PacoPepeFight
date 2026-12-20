@@ -15,8 +15,11 @@ import { sneezeCel } from './aj.ts'
 import { drone } from './drone.ts'
 import { boarding } from './lazaro.ts'
 import { lesson } from './pilar.ts'
-import { drawMarket, drawYen } from './market.ts'
+import { drawMarket } from './market.ts'
+import { steam, espresso, soundWave, recordShot, vinyl } from './indie.ts'
 import { arenas, palette, poses, rules as R, clamp } from './content.ts'
+import { Venue } from './venue.ts'
+import { scenery, Street } from './street.ts'
 import { coast } from './islantilla.ts'
 import { colombinas } from './colombinas.ts'
 import { stamp } from './stickers.ts'
@@ -29,6 +32,10 @@ import type { Settings, Pose, Profile } from './content.ts'
 import type { Fighter, Match, Box } from './combat.ts'
 type Art = Record<string, HTMLImageElement>
 type Particle = { x: number; y: number; vx: number; vy: number; ttl: number; color: string }
+const badges: Record<Profile['ability'], Parameters<typeof stamp>[1]> = {
+  rage:'ring', steps:'fever', afk:'leaf', interest:'yen', discipline:'grade',
+  travel:'plane', patience:'shrimp', diesel:'note', patent:'cog', chamuyo:'mate'
+}
 const isCasting = (p: Fighter) => p.action?.key === 'super' && p.action.age === 0
 const colors = ['#ff5039', '#42cdff']
 const gold = '#ffda44',
@@ -65,7 +72,9 @@ const poseOffsets: Partial<Record<Pose, number>> = {
   laptop: 7,
   cast: 7,
   suitcase: 6,
-  kanji: 9,
+  toss: 6,
+  crate: 8,
+  pressing: 8,
   portfolio: 6,
   paperPlane: 13,
   tablet: 10,
@@ -112,8 +121,14 @@ export class Renderer {
   private landings: Landing[] = []
   debug = false
   private impact = new ImpactFX()
+  private venue = new Venue()
+  private street = new Street()
+  private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   private flash = 0
   private previous = 0
+  private sceneTime = 0
+  private width = R.width
+  private left = 0
   private shade?: CanvasGradient
   private life = [R.life, R.life];
   // Reading pixels and binding the mesh can stall a first hit. Spread this
@@ -134,6 +149,8 @@ export class Renderer {
   reset() {
     this.hud = new FightHud()
     this.impact = new ImpactFX()
+    this.venue = new Venue()
+    this.street = new Street()
     this.life = [R.life, R.life]
     this.presentation = new Presentation()
     this.spare.push(...this.particles)
@@ -141,12 +158,24 @@ export class Renderer {
     this.landings = []
     this.flash = 0
     this.previous = 0
+    this.sceneTime = 0
   }
   constructor(canvas: HTMLCanvasElement, art: Art, settings: Settings) {
     this.c = canvas.getContext('2d', { alpha: false })!
     this.art = art
     this.settings = settings
     this.c.scale(2, 2)
+  }
+  resize(wing: number) {
+    if (this.width === R.width + wing) return false
+    this.width = R.width + wing
+    this.left = -wing / 2
+    this.c.canvas.width = this.width * 2
+    this.c.setTransform(2, 0, 0, 2, wing, 0)
+    return true
+  }
+  redrawPaused(m: Match, fraction: number) {
+    this.fight(m, this.previous, fraction)
   }
   private text(
     label: string,
@@ -181,12 +210,17 @@ export class Renderer {
     this.c.fillStyle = grad
     this.c.fillRect(x - r, y - r, 2 * r, 2 * r)
   }
-  backdrop(time: number, arena: boolean) {
+  backdrop(time: number, arena: boolean, mix = 0) {
     const c = this.c
-    c.drawImage(arena ? this.art[this.arena.image] : this.art.cover, 0, 0, R.width, R.height)
+    const key = (arena ? this.arena.image : 'cover') + (this.left ? 'Wide' : '')
+    if (arena) this.venue.paint(c, this.art[key], this.art[key + 'Late'], this.arena.image, mix)
+    else c.drawImage(this.art[key], this.left ? -320 : 0, 0, this.left ? 1280 : 640, R.height)
+    if (arena && !this.reducedMotion.matches)
+      scenery(c, this.arena.image, time, mix, this.settings.flashes)
     if (arena && this.arena.image === 'malpica') {
-      if (this.settings.flashes) {
+      if (this.settings.flashes && mix<1) {
         c.save()
+        c.globalAlpha = 1-mix
         c.globalCompositeOperation = 'lighter'
         for (const side of [-1, 1]) {
           const x = side < 0 ? 206 : 469
@@ -206,7 +240,7 @@ export class Renderer {
       return
     }
     if (arena && this.arena.image === 'islantilla') {
-      coast(c, time)
+      coast(c, time, this.width)
       return
     }
     if (arena && this.arena.image === 'colombinas') {
@@ -215,24 +249,31 @@ export class Renderer {
     }
     if (arena) {
       this.glow(275, 70, 19 + 3 * Math.sin(time / 167), '#fffcae99')
+      c.save()
+      c.globalAlpha = 1 - mix
       this.glow(177, 134, 63 + 4 * Math.sin(time / 510), '#fff18b69')
+      c.restore()
       this.glow(401, 162, 20 + 3 * Math.sin(time / 303), '#ffe877a8')
     } else {
-      this.glow(403, 191, 24 + 6 * Math.sin(time / 300), '#fff5898c')
+      this.glow(403, this.left ? 207 : 191, 24 + 6 * Math.sin(time / 300), '#fff5898c')
       const fade = c.createLinearGradient(0, 296, 0, 360)
       fade.addColorStop(0, '#03031c00')
       fade.addColorStop(1, '#03031cdd')
       c.fillStyle = fade
-      c.fillRect(0, 296, 640, 64)
+      c.fillRect(this.left, 296, this.width, 64)
     }
-    for (let i = 1; i <= 38; i++) {
-      const x = (i * 239 + time * 0.009 + Math.cos(i + time / 1330) * 11) % 640
+    for (let i = 1; i <= 38 * this.width / 640; i++) {
+      const x = this.left + (i * 239 + time * 0.009 + Math.cos(i + time / 1330) * 11) % this.width
       const y = 360 - ((i * 79 + time * (0.01 + (i % 5) * 0.004)) % 360)
       if (!arena && x > 390 && y < 170) continue
       this.rect(x, y, i % 3 === 0 ? 2 : 1, 1, i % 2 ? '#ff8b38bc' : '#ffe58299')
     }
   }
+  resultsBackdrop() {
+    this.backdrop(this.sceneTime, true, this.venue.light)
+  }
   effects(m: Match) {
+    this.venue.confirm(m)
     this.impact.tick(m, sprite, this.settings.shake)
     for (const ev of m.events) {
       if (ev.kind === 'land') {
@@ -409,6 +450,15 @@ export class Renderer {
       drawStance(c, img, p.profile.id, pose, size, (tick + progress) / R.hz, p.id, step)
       c.restore()
     } else drawCel(c, img, index, -size / 2 + offset, -size, size, size, pose === 'fail')
+    if (pose === 'headphones' && action?.limited) {
+      c.save()
+      c.translate(offset+29,-104)
+      c.scale(1.13,1.13)
+      vinyl(c,age*.18,true)
+      c.restore()
+    }
+    if (pose === 'brew') steam(c,age,offset+11,-78)
+    if (pose === 'sip') steam(c,age,offset+11,-127)
     if (pose === 'springOut' || pose === 'springBox') {
       this.glow(pose === 'springOut' ? 32 : 58, -61, 24, '#ffe43c88')
     }
@@ -444,6 +494,19 @@ export class Renderer {
     if (pose === 'tablet' && p.action?.key === 'ram')
       stamp(c, 'grade', clamp(p.x + p.face * 65, 18, 622), p.y - 140 - 5 * Math.sin(age / 3), 2.5)
     this.signature(p, pose, progress)
+    if (p.payoffTime > 30 && !p.speechTime) {
+      const t = (66 - p.payoffTime + progress) / 36
+      c.save()
+      c.globalAlpha = clamp((1-t)*3,0,1)
+      const badge = badges[p.profile.ability]
+      for(let j=0;j<3;j++){
+        const d = (j-1)*p.face
+        const rise = (p.profile.id === 'lazaro' ? 100 : 61) * (1-(1-t)**2)
+        const x = p.x + d * (16 + t * 38)
+        stamp(c,badge,x,p.y-126-rise+Math.abs(d)*18,1.5+0.6*Math.sin(t*Math.PI))
+      }
+      c.restore()
+    }
     if (m.phase === 'playing' && p.condition) {
       const state = p.condition,
         top = Math.max(102, p.y - (p.low ? 102 : 151))
@@ -513,7 +576,20 @@ export class Renderer {
     c.save()
     c.translate(p.x, p.y)
     c.scale(p.face, 1)
-    if (move.pose === 'monologue') {
+    if (p.profile.id === 'seba' && !action.low && !action.air) {
+      if (action.key === 'upper') espresso(c,frame,30,-133,true)
+      if (action.key === 'jab' || action.key === 'punch')
+        espresso(c,frame,action.key === 'jab'?59:72,action.key === 'jab'?-104:-94,false)
+    }
+    if (move.pose === 'springBox') {
+      const phase = (frame % move.beat!) / move.beat!
+      const tip = move.reach - 12 * phase
+      for (let j = 0; j < 5; j++) {
+        const x = tip - j * 9
+        this.rect(x, -94 - j%2*4, 6, 3, j%2? '#ffc449' : '#fff3ae')
+      }
+      stamp(c, 'spark', tip, -92, 1.9 - phase)
+    } else if (move.pose === 'monologue') {
       const beat = frame % move.beat!
       for (let j = 0; j < 16; j++) {
         const x = 49 + j * 6
@@ -540,7 +616,7 @@ export class Renderer {
       for (let j = 0; j < 3; j++) {
         const d = (phase + j / 3) % 1
         c.save()
-        c.translate(52 + 126 * d, -92 - 34 * Math.sin(d * Math.PI) + 18 * (j - 1))
+        c.translate(52 + (move.reach - 52) * d, -92 - 34 * Math.sin(d * Math.PI) + 18 * (j - 1))
         drone(c, frame + j, 0.8)
         c.restore()
       }
@@ -562,10 +638,12 @@ export class Renderer {
         c.lineWidth = 3
         c.stroke()
       }
-    } else if (move.pose === 'trade') {
-      this.glow(47, -80, 74, '#1df5af80')
-      drawMarket(c, frame, move)
-    } else if (move.pose === 'suitcase') {
+    } else if (move.pose === 'headphones') {
+      this.glow(58, -101, 48, '#ff884680')
+      if (frame >= move.active - move.beat!) drawMarket(c, frame, move)
+      else soundWave(c,frame,move.beat!,move.reach)
+    } else if (move.pose === 'crate') {
+      stamp(c,'note',-42-frame*2,-95-12*Math.sin(frame*.2),1.6)
       for (let i = 0; i < 5; i++)
         this.rect(-94 + ((frame * 8 + i * 5) % 26), -19 - i * 12, 22, 2, i % 2 ? gold : '#fff')
     } else if (p.profile.id === 'coca' && action.key === 'super') {
@@ -628,9 +706,14 @@ export class Renderer {
       c.restore()
     }
     if (p.profile.id === 'seba' && action.key === 'upper')
-      this.text('¡IKUZO!', clamp(p.x, 70, 570), p.y - 158, 13, gold)
-    if (move.pose === 'trade' && frame >= move.active - move.beat!)
-      this.text('¡A LA LUNA!', clamp(p.x + p.face * 131, 56, 584), p.y - 170, 16, gold)
+      this.text('¡93 GRADOS!', clamp(p.x, 70, 570), p.y - 158, 13, gold)
+    if (move.pose === 'headphones') {
+      const n = Math.min(10,6 + Math.floor(frame / move.beat!))
+      const x = clamp(p.x + p.face * 97, 90, 550)
+      this.rect(x-75,p.y-198,150,25,ink)
+      this.rect(x-72,p.y-196,144,2,n===10?gold:'#77ffe2')
+      this.text(n+' OYENTES AL MES',x,p.y-180,14,n===10?gold:'#fff')
+    }
     if (p.profile.id === 'coca' && action.key === 'upper')
       this.text('¡NIVEL 60!', clamp(p.x, 40, 600), p.y - 176, 13, gold)
     if (pose === 'sneeze')
@@ -641,6 +724,7 @@ export class Renderer {
     }
   }
   practiceKeys: string[][] = []
+  followKeys: string[] = []
   superKeys = ['T', 'I']
   pauseHint = 'ESC'
   private hud = new FightHud()
@@ -678,7 +762,15 @@ export class Renderer {
     }
     c.save()
     if (!this.debug) this.impact.camera.apply(c, fraction)
-    this.backdrop(time, true)
+    const mix = this.venue.update(m, dt)
+    // Keep the preview's phase on entry and exclude pauses from the local clock.
+    this.sceneTime = this.sceneTime ? this.sceneTime + dt * 1000 / R.hz : time
+    this.backdrop(this.sceneTime, true, mix)
+    if (!this.reducedMotion.matches) this.venue.draw(c, this.arena.image, this.sceneTime, mix, this.settings.flashes)
+    if (!this.debug && !this.reducedMotion.matches && m.phase === 'playing' && !m.finale) {
+      if (!m.freeze) this.street.advance(dt / R.hz, m.round, !!(m.players[0].speechTime || m.players[1].speechTime))
+      this.street.draw(c, this.art.street, this.arena.image, mix, this.settings.flashes)
+    }
     if (this.arena.image === 'malpica') {
       // Separate the fighters from the crowd without dimming the dance floor.
       if (!this.shade) {
@@ -690,12 +782,12 @@ export class Renderer {
         this.shade = shade
       }
       c.fillStyle = this.shade
-      c.fillRect(0, 76, R.width, 202)
+      c.fillRect(this.left, 76, this.width, 202)
     }
     if (m.phase === 'intro' && m.age < 89 && !this.debug) {
       c.restore()
-      this.rect(0, 0, 640, 18, ink)
-      this.rect(0, 317, 640, 43, ink)
+      this.rect(this.left, 0, this.width, 18, ink)
+      this.rect(this.left, 317, this.width, 43, ink)
       roundIntro(c, m, this.arena)
       for (const p of m.players) entrance(c, this.art, m, p, m.age + fraction)
       for (const p of m.players) this.text(p.profile.name.toUpperCase(), p.x, 353, 10, p.style.color)
@@ -703,7 +795,7 @@ export class Renderer {
     }
     if (!this.debug) atmosphere(c, m, time * 0.06, this.settings.shake)
     const casting = Number(isCasting(m.players[0])) + Number(isCasting(m.players[1]))
-    if (casting) this.rect(0, 0, 640, 360, '#140433ab')
+    if (casting) this.rect(this.left, 0, this.width, 360, '#140433ab')
     for (const p of m.players) {
       const visual = this.presentation.players[p.id]
       c.fillStyle = '#160f2799'
@@ -813,9 +905,12 @@ export class Renderer {
         c.restore()
         continue
       }
-      if (projectile === 'kanji') {
-        this.glow(0, 0, 32, '#ffb522cf')
-        drawYen(c, life, Math.sign(s.dx))
+      if (projectile === 'toss') {
+        const limited = s.sideBAge !== undefined
+        const age = limited ? s.sideBAge! - lag : Math.ceil(R.width / Math.abs(s.dx)) - life
+        c.scale(Math.sign(s.dx),1)
+        this.glow(0,0,26,limited?'#ff8b267a':'#48ffda77')
+        recordShot(c,age,limited)
         c.restore()
         continue
       }
@@ -854,7 +949,7 @@ export class Renderer {
     }
     for (const p of this.particles) this.rect(p.x, p.y, Math.max(1, p.ttl / 3), 2, p.color)
     this.impact.draw(c, this.settings.flashes, fraction)
-    if (flashing) this.rect(0, 0, 640, 360, '#fff6')
+    if (flashing) this.rect(this.left, 0, this.width, 360, '#fff6')
     c.restore()
     this.hud.draw(
       c,
@@ -863,6 +958,7 @@ export class Renderer {
       this.arena,
       this.life,
       this.practiceKeys,
+      this.followKeys,
       this.superKeys,
       this.pauseHint,
       !!casting && !this.debug,
@@ -876,7 +972,7 @@ export class Renderer {
           c.translate(p.face === 1 ? 0 : 160, p.id * 159 - 32)
           c.scale(0.75, 0.68)
         }
-        intro(c, this.art, p, R.freezeSuper - m.freeze + fraction)
+        intro(c, this.art, p, R.freezeSuper - m.freeze + fraction, casting === 2 ? 640 : this.width)
         c.restore()
       }
     if (!this.debug && m.finale && !m.freeze)

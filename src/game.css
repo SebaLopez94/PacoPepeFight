@@ -21,7 +21,8 @@ body {
 }
 #game {
   position: absolute;
-  width: 1280px;
+  --wing: 0px;
+  width: calc(1280px + 2 * var(--wing));
   height: 720px;
   overflow: hidden;
   top: 50%;
@@ -52,6 +53,13 @@ body {
 #screen:after {
   position: absolute;
   inset: 0;
+}
+#screen {
+  inset-inline: var(--wing);
+}
+#screen:after,
+#screen > .layer {
+  inset-inline: calc(-1 * var(--wing));
 }
 #screen:after {
   content: '';
@@ -98,7 +106,7 @@ button:focus-visible {
 }
 #tools {
   position: absolute;
-  right: 30px;
+  right: calc(30px + var(--wing));
   top: 24px;
   display: flex;
   gap: 12px;
@@ -1028,7 +1036,7 @@ canvas.sprite.animated {
 #screen[data-page='guide'] .guide.combat-guide {
   width: 1120px;
   grid-template-columns: 1.03fr 1fr;
-  gap: 15px 26px;
+  gap: 8px 26px;
   align-items: center;
 }
 .combat-guide section {
@@ -1041,7 +1049,7 @@ canvas.sprite.animated {
 .combat-guide aside {
   grid-area: 1/2;
   display: grid;
-  gap: 14px;
+  gap: 8px;
 }
 .combat-guide p {
   grid-column: 1/-1;
@@ -1050,10 +1058,10 @@ canvas.sprite.animated {
 .combo-card {
   background: #191633;
   border-left: 4px solid var(--accent);
-  padding: 14px 16px;
+  padding: 10px 14px;
   display: grid;
-  gap: 7px;
-  font: 700 17px/1.28 Arial;
+  gap: 4px;
+  font: 700 16px/1.24 Arial;
 }
 .combo-card strong {
   color: var(--accent);
@@ -1062,6 +1070,10 @@ canvas.sprite.animated {
 .combo-card small {
   color: #bbb6d6;
   font: 600 14px/1.3 Arial;
+}
+.combo-card .payoff {
+  color: var(--accent);
+  font-size: 15px;
 }
 .combo-card kbd {
   font-size: 17px;
