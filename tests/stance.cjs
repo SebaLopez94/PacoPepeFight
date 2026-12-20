@@ -15,7 +15,7 @@ async function run() {
       const { defaults, input, poses: cells } = await import('game/content.ts')
       const { Match } = await import('game/combat.ts')
       const { sprite } = await import('game/animation.ts')
-      const { arcadeFrame } = await import('game/arcade.ts')
+      const { arcadeFrame, arcadeCells } = await import('game/arcade.ts')
       const { Renderer } = await import('game/renderer.ts')
       const assets = JSON.parse(document.getElementById('assets').textContent)
       const canvas = document.createElement('canvas')
@@ -97,7 +97,8 @@ async function run() {
             for (let tick = 0; p.action && tick < 60; tick++) {
               const frame = arcadeFrame(p, m, p.action)
               sourceAtlas = typeof frame === 'number' ? sheet : image
-              expected = typeof frame === 'number' ? frame + 35 * side : cells[frame ?? sprite(p, m)]
+              expected =
+                typeof frame === 'number' ? frame + arcadeCells * side : cells[frame ?? sprite(p, m)]
               draws = copies = 0
               view.drawPlayer(p, m, 0.5)
               if (draws !== 1 || copies !== 1)

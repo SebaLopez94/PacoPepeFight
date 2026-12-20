@@ -96,15 +96,15 @@ function portrait(fighter: (typeof roster)[number]) {
   return `<span aria-hidden="true" class="portrait ${fighter.id}" style="background-image:var(--art-${fighter.portrait})"></span>`
 }
 
-function preview(s: Selection, player: number, pad: string | undefined, confirm: string) {
+function preview(s: Selection, player: number, pad: string | undefined, confirm: string, touch: boolean) {
   const auto = player === 1 && s.mode !== 'versus'
   const label = auto ? (s.mode === 'cpu' ? 'CPU' : 'Práctica') : 'Jugador ' + (player + 1)
   const device = pad ? icon('game') + pad : 'Teclado'
   const control = auto
-    ? '<button class="opponent" data-rival aria-label="Cambiar rival">↻ Cambiar · C / △ / Y</button>'
+    ? '<button class="opponent" data-rival aria-label="Cambiar rival">' + (touch ? '↻ Cambiar' : '↻ Cambiar · C / △ / Y') + '</button>'
     : s.ready[player]
       ? `<button class="locked" data-edit="${player}" aria-label="Cambiar elección de ${label}">✓ LISTO · CAMBIAR</button>`
-      : `<small>${device} <kbd>${confirm}</kbd></small>`
+      : touch && !player ? '<small>Táctil</small>' : `<small>${device} <kbd>${confirm}</kbd></small>`
   return `<section class="preview ${player ? 'blue' : 'red'}" aria-label="${label}">
     <div class="player-name">${pixel(label, 16)}${control}</div>
     <div class="profile" aria-live="polite" aria-atomic="true"></div>
@@ -137,6 +137,7 @@ export function selectionMarkup(
   names: (string | undefined)[],
   confirm: string[],
   action: string,
+  touch = false,
 ) {
   const rival = s.mode === 'cpu' ? 'CPU' : 'J2'
   const tiles = Array.from({ length: s.count }, (_, i) => {
@@ -152,15 +153,15 @@ export function selectionMarkup(
   const swap = s.mode !== 'cpu' && names.some(Boolean)
   const turn = s.pointerPlayer
   return `<div class="lineup">
-    ${preview(s, 0, names[0], confirm[0])}
+    ${preview(s, 0, names[0], confirm[0], touch)}
     <div class="picker">
       <div class="turn ${turn ? 'blue' : 'red'}" role="status">
-        <strong>J${turn + 1}</strong> Pasa el ratón y haz clic para elegir
+        <strong>J${turn + 1}</strong> ${touch ? 'Toca un luchador para elegir' : 'Pasa el ratón y haz clic para elegir'}
       </div>
       <div class="roster" style="--columns:${columns}">${tiles}</div>
       ${action}
     </div>
-    ${preview(s, 1, names[1], confirm[1])}
+    ${preview(s, 1, names[1], confirm[1], touch)}
   </div>
   ${swap ? '<button class="swap" data-swap><kbd>L1 / LB</kbd> Cambiar mandos de lado</button>' : ''}`
 }

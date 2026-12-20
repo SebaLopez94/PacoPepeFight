@@ -759,6 +759,7 @@ export class Renderer {
   followKeys: string[] = []
   superKeys = ['T', 'I']
   pauseHint = 'ESC'
+  energyScale = 1
   private hud = new FightHud()
   fight(m: Match, time: number, fraction: number) {
     if (!m.freeze && (m.halfStep || m.slow%2===1)) fraction=(fraction+Number(m.halfStep))*.5
@@ -1015,6 +1016,7 @@ export class Renderer {
       this.pauseHint,
       !!casting && !this.debug,
       fraction,
+      this.energyScale,
     )
     if (!this.debug && casting)
       for (const p of m.players) {

@@ -8,6 +8,14 @@
 
 ## Cómo jugar
 
+En **móvil o tableta**, abre la versión web. Los controles táctiles aparecen al empezar el combate. En horizontal quedan a los lados y en vertical se colocan debajo del escenario.
+
+- Desliza el pulgar izquierdo por la cruceta para andar, saltar o agacharte. Puedes saltar en diagonal, tocar dos veces para correr y mantener atrás para bloquear.
+- Con el pulgar derecho pulsa **PUÑO** o **PIE**, o sus variantes **+** para golpes fuertes. **ESP** lanza el especial, hacia el rival + **ESP** hace una embestida y abajo + **ESP** hace un gancho. **FIN** se ilumina con la energía al 100 %.
+- Para jugar cada uno desde su móvil, entra en **Jugar online** y comparte el enlace de la sala. En **Dos jugadores** en un mismo dispositivo, J1 usa la pantalla y J2 necesita un mando o el teclado.
+
+Para comprobar la versión móvil en desarrollo, ejecuta `npm run build` y `npm run check:mobile`. La prueba usa Chrome con emulación táctil y un servidor local.
+
 Si ya tienes **PacoPepeFights.html**, ábrelo con Chrome o Edge de escritorio. El archivo incluye el juego, los gráficos y el sonido. Una vez descargado, funciona sin conexión.
 
 Si acabas de clonar el repositorio, instala [Node.js](https://nodejs.org/) 24 o superior. Desde la raíz del proyecto, compila el juego con este comando.

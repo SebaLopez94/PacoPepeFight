@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match } from '../src/combat.ts'
-import { arcadeFrame, cel } from '../src/arcade.ts'
+import { arcadeCells, arcadeFrame, cel } from '../src/arcade.ts'
 import { sprite, visibleAction } from '../src/animation.ts'
 import { roster } from '../src/roster.ts'
 import { comboButtons } from '../src/styles.ts'
@@ -45,7 +45,7 @@ test('Both costumes have a complete arc for every primary attack, including the 
         const cells = new Set<string | number>()
         for (let tick = 0; p.action && tick < 230; tick++) {
           const n = frame(m, side)
-          if (typeof n === 'number') assert.ok(n >= 0 && n < 35)
+          if (typeof n === 'number') assert.ok(n >= 0 && n < arcadeCells)
           else assert.ok(poses[n] < profile.rows * 3)
           cells.add(n)
           if (key !== 'slipper')
@@ -84,6 +84,30 @@ test('Connected and blocked strikes skip the miss drawing, and a knockdown draws
       assert.equal(frames.has(cel.down), !block && key === 'heavy')
       assert.equal(m.players[1].hp === 1000, block)
     }
+})
+test('Recovery respects high jabs, committed misses and guarded contacts across the roster', () => {
+  for (const profile of roster)
+    for (const key of ['jab', 'punch', 'kick', 'heavy'] as const)
+      for (const outcome of ['miss', 'block', 'hit']) {
+        const m = start(profile, outcome === 'miss' ? 350 : 60)
+        const p = m.players[0]
+        const recovery = new Set<string | number>()
+        const defender = new Set<string | number>()
+        const move = p.moves[key]
+        for (let tick = 0; tick < 72; tick++) {
+          m.step([tick ? input() : input([], [key]), outcome === 'block' ? input(['right']) : input()])
+          if (p.action && p.action.age >= move.start + move.active) recovery.add(frame(m))
+          if (!m.players[1].guard) defender.add(frame(m, 1))
+        }
+        const label = profile.id + ' ' + key + ' ' + outcome
+        assert.equal(recovery.has(cel.coil), false, label)
+        assert.equal(recovery.has(cel.overshoot), key === 'punch' && outcome === 'miss', label)
+        assert.equal(recovery.has(cel.cover), outcome === 'block', label)
+        assert.equal(defender.has(cel.cover), outcome === 'block', label)
+        if (key === 'punch' && outcome === 'miss') assert.ok(recovery.has(cel.recover), label)
+        if ((key === 'kick' || key === 'heavy') && profile.id !== 'juan')
+          assert.ok(recovery.has(cel.plant), label)
+      }
 })
 test('A cross-up tracks the opponent, passes through front view and accepts an immediate jab', () => {
   for (const interrupt of [true, false]) {

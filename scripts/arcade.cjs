@@ -13,7 +13,33 @@ function extract(pixels, w, h) {
   for (let i = 0; i < count; i++) {
     const j = i * 4
     const violet = Math.min(pixels[j], pixels[j + 2]) - pixels[j + 1]
-    if (violet > 78 || pixels[j + 3] < 100) labels[i] = -1
+    // The purple tracksuit and pink tablet also contain magenta. Only
+    // discard the softer fringe where it borders the bright backing.
+    if (violet > 218 || pixels[j + 3] < 100) labels[i] = -1
+    else if (violet > 78) labels[i] = -2
+  }
+  // Isolated highlights inside dark outlines are not the backing.
+  for (let i = 0; i < count; i++) {
+    if (labels[i] !== -1) continue
+    labels[i] = -3
+    queue[0] = i
+    let end = 1
+    for (let n = 0; n < end; n++) {
+      const p = queue[n]
+      for (const next of [p - w, p + w, p - 1, p + 1]) {
+        if (labels[next] !== -1) continue
+        labels[next] = -3
+        queue[end++] = next
+      }
+    }
+    if (end < 64) for (let n = 0; n < end; n++) labels[queue[n]] = 0
+  }
+  for (let i = 0; i < count; i++) {
+    if (labels[i] !== -2) continue
+    labels[i] =
+      labels[i - w] === -3 || labels[i + w] === -3 || labels[i - 1] === -3 || labels[i + 1] === -3
+        ? -1
+        : 0
   }
   for (let i = 0; i < count; i++) {
     if (labels[i]) continue
@@ -52,7 +78,8 @@ function extract(pixels, w, h) {
 
 const proportions = [
   1, 0.99, 0.98, 0.83, 1, 1.02, 1.02, 1.01, 0.99, 1.02, 0.71, 0.91, 1.11, 0.75, 0.79, 1, 1.02, 1.01,
-  0.98, 0.87, 0.99, 0.99, 0.83, 1.06, 0.78, 0.68, 0.68, 0.59, 0.78, 0.79, 0.97, 0.92, 0.78, 1, 1,
+  0.98, 0.87, 0.99, 0.99, 0.83, 1.06, 0.78, 0.68, 0.68, 0.59, 0.78, 0.79, 0.97, 0.92, 0.78, 1, 1, 1,
+  1.01, 0.97, 0.91, 0.98,
 ]
 async function sheet(id) {
   const { data, info } = await sharp('art/arcade-' + id + '.png')
@@ -66,18 +93,22 @@ async function sheet(id) {
 module.exports = async function arcade(recolor) {
   const { roster } = await import('../src/roster.ts')
   const extras = await Promise.all([0, 1, 2, 3].map((i) => sheet('extra' + i)))
+  const transitions = await Promise.all([0, 1].map((i) => sheet('ease' + i)))
   for (const [index, profile] of roster.entries()) {
     const id = profile.id
     const ordered = await sheet(id)
     const half = Math.floor(index / 5),
       start = (index % 5) * 5
     for (const k of [half, half + 2]) ordered.push(...extras[k].slice(start, start + 5))
+    ordered.push(...transitions[half].slice(start, start + 5))
+    const rows = ordered.length / 5
     // Juan uses palms for both buttons. Omit the kicks and the extra arm
     // in the last drawing. Use the clean double strike for that beat.
     if (id === 'juan') {
       ordered[27] = ordered[26]
       ordered[29] = ordered[28]
       ordered[34] = ordered[33]
+      ordered[37] = ordered[35]
     }
     const layers = []
     for (const [n, { part, data, info, labels }] of ordered.entries()) {
@@ -100,13 +131,23 @@ module.exports = async function arcade(recolor) {
           rgba[dst] = data[src]
           rgba[dst + 1] = data[src + 1]
           rgba[dst + 2] = data[src + 2]
+          if (
+            id === 'churumbel' &&
+            n >= 35 &&
+            y > h * 0.41 &&
+            data[src + 2] > data[src] * 0.86 &&
+            data[src + 2] > data[src + 1] * 2
+          ) {
+            rgba[dst] = Math.round(data[src] * 0.66)
+            rgba[dst + 2] = Math.round(data[src + 2] * 0.88)
+          }
           rgba[dst + 3] = 255
         }
       const ratio = id === 'juan' && n === 27 ? proportions[26] : proportions[n]
       const scale = Math.min(219 / w, 221 / h, (heights[index] * ratio) / h)
       const width = Math.round(w * scale),
         height = Math.round(h * scale)
-      const leg = n >= 5 && n < 10 && id !== 'juan'
+      const leg = ((n >= 5 && n < 10) || n === 36) && id !== 'juan'
       const feet = leg ? support / contacts : w * 0.5
       const center = leg ? 74 : 112
       const left = Math.round(Math.max(2, Math.min(size - 2 - width, center - feet * scale)))
@@ -121,11 +162,13 @@ module.exports = async function arcade(recolor) {
           input: Buffer.from(scaled),
           raw,
           left: (n % 5) * size + left,
-          top: (Math.floor(n / 5) + 1 + alt * 7) * size - height,
+          top: (Math.floor(n / 5) + 1 + alt * rows) * size - height,
         })
       }
     }
-    await sharp({ create: { width: size * 5, height: size * 14, channels: 4, background: '#00000000' } })
+    await sharp({
+      create: { width: size * 5, height: size * rows * 2, channels: 4, background: '#00000000' },
+    })
       .composite(layers)
       .webp({ quality: 94, alphaQuality: 100, effort: 5 })
       .toFile('assets/arcade_' + id + '.webp')

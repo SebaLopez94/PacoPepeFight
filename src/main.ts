@@ -4,6 +4,7 @@ import { actions, buttons, defaults, input, arenas, palette, rules as R } from '
 import { drawStance } from './stance.ts'
 import type { Button, Mode } from './content.ts'
 import { Controllers, browserPads, padLabels } from './gamepads.ts'
+import { TouchControls, touchLabels } from './touch.ts'
 import { Selection, selectionMarkup, updateSelection, spritePreview, roster } from './roster.ts'
 import type { Direction } from './roster.ts'
 import { Match } from './combat.ts'
@@ -23,8 +24,14 @@ const game = el('game'),
   tools = el('tools')
 const settings = readSettings(),
   audio = new Sound(settings)
+const tactile = matchMedia('(pointer: coarse)').matches ||
+  (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches)
+const touch = tactile ? new TouchControls(el('touch'), back) : undefined
+document.body.classList.toggle('tactile', tactile)
 const images: Record<string, HTMLImageElement> = {}
 const sources: Record<string, string> = JSON.parse(el('assets').textContent!)
+// Release the embedded copy before decoding the sheets on memory-limited devices.
+if (touch) el('assets').remove()
 // Use short URLs in inherited CSS and menu markup. They live as long as this document.
 function imageURL(source: string) {
   const codec = Uint8Array as typeof Uint8Array & { fromBase64?: (s: string) => Uint8Array }
@@ -145,7 +152,7 @@ function updateTools() {
       ? ''
       : badge +
         tool('sound', settings.mute ? 'Activar sonido' : 'Silenciar', settings.mute ? 'mute' : 'sound') +
-        tool('full', 'Pantalla completa', 'full')
+        (document.fullscreenEnabled || !touch ? tool('full', 'Pantalla completa', 'full') : '')
 }
 function persist() {
   if (!saveSettings(settings)) notify('Ajustes solo para esta sesión')
@@ -168,7 +175,7 @@ tools.onclick = async (e) => {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch {
-      notify('Usa F11 para pantalla completa')
+      notify(touch ? 'Pantalla completa no disponible' : 'Usa F11 para pantalla completa')
     }
   }
 }
@@ -188,6 +195,10 @@ function go(next: Page, index = 0) {
   refreshHints()
   el('notice').textContent = ''
   page = next
+  if (touch) {
+    touch.show(next === 'fight', !!session)
+    resize()
+  }
   cursor = next === 'stage' ? arenas.indexOf(view.arena) : index
   capture = false
   held.clear()
@@ -311,7 +322,17 @@ function menu(items: Choice[], cls = 'center') {
 function heading(label: string) {
   return '<h1>' + pixel(label, 32) + '</h1>'
 }
+const touchTips: Partial<Record<Page, string>> = {
+  home: 'Gira el móvil para jugar en horizontal',
+  modes: 'Para jugar dos en el mismo móvil, conecta un mando o teclado para J2',
+  stage: 'Toca un escenario para luchar',
+  settings: 'Toca a la izquierda o derecha para ajustar',
+}
 function hints(text = 'SELECCIONAR', extra = '') {
+  if (touch) {
+    const tip = touchTips[page]
+    return tip ? '<footer>' + tip + '</footer>' : ''
+  }
   const first = pads.names().find(Boolean)
   if (first && page !== 'keys') {
     const face = first === 'PlayStation' ? padLabels.play : padLabels.xbox
@@ -431,8 +452,8 @@ function selectScreen() {
     ' · VOLVER</span></footer>'
   return layer(
     'Elige luchador',
-    selectionMarkup(draft, names, confirm, menu([option('Confirmar', confirmPicks)])),
-    foot,
+    selectionMarkup(draft, names, confirm, menu([option('Confirmar', confirmPicks)]), tactile),
+    touch ? '' : foot,
     'draft',
   )
 }
@@ -480,6 +501,7 @@ function pollPads() {
   const { edges, lost, joined } = pads.poll(browserPads())
   if (lost.length || joined.length) {
     if (mode === 'cpu' || session) pads.preferFirst()
+    else if (touch && mode === 'versus' && joined.length && !pads.names()[1]) pads.swap()
     const disconnected = lost.find((i) => mode !== 'cpu' || i === 0)
     if (!session && disconnected !== undefined && (page === 'fight' || page === 'versus')) {
       go(page === 'fight' ? 'pause' : 'stage')
@@ -672,6 +694,7 @@ function rebind(code: string) {
 }
 const hintFaces = [0, 0]
 function actionKey(i: number, action: 'taunt' | 'super') {
+  if (touch && i === 0) return touchLabels[action]
   const pad = pads.names()[i]
   return pad
     ? (pad === 'PlayStation' ? padLabels.play : padLabels.xbox)[action]
@@ -681,13 +704,17 @@ function refreshHints() {
   view.superKeys = [0, 1].map((i) =>
     session ? (i === session.peer.seat ? actionKey(0, 'super') : '') : actionKey(i, 'super'),
   )
-  view.pauseHint = session ? '' : pads.names().some(Boolean) ? 'ESC / START' : 'ESC'
+  view.pauseHint = session || touch ? '' : pads.names().some(Boolean) ? 'ESC / START' : 'ESC'
   hintFaces.fill(0)
 }
 function comboKeys(i: number, route = match.players[i].style.route) {
   const pad = pads.names()[i],
     p = match.players[i]
   return route.map((k) => {
+    if (touch && !i) {
+      if (k === 'grab') return touchLabels.grab
+      return comboButtons[k]!.map(key => touchLabels[key === 'right' && p.face < 0 ? 'left' : key]).join('+')
+    }
     if (pad && k === 'grab') return (pad === 'PlayStation' ? padLabels.play : padLabels.xbox).grab
     return comboButtons[k]!.map((key) => {
       if (key === 'right')
@@ -743,8 +770,11 @@ function guide() {
     settings.keys
       .map((map, i) => {
         const pad = pads.names()[i]
+        if (touch && !i && list[0] === 'jab' && list[1] === 'kick')
+          return '<b><kbd>' + touchLabels.grab + '</kbd></b>'
         const labels = list.map((a) => {
           const action = !advanced && a === 'right' && i === 1 ? 'left' : a
+          if (touch && !i) return touchLabels[action]
           if (!pad) return keyName(map[action])
           if (action === 'left' || action === 'right' || action === 'up' || action === 'down')
             return keyName('Arrow' + action[0].toUpperCase() + action.slice(1))
@@ -957,7 +987,7 @@ function roomScreen(s: Session) {
   return layer(
     'Sala privada',
     room(s.peer, draft, s.stage, sources, s.rules.seconds, s.rules.wins, action),
-    foot,
+    touch ? '' : foot,
     'net',
   )
 }
@@ -1014,12 +1044,13 @@ async function copyInvite() {
   } catch {
     const code = document.getElementById('invite')
     if (code) window.getSelection()?.selectAllChildren(code)
-    notify('Copia el código de sala con Ctrl + C')
+    notify(touch ? 'Mantén pulsado el código para copiarlo' : 'Copia el código de sala con Ctrl + C')
   }
 }
 function pageHtml() {
   const choose = (m: Mode) => {
     mode = m
+    if (touch && m === 'versus' && pads.names()[0] && !pads.names()[1]) pads.swap()
     go('select')
   }
   const showGuide = () => {
@@ -1076,7 +1107,7 @@ function pageHtml() {
     case 'fight':
       return session
         ? `<div class="net-hud">${meter(session.peer)}
-        <button class="net-exit" data-leave>Esc · Salir</button>
+        ${touch ? '' : '<button class="net-exit" data-leave>Esc · Salir</button>'}
         <span class="net-stall" role="status"></span></div>`
         : ''
     case 'pause':
@@ -1208,6 +1239,7 @@ function highlight() {
   })
 }
 window.addEventListener('pointerdown', () => audio.unlock())
+if (touch) window.addEventListener('pointerup', () => audio.unlock())
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.code === 'F11') return
   audio.unlock()
@@ -1285,6 +1317,7 @@ window.addEventListener('keyup', (e) => {
   highlight()
 })
 function loseFocus() {
+  touch?.clear()
   held.clear()
   pressed.clear()
   if (!session && page === 'fight') go('pause')
@@ -1314,6 +1347,7 @@ function inputs() {
       if (tap || held.has(code)) keys.held.add(key)
     }
     pads.merge(i, keys)
+    if (i === 0) touch?.merge(keys)
   }
   return controls
 }
@@ -1388,10 +1422,33 @@ function updateMusic() {
   audio.update(arena, lowLife || lastSeconds ? 'danger' : 'normal')
 }
 function resize() {
-  const scale = Math.min(innerWidth / 1280, innerHeight / 720)
+  const width = touch ? document.body.clientWidth : innerWidth
+  const height = touch ? document.body.clientHeight : innerHeight
+  const portrait = tactile && width < height
+  const menu = portrait && page !== 'fight'
+  // Keep the entire arena visible. In landscape the extra scenery on both
+  // sides leaves room for thumbs. In portrait the pad sits below the canvas.
+  const gutter = touch && !portrait && page === 'fight' ? Math.min(width * 0.17, 215) : 0
+  const scale = menu
+    ? Math.min(width / 680, height / (page === 'guide' ? 1260 : 1080))
+    : Math.min((width - 2 * gutter) / 1280, height / 720)
   if (!scale) return
+  if (touch) {
+    touch.clear()
+    document.body.classList.toggle('tall-menu', menu)
+    document.body.classList.toggle('tall-fight', portrait && !menu)
+    game.style.height = menu ? height / scale + 'px' : ''
+    const extra = height - 720 * scale
+    const top = portrait ? Math.max(0, extra - 260) * 0.42 : Math.max(0, (extra - 96) / 2)
+    game.style.top = page === 'fight' ? top + 360 * scale + 'px' : ''
+    if (page === 'fight') {
+      view.energyScale = touch.layout(width, height, scale, top, portrait)
+    }
+  }
   // Extra backing pixels per side. The artwork spans at most twice the arena.
-  const wing = Math.min(R.width, Math.max(0, Math.ceil((R.height * innerWidth) / innerHeight) - R.width))
+  const wing = menu || scale === width / 1280
+    ? 0
+    : Math.min(R.width, Math.ceil(width / (2 * scale)) - R.width)
   game.style.setProperty('--scale', String(scale))
   game.style.setProperty('--wing', wing + 'px')
   if (!view.resize(wing)) return
@@ -1430,6 +1487,7 @@ function frame(now: number) {
     }
   }
   if (page === 'fight') {
+    if (touch) touch.showEnergy(match.players[session?.peer.seat ?? 0].energy === R.maxEnergy)
     if (match.mode === 'training') {
       for (const p of match.players) {
         if (hintFaces[p.id] === p.face) continue

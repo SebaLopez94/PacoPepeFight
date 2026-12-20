@@ -4,9 +4,10 @@ const assert = require('node:assert/strict')
 async function run() {
   const { roster } = await import('../src/roster.ts')
   const { tile } = await import('../src/sprites.ts')
+  const { arcadeCells, arcadeOffset, cel } = await import('../src/arcade.ts')
   let checked = 0
   const sheets = roster.map((f) => [f.colors, f.rows])
-  for (const f of roster) sheets.push([['arcade_' + f.id], 14])
+  for (const f of roster) sheets.push([['arcade_' + f.id], (arcadeCells / 5) * 2])
   sheets.push([['cabaret'], 2])
   sheets.push([['ajBed', 'ajBedPurple'], 4])
   for (const name of ['reactions', 'tumble', 'rise', 'brace']) sheets.push([[name], roster.length * 2])
@@ -21,6 +22,48 @@ async function run() {
       const columns = arcade ? 5 : name === 'brace' ? 1 : 3
       assert.equal(info.width, tile * columns, name)
       assert.equal(info.height, tile * rows, name)
+      if (name === 'arcade_churumbel') {
+        // The magenta key used to punch holes through the purple trousers.
+        for (const index of [cel.plant, cel.retract, cel.recover, cel.cover]) {
+          for (let y = 145; y <= 153; y++) {
+            const start =
+              (Math.floor(index / columns) * tile + y) * info.width + (index % columns) * tile
+            assert.ok(
+              data.subarray(start + 88, start + 130).every((a) => a >= 245),
+              'tracksuit ' + index,
+            )
+          }
+        }
+      }
+      if (arcade && name !== 'arcade_juan') {
+        const profile = roster.find((p) => name === 'arcade_' + p.id)
+        // Measure the actual shoe on the floor, excluding the lifted foot.
+        const heel = (index) => {
+          const x = (index % columns) * tile
+          const floor = (Math.floor(index / columns) + 1) * tile
+          let sum = 0,
+            count = 0
+          for (let y = floor - 8; y < floor; y++) {
+            for (let u = 0; u < tile / 2; u++) {
+              if (data[y * info.width + x + u] < 150) continue
+              sum += u
+              count++
+            }
+          }
+          return ((sum / count - tile / 2) * 170) / tile + arcadeOffset({ profile }, index)
+        }
+        const pivot = heel(cel.lift)
+        const middle = (pivot + heel(cel.return)) / 2
+        assert.ok(Math.abs(heel(cel.plant) - middle) < 4, name + ' foot skips the half step')
+        for (const n of [
+          cel.knee,
+          cel.drop,
+          cel.fold,
+          cel.lower,
+          ...(name === 'arcade_paco' ? [] : [cel.kick]),
+        ])
+          assert.ok(Math.abs(heel(n) - pivot) < 4, name + ' pivot slides on ' + n)
+      }
       if (rows === roster.length * 2 || arcade) {
         const half = data.length / 2
         assert.ok(

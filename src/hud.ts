@@ -554,6 +554,7 @@ export class FightHud {
     pause: string,
     casting: boolean,
     fraction: number,
+    energyScale = 1,
   ) {
     const paints = (this.paints ??= barPaints(c))
     c.save()
@@ -566,7 +567,13 @@ export class FightHud {
     for (const p of m.players) {
       const i = p.id
       status(c, p, m, art[p.profile.portrait], life[i], paints)
+      if (energyScale < 1) {
+        c.save()
+        c.translate(320 * (1 - energyScale), 0)
+        c.scale(energyScale, 1)
+      }
       energy(c, p, m, special[i], paints, m.tick + (m.freeze ? 0 : fraction), follow[i], keys[i])
+      if (energyScale < 1) c.restore()
       if (m.phase === 'playing') {
         const count = this.combos[i]
         count.update(p, m.tick)

@@ -40,7 +40,13 @@ export const cel = {
   rush: 32,
   cue: 33,
   peak: 34,
+  plant: 35,
+  fold: 36,
+  retract: 37,
+  recover: 38,
+  cover: 39,
 } as const
+export const arcadeCells = 40
 type Frame = number | Pose | undefined
 type Action = NonNullable<Fighter['action']>
 
@@ -64,12 +70,13 @@ function normal(p: Fighter, a: Action, f: number, end: number): Frame {
     if (end < 9) return cel.duck
     return 'low'
   }
-  if (f < 0 && a.age < 2 && a.fromStep && !quick) return cel.step
+  const ready = p.angry ? 'fedUp' : 'idle'
+  const settle = a.blocked ? cel.cover : cel.return
   if (leg) {
     if (f < 0) {
-      if (f < -9) return cel.return
-      if (f < -6) return cel.coil
-      if (f < -3) return cel.lift
+      if (f < -10) return a.fromStep ? cel.step : cel.return
+      if (f < (quick ? -4 : -7)) return slap ? cel.return : cel.plant
+      if (f < (quick ? -2 : -4)) return cel.lift
       return cel.knee
     }
     if (end < 0) {
@@ -77,22 +84,31 @@ function normal(p: Fighter, a: Action, f: number, end: number): Frame {
       if (slap || p.profile.id === 'paco') return
       return cel.kick
     }
-    if (miss && end < (quick ? 3 : 5)) return cel.drop
-    if (end < (miss ? 8 : 4)) return cel.lower
-    if (end < (miss ? 11 : 7)) return cel.return
-    if (end < (quick ? 12 : 15)) return cel.coil
-    return 'idle'
+    // Let the foot travel past the opponent only on a miss. On a block
+    // the shin springs back directly into a tighter chamber.
+    const recoil = end - (miss ? (quick ? 3 : 4) : 0)
+    if (recoil < 0) return cel.drop
+    if (recoil < (quick ? 2 : 4)) {
+      if (slap && miss) return cel.recover
+      return a.blocked ? cel.lower : cel.fold
+    }
+    if (recoil < (quick ? 5 : 8)) return slap ? cel.lower : cel.plant
+    if (recoil < (quick ? 9 : 13)) return settle
+    return ready
   }
   if (f < 0) {
-    if (f < -6) return cel.return
-    if (f < -2 || a.charge) return cel.coil
-    return cel.extend
+    if (f < -6) return a.fromStep ? cel.step : cel.return
+    if (f < -2 || (a.charge ?? 0) > 2) return cel.coil
+    return slap ? cel.fold : cel.extend
   }
   if (end < 0) return quick && !slap ? cel.straight : undefined
-  if (miss && end < (quick ? 2 : 5)) return cel.overshoot
-  if (end < (miss ? 6 : 3)) return cel.return
-  if (end < (quick ? 8 : 10)) return cel.coil
-  return 'idle'
+  // Only a committed cross carries enough momentum to bend at the waist.
+  // A missed jab stays high. Never reload the shoulder on the way out.
+  if (miss && !quick && end < 4) return cel.overshoot
+  if (miss && !quick && end < 9) return cel.recover
+  if (end < (quick ? (miss ? 4 : 2) : 4)) return slap ? cel.plant : cel.retract
+  if (end < (quick ? 7 : miss ? 14 : 10)) return settle
+  return ready
 }
 
 function special(p: Fighter, a: Action, f: number, end: number): Frame {
@@ -172,7 +188,16 @@ export function arcadeFrame(p: Fighter, m: Match, a: Fighter['action']): Frame {
     }
     if (!a) {
       if (p.height) return
-      if (m.age < 28) return cel.down
+      // Bridge the held final hit into the celebration, even though
+      // combat has already discarded its active hitbox.
+      const last = p.finishingAction
+      if (last && m.age >= 18 && m.age < 26 && !last.air && !last.low) {
+        if (last.key === 'kick' || last.key === 'heavy')
+          return m.age < 22 ? cel.fold : p.profile.id === 'juan' ? cel.lower : cel.plant
+        if (last.key === 'punch' || last.key === 'jab')
+          return m.age < 22 ? (p.profile.id === 'juan' ? cel.plant : cel.retract) : cel.return
+      }
+      if (m.age < 34) return cel.down
       if (m.age < 43) return cel.laugh
       if (m.age < 56) return 'victory'
       return cel.win
@@ -194,17 +219,40 @@ export function arcadeFrame(p: Fighter, m: Match, a: Fighter['action']): Frame {
   const turn = m.tick - p.turnedAt
   if (turn < 3) return cel.front
   if (turn < 6) return t.height > 45 ? cel.up : cel.return
+  if (turn < 9 && t.height <= 45) return p.vx ? cel.step : cel.return
   if (t.height > 58 && Math.abs(t.x - p.x) < 72 && !t.down) return cel.up
   if (glance && !p.vx) return (t.reaction?.grounded ?? 0) > 8 ? cel.laugh : cel.down
-  if (m.tick - p.guardReleasedAt < 4) return p.vx ? cel.step : cel.return
+  const release = m.tick - p.guardReleasedAt
+  if (release < 3 && !p.vx && !p.angry) return cel.cover
+  if (release < 6) return p.vx ? cel.step : cel.return
 }
 
-// Per-drawing root offsets, in arena units. The back foot remains in the
-// same spot through lift, extension, the missed swing, and retraction.
+// The intermediate shoe is halfway from each fighter's resting stance to
+// the pivot, measured at 170 units. Juan uses this drawing for a raised palm.
+const footPlant: Record<string, number> = {
+  churumbel: 7,
+  aj: 2,
+  coca: 7,
+  seba: 1,
+  pilar: 5,
+  lazaro: 8,
+  juan: 10,
+  emilio: 5,
+  paco: 5,
+  fede: 7,
+}
+
 export function arcadeOffset(p: Fighter, frame: number) {
-  if (frame >= cel.lift && frame <= cel.lower) return p.profile.id === 'juan' ? 6 : 16
-  if (frame === cel.straight) return 11
-  if (frame === cel.overshoot) return 12
+  const slap = p.profile.id === 'juan'
+  if (frame === cel.plant) return footPlant[p.profile.id]
+  if (frame === cel.return && !slap) return 3
+  if ((frame >= cel.lift && frame <= cel.lower) || frame === cel.fold) {
+    if (slap) return frame === cel.drop ? 17 : 6
+    return p.profile.id === 'pilar' ? 21 : 15
+  }
+  if (frame === cel.straight) return p.profile.id === 'paco' ? 5 : 9
+  if (frame === cel.overshoot) return 14
+  if (frame === cel.retract || frame === cel.recover) return 7
   if (frame === cel.extend) return 4
   if (frame === cel.sweep || frame === cel.short) return 9
   if (frame === cel.fly) return 17
@@ -223,7 +271,7 @@ export function paintArcade(
   offset: number,
 ) {
   const column = frame % 5
-  const row = Math.floor(frame / 5) + (alt ? 7 : 0)
+  const row = Math.floor((frame + (alt ? arcadeCells : 0)) / 5)
   const lift = frame === cel.tuck || frame === cel.fly ? 14 : 0
   c.drawImage(img, column * tile, row * tile, tile, tile, -size / 2 + offset, -size - lift, size, size)
 }

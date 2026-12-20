@@ -131,7 +131,10 @@ export function drawRecovery(
   const t = Math.min(1, floor / rebound)
   const rise = clamp((floor - rebound) / (duration - rebound), 0, 1)
   const distance = r.roll ? 0 : kind === 'drive' ? 12 : kind === 'throw' ? 8 : sweep ? 5 : 3
-  const slide = distance * (1 - (1 - Math.min(1, floor / 9)) ** 3) * (ko ? 1 : 1 - ease(rise))
+  // Transfer the weight back over the knee while bracing. The final defeat
+  // drawing is rooted at the simulation position, even against a wall.
+  const settle = ko ? ease((floor - 16) / 12) : ease(rise)
+  const slide = distance * (1 - (1 - Math.min(1, floor / 9)) ** 3) * (1 - settle)
   const room = r.direction > 0 ? R.width - R.edge - p.x : p.x - R.edge
   c.translate(p.face * r.direction * Math.min(slide, Math.max(0, room)), 0)
   const first = row * 3

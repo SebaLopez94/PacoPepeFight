@@ -1430,3 +1430,304 @@ canvas.sprite.animated {
   padding-top: 8px;
   color: #ffe3a2;
 }
+
+/* The pad uses physical CSS pixels, independent of the canvas transform. */
+body.tactile {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: #070619;
+  overflow: clip;
+}
+body.tactile:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background:
+    repeating-linear-gradient(124deg, #8272c909 0 2px, transparent 2px 9px),
+    radial-gradient(ellipse at 50% 70%, #281c48, #09081c 80%);
+}
+.tactile #game {
+  touch-action: manipulation;
+}
+.tactile button, #touch {
+  -webkit-touch-callout: none;
+}
+.tactile #tools button, .tactile .back {
+  min-width: 72px;
+  height: 68px;
+}
+.tactile .back .icon, .tactile #tools .icon {
+  width: 36px;
+  height: 36px;
+}
+.tactile footer {
+  justify-content: center;
+  text-align: center;
+  color: var(--gold);
+  font: bold 22px/1.3 Arial, sans-serif;
+}
+.tactile:not(.tall-menu) [data-page="home"] footer {
+  display: none;
+}
+.tactile .player-name button {
+  font-size: 19px;
+  min-height: 46px;
+}
+.tactile .map-preview button {
+  width: 68px;
+  line-height: 72px;
+}
+.tactile .net-hud {
+  bottom: 38px;
+}
+.tactile #room-code {
+  -webkit-user-select: text;
+  font-size: 34px;
+}
+.tactile #invite {
+  -webkit-user-select: all;
+}
+#touch:not([hidden]) {
+  --key: min(calc(var(--pad-width) * .067), 15dvh, 68px);
+  --disc: calc(var(--key) * 2.65);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 max(12px, 1.8vw) max(13px, 4dvh);
+  touch-action: none;
+  font: 900 clamp(10px, calc(var(--key) * .22), 15px)/1 Arial, sans-serif;
+}
+.touch-left, .touch-right {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--key) * .23);
+}
+.touch-menu, .aux button {
+  border: 1px solid #bcaddbb3;
+  border-radius: 9px;
+  background: #100e29d9;
+  box-shadow: 0 3px #040319bd;
+  padding: 0 10px;
+  height: clamp(36px, calc(var(--key) * .78), 50px);
+}
+.touch-menu {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 46px;
+  justify-content: center;
+}
+.touch-menu .icon {
+  width: 20px;
+}
+.stick {
+  position: relative;
+  width: var(--disc);
+  height: var(--disc);
+  border-radius: 50%;
+  background: radial-gradient(#4d47789e, #0b0925c9 64%);
+  box-shadow: inset 0 0 0 2px #c5bae9ab, inset 0 0 0 7px #09052077, 0 4px #07021e9c;
+}
+.stick i {
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: linear-gradient(#615b92, #2b254f);
+  border: 2px solid #958cb8;
+  box-shadow: 0 4px #09071d;
+  transform: translate(var(--dx, 0%), var(--dy, 0%));
+  pointer-events: none;
+}
+.stick button {
+  position: absolute;
+  inset: 33%;
+  font-size: 0;
+  transform: rotate(var(--angle, 0deg)) translateX(-89%);
+}
+.stick button:after {
+  content: '';
+  display: block;
+  width: 46%;
+  height: 54%;
+  margin: auto;
+  background: currentColor;
+  clip-path: polygon(0 50%, 62% 0, 100% 0, 43% 50%, 100% 100%, 62% 100%);
+}
+.stick [data-key="up"] { --angle: 90deg; }
+.stick [data-key="right"] { --angle: 180deg; }
+.stick [data-key="down"] { --angle: 270deg; }
+.stick .active { color: var(--gold); }
+.aux, .attacks {
+  width: 100%;
+  display: grid;
+  gap: calc(var(--key) * .13);
+  grid-template-columns: repeat(2, 1fr);
+}
+.aux button { padding: 0 3px; font-size: .92em; }
+.attacks {
+  grid-template-columns: repeat(3, var(--key));
+  grid-auto-rows: var(--key);
+}
+.attacks button {
+  --tint: #ff7457;
+  border-radius: 50%;
+  border: 2px solid var(--tint);
+  background: linear-gradient(#ffffff16, #06041c33), #180b24d9;
+  color: #fff9eb;
+  text-shadow: 0 1px 2px #03031e;
+  box-shadow: inset 0 -4px #0005, inset 0 2px #fff3, 0 3px #06041bc9;
+}
+.attacks :is([data-key="kick"], [data-key="heavy"]) { --tint: var(--blue); }
+.attacks [data-key="special"] { --tint: #dda6ff; }
+.attacks [data-key="super"] { --tint: var(--gold); color: var(--gold); }
+.attacks [data-key="super"].ready {
+  color: #281233;
+  background: linear-gradient(#fff48a, #ffae16);
+  text-shadow: none;
+  box-shadow: inset 0 -4px #d4681b, 0 0 17px #ffc51d85;
+}
+.attacks [data-key="super"].ready.active { background: white; }
+.touch-brand {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+.touch-brand .logo {
+  width: 48%;
+  max-width: 260px;
+  height: 75%;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  filter: drop-shadow(0 3px #070619);
+}
+.touch-right .active, .touch-menu:active {
+  transform: translateY(3px);
+  color: var(--ink);
+  text-shadow: none;
+  background: var(--tint, var(--paper));
+  box-shadow: inset 0 4px #0003;
+}
+.tall-fight #touch {
+  --key: min(calc(var(--pad-width) * .147), 12dvh, 78px);
+  --disc: calc(var(--key) * 2.62);
+  padding-inline: 3%;
+  align-items: flex-end;
+}
+.touch-tip {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  text-align: center;
+  font: 700 13px/1.5 Arial;
+  color: #d7d1ed;
+}
+.touch-tip b { color: #dda6ff; margin: 0 4px; }
+.touch-tip b + b { color: var(--gold); margin-left: 18px; }
+.tall-fight #game {
+  box-shadow: 0 5px #5b497b, 0 22px 65px #03010f;
+}
+
+/* Reflow the existing menus on a 680-unit portrait stage. */
+.tall-menu #game {
+  width: 680px;
+}
+.tall-menu #world {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 86% center;
+}
+.tall-menu #screen[data-page="home"] {
+  background: linear-gradient(#07051c77, transparent 45%, #07051c 95%);
+}
+.tall-menu .logo {
+  top: 13%;
+  left: 34px;
+}
+.tall-menu .home {
+  top: auto;
+  left: 110px;
+  bottom: 13%;
+  width: 460px;
+}
+.tall-menu .stack { gap: 22px; }
+.tall-menu .option { height: 86px; }
+.tall-menu footer { bottom: 40px; }
+.tall-menu h1 {
+  gap: 12px;
+  width: 640px;
+}
+.tall-menu h1 .type { max-width: 520px; }
+.tall-menu .layer { padding: 100px 0; }
+.tall-menu .panel { width: 630px; }
+.tall-menu .settings .row { height: 57px; font-size: 23px; }
+.tall-menu .binding { height: 49px; }
+.tall-menu .layer.draft { justify-content: center; gap: 22px; }
+.tall-menu .lineup {
+  grid-template-columns: repeat(2, 310px);
+  gap: 16px;
+  height: auto;
+}
+.tall-menu .picker {
+  grid-area: 2/1/3/3;
+  gap: 14px;
+}
+.tall-menu .showcase { height: 176px; }
+.tall-menu .preview .sprite { width: 182px; height: 182px; }
+.tall-menu .player-name { height: 58px; padding: 0 9px; }
+.tall-menu .player-name .type { max-width: 135px; }
+.tall-menu .player-name button { font-size: 17px; }
+.tall-menu .identity { height: 60px; }
+.tall-menu .identity .type { max-width: 282px; }
+.tall-menu .identity span, .tall-menu .ability { display: none; }
+.tall-menu .turn { font-size: 23px; }
+.tall-menu .roster { height: 405px; }
+.tall-menu .tile-name { font-size: 18px; }
+.tall-menu .layer.stage-picker {
+  justify-content: center;
+  gap: 55px;
+  background: linear-gradient(#06041c9e, #07051c8a 46%, #07051c 95%);
+}
+.tall-menu .stage-picker h1 { position: static; }
+.tall-menu .stage-caption { width: 580px; flex-direction: column; text-align: center; border: 0; padding: 0; }
+.tall-menu .stages {
+  width: 610px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 28px;
+}
+.tall-menu .stage img { height: 175px; }
+.tall-menu .stage-info { padding-inline: 3px; }
+.tall-menu .fighters { gap: 10px; }
+.tall-menu .fighter { width: 278px; text-align: center; }
+.tall-menu .versus { font-size: 44px; }
+.tall-menu .banter, .tall-menu .pause-quip { max-width: 590px; text-align: center; }
+.tall-menu .layer.result, .tall-menu .portal { flex-direction: column; gap: 26px; }
+.tall-menu .winner-art { height: 182px; }
+.tall-menu .champion p { padding: 9px; }
+.tall-menu .verdict { gap: 17px; }
+.tall-menu .portal article { width: 560px; height: 373px; }
+.tall-menu .net-info { text-align: center; max-width: 590px; }
+.tall-menu .ring { display: grid; grid-template-columns: 285px 285px; }
+.tall-menu .net-fighter { width: 100%; height: 214px; }
+.tall-menu .venue { grid-area: 2/1/3/3; justify-self: center; width: 450px; }
+.tall-menu .net-roster { width: 590px; flex-wrap: wrap; }
+.tall-menu .room-top { gap: 14px; }
+.tall-menu #screen[data-page="guide"] .guide-actions { width: 650px; flex-direction: column; }
+.tall-menu #screen[data-page="guide"] .guide-actions .option { width: 490px; height: 72px; }
+.tall-menu #screen[data-page="guide"] .panel { width: 650px; padding: 15px; }
+.tall-menu #screen[data-page="guide"] .combat-guide { grid-template-columns: 1fr; }
+.tall-menu .combat-guide aside { grid-area: auto; }
+.tactile .guide kbd { padding: 0 3px; margin: 0; }
+.tactile .guide section { grid-template-columns: 1.65fr 1.15fr .8fr; }
+.tall-menu .guide, .tall-menu #screen[data-page="guide"] .techniques {
+  grid-template-columns: 1.65fr 1.15fr .8fr;
+}

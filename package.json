@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "npm run build && node scripts/serve.mjs",
     "check:online": "node tests/online.cjs",
+    "check:mobile": "node tests/mobile.cjs",
     "check:audio": "node tests/audio.cjs",
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.ts",
