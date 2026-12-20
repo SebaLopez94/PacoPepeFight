@@ -18,9 +18,20 @@ async function run() {
       }
     })
     await p.goto(pathToFileURL(process.cwd() + '/PacoPepeFights.html').href)
+    // Wait for the simulated fighter to recover, even when Chrome drops frames.
+    await p.evaluate(async () => {
+      const { Match } = await import('game/combat.ts')
+      const step = Match.prototype.step
+      Match.prototype.step = function (...args) {
+        const result = step.apply(this, args)
+        const rival = this.players[1]
+        window.rivalReady = !this.finale && !this.freeze && !rival.stun && !rival.down && !rival.action
+        return result
+      }
+    })
     const press = (key) => p.keyboard.press(key)
-    const shot = (name) => p.screenshot({path: '.qa/pilar-' + name + '.png'})
-    const label = (name) => p.waitForFunction(t => window.labels.has(t), name, {timeout: 5000})
+    const shot = (name) => p.screenshot({ path: '.qa/pilar-' + name + '.png' })
+    const label = (name) => p.waitForFunction((t) => window.labels.has(t), name, { timeout: 5000 })
     await p.getByRole('button', { name: 'Jugar' }).click()
     await p.getByRole('button', { name: 'Entrenamiento' }).click()
     const slot = Number(await p.getByRole('button', { name: 'Pilar' }).getAttribute('data-slot'))
@@ -57,7 +68,7 @@ async function run() {
     await label('4 GOLPES')
     await label('¡SIN RECREO!')
     await shot('finish')
-    await p.waitForTimeout(1250)
+    await p.waitForFunction(() => window.rivalReady, undefined, { timeout: 8000 })
     await p.evaluate(() => window.labels.clear())
     await press('i')
     await label('¡SIN RECREO!')

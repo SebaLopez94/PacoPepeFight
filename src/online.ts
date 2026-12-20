@@ -1,3 +1,4 @@
+import { ranges } from './preferences.ts'
 import type { Settings } from './content.ts'
 import type { Selection } from './roster.ts'
 import { Match } from './combat.ts'
@@ -40,18 +41,22 @@ export class Session {
     this.settings = structuredClone(settings)
     this.draft = draft
     draft.reset('versus')
-    this.peer = new Peer(id, {
-      status: () => {
-        if (this.peer.online) this.sync('hello')
-        nav.update()
+    this.peer = new Peer(
+      id,
+      {
+        status: () => {
+          if (this.peer.online) this.sync('hello')
+          nav.update()
+        },
+        error: nav.error,
+        message: (m) => this.receive(m),
+        input: (frame, mask) => {
+          if (!this.game || this.state !== 'playing') return
+          if (!this.game.receive(frame, mask)) this.fail()
+        },
       },
-      error: nav.error,
-      message: (m) => this.receive(m),
-      input: (frame, mask) => {
-        if (!this.game || this.state !== 'playing') return
-        if (!this.game.receive(frame, mask)) this.fail()
-      },
-    }, draft.scope)
+      draft.scope,
+    )
   }
   get rules() {
     return this.settings
@@ -143,7 +148,8 @@ export class Session {
   private receive(m: Record<string, unknown>) {
     const rival = 1 - this.peer.seat
     if (m.t === 'end' && this.game && this.state === 'playing') {
-      this.otherScore = String(m.score)
+      if (typeof m.score !== 'string' || !/^[0-3]-[0-3]$/.test(m.score)) return this.fail()
+      this.otherScore = m.score
       if (this.localFinished) this.finish()
       return
     }
@@ -156,7 +162,8 @@ export class Session {
       }
       return
     }
-    if (this.state !== 'room' || !['hello', 'lock', 'pick'].includes(String(m.t))) return
+    if (this.state !== 'room' || typeof m.t !== 'string' || !['hello', 'lock', 'pick'].includes(m.t))
+      return
     if (m.version !== simulationVersion || m.scope !== this.draft.scope) {
       this.peer.close()
       return this.nav.error('Versiones de juego distintas. Actualizad la página y cread otra sala.')
@@ -165,10 +172,10 @@ export class Session {
     if (rival === 0) {
       if (
         !index(m.map, this.draft.stages.length) ||
-        !index(m.seconds, 121) ||
-        m.seconds < 30 ||
-        !index(m.wins, 4) ||
-        !m.wins
+        !index(m.seconds, ranges.seconds[1] + 1) ||
+        m.seconds < ranges.seconds[0] ||
+        !index(m.wins, ranges.wins[1] + 1) ||
+        m.wins < ranges.wins[0]
       )
         return this.fail()
       this.stage = m.map

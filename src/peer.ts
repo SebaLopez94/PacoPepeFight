@@ -1,3 +1,4 @@
+import limits from '../contracts/limits.json' with { type: 'json' }
 import { Relay } from './relay.ts'
 
 const messages: Record<number, string> = {
@@ -71,9 +72,9 @@ export class Peer {
   waiting = false
   expires = 0
 
-  private scope:string
-  constructor(id: string, hooks: Hooks, scope='paco:1:1:1') {
-    this.scope=scope
+  private scope: string
+  constructor(id: string, hooks: Hooks, scope: string) {
+    this.scope = scope
     this.id = id
     this.seat = id ? 1 : 0
     this.hooks = hooks
@@ -123,18 +124,18 @@ export class Peer {
   }
 
   private async host(stop: AbortSignal) {
-    const created = await signal('create', { version: 2, scope:this.scope }, stop)
+    const created = await signal('create', { version: 2, scope: this.scope }, stop)
     this.id = created.id
     this.key = created.key
     this.waiting = true
-    this.expires = Date.now() + 300000
+    this.expires = Date.now() + limits.inviteMs
     this.hooks.status()
     let failures = 0
     while (!stop.aborted) {
       if (Date.now() > this.expires) throw new RoomError(404)
       await new Promise((resolve) => setTimeout(resolve, document.hidden ? 4000 : 2100))
       try {
-        const answer = await signal('poll', { id: this.id, key: this.key }, stop)
+        const answer = await signal('poll', { id: this.id, key: this.key, scope: this.scope }, stop)
         if (answer.joined) return
         failures = 0
       } catch (e) {
@@ -143,7 +144,7 @@ export class Peer {
     }
   }
   private async join(stop: AbortSignal) {
-    const storage = 'paco:join:' + this.id
+    const storage = this.scope + ':join:' + this.id
     let key = ''
     try {
       key = sessionStorage.getItem(storage) || ''
@@ -156,7 +157,7 @@ export class Peer {
     try {
       sessionStorage.setItem(storage, key)
     } catch {}
-    await signal('join', { id: this.id, guest: key, scope:this.scope }, stop)
+    await signal('join', { id: this.id, guest: key, scope: this.scope }, stop)
   }
   async connect() {
     const stop = this.abort.signal
@@ -167,7 +168,7 @@ export class Peer {
       this.waiting = false
       this.hooks.status()
       this.relay = new Relay(
-        { id: this.id, seat: this.seat, key: this.key, scope:this.scope },
+        { id: this.id, seat: this.seat, key: this.key, scope: this.scope },
         {
           open: () => {
             this.lastSeen = performance.now()
@@ -199,10 +200,11 @@ export class Peer {
     clearInterval(this.timer)
     if (this.online) this.send({ t: 'bye' })
     this.relay?.close()
-    if (this.seat === 0 && this.key) void signal('close', { id: this.id, key: this.key }).catch(() => {})
+    if (this.seat === 0 && this.key)
+      void signal('close', { id: this.id, key: this.key, scope: this.scope }).catch(() => {})
     if (this.seat === 1 && this.online) {
       try {
-        sessionStorage.removeItem('paco:join:' + this.id)
+        sessionStorage.removeItem(this.scope + ':join:' + this.id)
       } catch {}
     }
   }

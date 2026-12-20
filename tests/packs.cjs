@@ -51,6 +51,7 @@ async function test() {
     await p.keyboard.press('Enter')
     await screen(p, 'fight')
     await p.waitForTimeout(2600)
+    assert.match(await p.locator('#fight-status').textContent(), /Nitro/)
     await p.screenshot({ path: '.qa/pack-fight.png' })
     await p.keyboard.press('Escape')
     await press(p, 'Cómo jugar')
@@ -62,6 +63,10 @@ async function test() {
     data.fighters = data.fighters.slice(0, 2)
     data.stages = data.stages.slice(0, 1)
     data.title = 'Liga invitada'
+    data.accent = '#000000'
+    data.fighters[0].name = '純 & Sol'
+    data.fighters[0].art.alternate = 'bot-19.webp'
+    const requestStart = paths.length
     data.online = false
     data.contentVersion++
     delete data.fighters[1].rivals
@@ -69,14 +74,39 @@ async function test() {
     await p.goto(url)
     await screen(p, 'home')
     assert.equal(await p.title(), data.title)
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+    assert.notEqual(
+      await p.locator('#game').evaluate((el) => getComputedStyle(el).getPropertyValue('--gold').trim()),
+      '#000000',
+    )
+    await p.keyboard.press('Tab')
+    await p.keyboard.press('ArrowDown')
+    assert.equal(await p.locator(':focus').getAttribute('aria-label'), 'Ajustes')
+    await p.keyboard.press('Enter')
+    await screen(p, 'settings')
+    await p.keyboard.press('Tab')
+    const focused = await p.locator(':focus').getAttribute('data-id')
+    assert.ok(focused)
+    await p.keyboard.press('ArrowRight')
+    assert.equal(await p.locator(':focus').getAttribute('data-id'), focused)
+    await p.keyboard.press('Escape')
     await press(p, 'Jugar')
     assert.equal(await p.getByText('Jugar online').count(), 0)
+    await press(p, 'Cómo jugar')
+    await p.keyboard.press('Escape')
+    assert.equal(await p.locator('button.selected').getAttribute('aria-label'), 'Cómo jugar')
     await press(p, 'Contra CPU')
     assert.equal(await p.locator('.slot:not(:disabled)').count(), 2)
+    assert.equal(await p.locator('.slot[aria-pressed=true]').count(), 1)
+    assert.equal(await p.locator('.preview.red .identity text').textContent(), '純 & Sol')
     await p.keyboard.press('ArrowUp')
+    await p.waitForFunction(() => document.querySelector('.preview.blue canvas.animated'))
+    assert.ok(paths.slice(requestStart).some((path) => path.endsWith('bot-19.webp')))
     await press(p, 'Tuerca')
     await screen(p, 'stage')
     assert.equal(await p.locator('.stage').count(), 1)
+    assert.ok(!paths.slice(requestStart).some((path) => path.endsWith('bot-9.webp')))
+    await p.emulateMedia({ reducedMotion: 'no-preference' })
     await p.unrouteAll()
     const guest = await client(true)
     for (const page of [p, guest]) {
@@ -107,6 +137,51 @@ async function test() {
       await press(p, 'Entrenamiento')
       await press(p, 'Rayo')
       await screen(p, 'stage')
+      // Exercise the real renderer with only the exported graphics. A preset
+      // must never need the original game's portraits or cinematic sheets.
+      const exercised = await p.evaluate(async () => {
+        const { AssetStore, loadGame } = await import('game/assets.ts')
+        const { Match } = await import('game/combat.ts')
+        const { Renderer } = await import('game/renderer.ts')
+        const { defaults, input, palette } = await import('game/content.ts')
+        const game = await loadGame()
+        const store = new AssetStore(game)
+        await store.preload()
+        const settings = defaults()
+        const canvas = document.createElement('canvas')
+        canvas.width = 1280
+        canvas.height = 720
+        const renderer = new Renderer(canvas, store.images, settings)
+        const results = []
+        for (const [i, profile] of game.fighters.entries()) {
+          const pair = [profile, game.fighters[(i + 1) % game.fighters.length]]
+          store.select(pair)
+          for (let n = 0; n < 150 && !pair.every((_, j) => store.images[palette(pair, j)]); n++) {
+            await new Promise((resolve) => setTimeout(resolve, 10))
+          }
+          if (!pair.every((_, j) => store.images[palette(pair, j)]))
+            throw Error('Missing palette ' + profile.id)
+          renderer.arena = game.stages[i % game.stages.length]
+          renderer.reset()
+          renderer.resize(i % 2 ? 300 : 0)
+          const match = new Match('versus', settings, pair)
+          match.phase = 'playing'
+          const [a, b] = match.players
+          a.x = 280
+          b.x = 330
+          a.energy = 100
+          const life = b.hp
+          for (let tick = 0; tick < 200; tick++) {
+            match.step([tick ? input() : input(['super'], ['super']), input()])
+            renderer.effects(match)
+            if (tick % 10 === 0 || match.events.length)
+              renderer.fight(match, 1000 + (tick * 1000) / 60, 0)
+          }
+          if (b.hp < life) results.push(profile.id)
+        }
+        return results
+      })
+      assert.equal(new Set(exercised).size, 20)
     }
     await p.route('**/packs/liga/game.json', (route) =>
       route.fulfill({ json: { ...data, gameId: 'otra' } }),

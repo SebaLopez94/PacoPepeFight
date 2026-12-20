@@ -1,8 +1,8 @@
 import type { Fighter, Match } from './combat.ts'
-import type { Clip, SpriteSpec } from './packs.ts'
+import type { Clip, SpriteSpec } from './pack-schema.ts'
 import type { Move } from './content.ts'
 import { palette, rules } from './content.ts'
-import { drawCel } from './sprites.ts'
+import { drawCel, tile } from './sprites.ts'
 
 type Pen = CanvasRenderingContext2D
 type Art = Record<string, HTMLImageElement>
@@ -39,8 +39,8 @@ function paint(
     c,
     atlas,
     clipFrame(clip, tick, move),
-    -size / 2 + ((clip.x ?? 0) * size) / 224,
-    -size + ((clip.y ?? 0) * size) / 224,
+    -size / 2 + ((clip.x ?? 0) * size) / tile,
+    -size + ((clip.y ?? 0) * size) / tile,
     size,
   )
 }
@@ -55,6 +55,15 @@ export function previewAtlas(
   paint(c, img, portrait, spec.clips.idle, size, seconds * rules.hz)
 }
 
+function restingPose(p: Fighter) {
+  if (p.down) return 'ko'
+  if (p.stun) return 'hurt'
+  if (p.guard) return 'guard'
+  if (p.height) return 'jump'
+  if (p.low) return 'low'
+  return p.vx ? 'walk' : 'idle'
+}
+
 export function paintFighter(c: Pen, art: Art, m: Match, p: Fighter, progress: number) {
   const spec = p.profile.sprites!
   const clips = spec.clips
@@ -62,27 +71,11 @@ export function paintFighter(c: Pen, art: Art, m: Match, p: Fighter, progress: n
   const end = m.phase === 'outro' || m.phase === 'finished'
   const a = end || p.stun ? undefined : p.action
   const move = a && p.moves[a.key]
-  let pose = end
-    ? m.winner === p.id
-      ? 'victory'
-      : 'ko'
-    : p.down
-      ? 'ko'
-      : p.stun
-        ? 'hurt'
-        : p.guard
-          ? 'guard'
-          : p.height
-            ? 'jump'
-            : p.low
-              ? 'low'
-              : p.vx
-                ? 'walk'
-                : 'idle'
+  let pose = end ? (m.winner === p.id ? 'victory' : 'ko') : restingPose(p)
   if (a) {
     const limb = a.key === 'heavy' || a.key === 'kick' ? 'Kick' : 'Punch'
     const variant = (a.air ? 'air' : a.low ? 'low' : '') + limb
-    pose = clips[variant] ? variant : a.key
+    pose = ['jab', 'punch', 'kick', 'heavy'].includes(a.key) && clips[variant] ? variant : a.key
   }
   c.save()
   const t = m.tick + progress

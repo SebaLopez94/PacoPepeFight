@@ -1,9 +1,9 @@
+import { FightAnnouncements, menuAccent, rememberFocus } from './accessibility.ts'
 import { loadGame, AssetStore } from './assets.ts'
-import { previewAtlas } from './atlas.ts'
+import { FighterPreviews } from './previews.ts'
 import { comboButtons, styles } from './styles.ts'
 import { loserLine, side } from './ringside.ts'
-import { actions, buttons, defaults, input, palette, rules as R } from './content.ts'
-import { drawStance } from './stance.ts'
+import { actions, buttons, defaults, input, rules as R } from './content.ts'
 import type { Button, Mode } from './content.ts'
 import { Controllers, browserPads, padLabels } from './gamepads.ts'
 import { TouchControls, touchLabels } from './touch.ts'
@@ -13,7 +13,7 @@ import { Match } from './combat.ts'
 import { Renderer } from './renderer.ts'
 import { Sound } from './audio.ts'
 import { readSettings, saveSettings, keyName, ranges } from './preferences.ts'
-import { pixel, logo, icon, configureBrand } from './lettering.ts'
+import { pixel, logo, icon, configureBrand, escapeText } from './lettering.ts'
 import { Session } from './online.ts'
 import { cleanCode, entrance, meter, room, roomCode } from './lobby.ts'
 import { encode } from './rollback.ts'
@@ -24,30 +24,33 @@ const el = (id: string) => document.getElementById(id)!
 const game = el('game'),
   screen = el('screen'),
   tools = el('tools')
+const announcements = new FightAnnouncements(el('fight-status'))
 const pack = await loadGame()
 const arenas = pack.stages
 const sources = pack.sources
 const store = new AssetStore(pack)
+const previews = new FighterPreviews()
 const images = store.images
 document.title = pack.title
 game.setAttribute('aria-label', pack.title)
-game.style.setProperty('--gold', pack.accent)
+game.style.setProperty('--gold', menuAccent(pack.accent))
 const custom = !!pack.fighters[0].sprites
-if(custom) {
+if (custom) {
   game.classList.add('custom-game')
-  configureBrand(pack.title,sources.logo)
+  configureBrand(pack.title, sources.logo)
 }
 const settings = readSettings(),
   audio = new Sound(settings)
-const tactile = matchMedia('(pointer: coarse)').matches ||
+const tactile =
+  matchMedia('(pointer: coarse)').matches ||
   (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches)
 const touch = tactile ? new TouchControls(el('touch'), back) : undefined
 document.body.classList.toggle('tactile', tactile)
-const draft = new Selection(pack.fighters,arenas,pack.scope)
+const draft = new Selection(pack.fighters, arenas, pack.scope)
 if (touch) el('assets').remove()
 await store.preload()
 const view = new Renderer(el('world') as HTMLCanvasElement, images, settings)
-view.arena = custom ? arenas[0] : arenas[1] ?? arenas[0]
+view.arena = custom ? arenas[0] : (arenas[1] ?? arenas[0])
 const frameMeter = new FrameMeter()
 const stats = el('frame-stats')
 let showStats = false
@@ -119,12 +122,14 @@ function updateTools() {
         count +
         '</button>'
       : ''
+  const restore = rememberFocus(tools)
   tools.innerHTML =
     page === 'fight'
       ? ''
       : badge +
         tool('sound', settings.mute ? 'Activar sonido' : 'Silenciar', settings.mute ? 'mute' : 'sound') +
         (document.fullscreenEnabled || !touch ? tool('full', 'Pantalla completa', 'full') : '')
+  restore?.()
 }
 function persist() {
   if (!saveSettings(settings)) notify('Ajustes solo para esta sesión')
@@ -166,6 +171,7 @@ function go(next: Page, index = 0) {
   pads.clear()
   refreshHints()
   el('notice').textContent = ''
+  if (next !== 'fight') announcements.clear()
   page = next
   if (touch) {
     touch.show(next === 'fight', !!session)
@@ -242,7 +248,7 @@ function back() {
         go('guide', 1)
         break
       }
-      go(guideReturn, guideReturn === 'pause' ? 1 : 4)
+      go(guideReturn, guideReturn === 'pause' ? 1 : -1)
       break
     case 'results':
       go('home')
@@ -261,11 +267,15 @@ function start() {
 function select(index: number) {
   const n = choices.length
   if (!n) return
-  cursor = (index + n) % n
+  cursor = ((index % n) + n) % n
   if (page === 'stage') {
     view.arena = arenas[cursor]
     const caption = screen.querySelector<HTMLElement>('.stage-caption')!
-    caption.innerHTML = pixel(view.arena.name, 30) + '<span>' + (view.arena.line ?? stageLines[view.arena.image]) + '</span>'
+    caption.innerHTML =
+      pixel(view.arena.name, 30) +
+      '<span>' +
+      escapeText(view.arena.line ?? stageLines[view.arena.image]) +
+      '</span>'
     screen
       .querySelectorAll<HTMLElement>('.stage')
       .forEach((card, i) => card.setAttribute('aria-pressed', String(i === cursor)))
@@ -445,7 +455,8 @@ function refreshPicks() {
   el('notice').textContent = ''
   audio.play('move')
   updateSelection(screen, draft)
-  if(custom) store.select(draft.picks)
+  previews.bind(screen, draft.picks)
+  if (custom) store.select(draft.picks)
 }
 function draftKey(code: string) {
   if (code === 'KeyC' && mode !== 'versus') {
@@ -620,7 +631,13 @@ function bindings() {
         }),
       )
       rows +=
-        '<button class="binding" data-id="' +
+        '<button class="binding" aria-label="Jugador ' +
+        (i + 1) +
+        ', ' +
+        buttons[a] +
+        ', ' +
+        (capture && cursor === id ? 'Pulsa una tecla' : keyName(settings.keys[i][a])) +
+        '" data-id="' +
         id +
         '">' +
         (capture && cursor === id ? 'PULSA TECLA' : keyName(settings.keys[i][a])) +
@@ -686,7 +703,9 @@ function comboKeys(i: number, route = match.players[i].style.route) {
   return route.map((k) => {
     if (touch && !i) {
       if (k === 'grab') return touchLabels.grab
-      return comboButtons[k]!.map(key => touchLabels[key === 'right' && p.face < 0 ? 'left' : key]).join('+')
+      return comboButtons[k]!.map(
+        (key) => touchLabels[key === 'right' && p.face < 0 ? 'left' : key],
+      ).join('+')
     }
     if (pad && k === 'grab') return (pad === 'PlayStation' ? padLabels.play : padLabels.xbox).grab
     return comboButtons[k]!.map((key) => {
@@ -713,23 +732,31 @@ function guide() {
             '"><strong>J' +
             (i + 1) +
             ' · ' +
-            f.name +
+            escapeText(f.name) +
             ' / ' +
-            style.name +
+            escapeText(style.name) +
             '</strong><div>' +
             comboKeys(i)
               .map((x) => '<kbd>' + x + '</kbd>')
               .join(' › ') +
             '</div><span>' +
             style.detail +
-            (!f.sprites && f.rig === 'seba' ? ' Atrás + ' + comboKeys(i,['slipper'])[0] + ' lanza la cara B, que acelera.' : '') +
-            (!f.sprites && f.rig === 'lazaro' ? ' Atrás + ' + comboKeys(i, ['slipper'])[0] + ' lanza el dron rasante. Salta o bloquea.' : '') +
-            '</span><small class="payoff">Remate con ' + style.label + ' <kbd>' +
+            (!f.sprites && f.rig === 'seba'
+              ? ' Atrás + ' + comboKeys(i, ['slipper'])[0] + ' lanza la cara B, que acelera.'
+              : '') +
+            (!f.sprites && f.rig === 'lazaro'
+              ? ' Atrás + ' + comboKeys(i, ['slipper'])[0] + ' lanza el dron rasante. Salta o bloquea.'
+              : '') +
+            '</span><small class="payoff">Remate con ' +
+            style.label +
+            ' <kbd>' +
             comboKeys(i, [style.follow])[0] +
             '</kbd> · ' +
             style.hint +
             '</small><small>' +
-            [f.moves.slipper, f.moves.ram, f.moves.upper, f.moves.super].map((m) => m.name).join(' · ') +
+            [f.moves.slipper, f.moves.ram, f.moves.upper, f.moves.super]
+              .map((m) => escapeText(m.name))
+              .join(' · ') +
             '</small></div>'
           )
         })
@@ -757,19 +784,23 @@ function guide() {
       })
       .join('')
   if (advanced) {
-    const sequence = (name:string,...keys:Button[]) => line(name,...keys).replaceAll(' + ', ' → ')
-    return layer('Técnicas de combate',
+    const sequence = (name: string, ...keys: Button[]) => line(name, ...keys).replaceAll(' + ', ' → ')
+    return layer(
+      'Técnicas de combate',
       '<div class="panel guide techniques"><section><span>Movimiento</span><b class="red">J1</b><b class="blue">J2</b>' +
-      sequence('Tras conectar el gancho · combo aéreo', 'jab', 'punch') +
-      sequence('Patada fuerte a la pared y remate', 'heavy', 'jab') +
-      line('Cancelar especial en curso · 25 %', 'taunt') +
-      line('Rompecombos desde el 2.º golpe · 50 %', 'punch', 'heavy') +
-      line('Mantén y suelta cuando el aro sea dorado', 'punch','heavy').replaceAll(' + ',' / ') +
-      line('Al caer · elige dirección o suelta', 'left','right').replaceAll(' + ',' / ') +
-      '</section><p>El gancho permite dos golpes extra. La pared permite uno tras una patada fuerte o embestida.</p>' +
-      '<p>Para una contra perfecta, conecta un golpe normal en los tres últimos fotogramas de preparación del rival.</p>' +
-      '<p>La carga da un 35 % más de daño. Las definitivas no se pueden cancelar.</p></div>' +
-      menu([option('Volver',back)]),hints(),'compact')
+        sequence('Tras conectar el gancho · combo aéreo', 'jab', 'punch') +
+        sequence('Patada fuerte a la pared y remate', 'heavy', 'jab') +
+        line('Cancelar especial en curso · 25 %', 'taunt') +
+        line('Rompecombos desde el 2.º golpe · 50 %', 'punch', 'heavy') +
+        line('Mantén y suelta cuando el aro sea dorado', 'punch', 'heavy').replaceAll(' + ', ' / ') +
+        line('Al caer · elige dirección o suelta', 'left', 'right').replaceAll(' + ', ' / ') +
+        '</section><p>El gancho permite dos golpes extra. La pared permite uno tras una patada fuerte o embestida.</p>' +
+        '<p>Para una contra perfecta, conecta un golpe normal en los tres últimos fotogramas de preparación del rival.</p>' +
+        '<p>La carga da un 35 % más de daño. Las definitivas no se pueden cancelar.</p></div>' +
+        menu([option('Volver', back)]),
+      hints(),
+      'compact',
+    )
   }
   return layer(
     'Cómo jugar',
@@ -801,10 +832,16 @@ function guide() {
       '</p>' +
       (paused ? '<aside>' + tips + '</aside>' : '') +
       '</div>' +
-      menu([option('Volver', back),option('Técnicas de combate', () => {
-        advanced=true
-        go('guide')
-      })],'guide-actions'),
+      menu(
+        [
+          option('Volver', back),
+          option('Técnicas de combate', () => {
+            advanced = true
+            go('guide')
+          }),
+        ],
+        'guide-actions',
+      ),
     hints(),
     'compact',
   )
@@ -822,7 +859,7 @@ function fighters() {
       spritePreview(draft, i) +
       pixel(draft.picks[i].name, draft.picks[i].name.length > 12 ? 17 : 23) +
       '<small class="small">' +
-      draft.picks[i].title +
+      escapeText(draft.picks[i].title) +
       '</small>' +
       '</div>',
   )
@@ -839,12 +876,12 @@ function stages() {
   const cards = arenas
     .map(
       (a, i) => `
-    <button class="stage" data-id="${i}" aria-label="${a.name}">
+    <button class="stage" data-id="${i}" aria-label="${escapeText(a.name)}">
       <img src="${sources[a.image]}" alt="">
       <span class="stage-no">0${i + 1}</span>
       <span class="stage-info">
         ${pixel(a.name, 16)}
-        <span class="small">${a.place} · ${a.time}</span>
+        <span class="small">${escapeText(a.place)} · ${escapeText(a.time)}</span>
       </span>
     </button>`,
     )
@@ -867,10 +904,10 @@ function resultScreen() {
         ? '«¡Y AHORA TRAE LA CUENTA, COMPI!»'
         : 'Juan vuelve a la mesa. La croqueta sigue caliente.'
       : '«' + winner.win + '»'
-  const excuse = loserLine(match)
+  const excuse = escapeText(loserLine(match))
   const silent = !loser.sprites && loser.rig === 'juan' && !match.players[l].angry
   const name = (i: number) =>
-    `<span class="${i ? 'blue' : 'red'}">${side(match, i)} · ${match.fighters[i].name}</span>`
+    `<span class="${i ? 'blue' : 'red'}">${side(match, i)} · ${escapeText(match.fighters[i].name)}</span>`
   const actions = session
     ? menu([
         option(
@@ -884,13 +921,13 @@ function resultScreen() {
   return `<div class="layer result" style="--champ:var(--${w ? 'blue' : 'red'})">
     <div class="champion">
       <div class="winner-art" style="background-image:var(--art-${winner.portrait})"></div>
-      <strong>${side(match, w)} · ${winner.name}</strong>
-      <p>${quote}</p>
+      <strong>${side(match, w)} · ${escapeText(winner.name)}</strong>
+      <p>${escapeText(quote)}</p>
     </div>
     <div class="verdict">
       ${heading('Victoria')}
       <div class="final-score">${name(0)}<b>${match.score.join(' – ')}</b>${name(1)}</div>
-      <div class="excuse"><strong>La excusa de ${loser.name}</strong>
+      <div class="excuse"><strong>La excusa de ${escapeText(loser.name)}</strong>
         <p>${silent ? excuse : '«' + excuse + '»'}</p>
       </div>
       ${actions}
@@ -1080,7 +1117,7 @@ function pageHtml() {
       choices = session ? [] : [option('Saltar', start)]
       return layer(
         view.arena.name,
-        fighters() + '<p class="banter">«' + draft.picks[0].intro + '»</p>',
+        fighters() + '<p class="banter">«' + escapeText(draft.picks[0].intro) + '»</p>',
         '',
       )
     case 'fight':
@@ -1124,10 +1161,14 @@ function pageHtml() {
         '<div class="panel"><h2 class="gold">' +
           pixel(pack.title, 24) +
           '</h2><br>Luchadores · ' +
-          draft.fighters.map((f) => f.name).join(' · ') +
+          draft.fighters.map((f) => escapeText(f.name)).join(' · ') +
           '<br>Escenarios · ' +
-          arenas.map((a) => a.name).join(' · ') +
-          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">' + pack.title + ' · v0.21</span></div>' +
+          arenas.map((a) => escapeText(a.name)).join(' · ') +
+          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">' +
+          escapeText(pack.title) +
+          ' · v' +
+          game.dataset.version +
+          '</span></div>' +
           menu([option('Volver', back)]),
       )
     case 'results':
@@ -1138,6 +1179,7 @@ function render() {
   const changed = screen.dataset.page !== page
   if (changed && page === 'results') view.resultsBackdrop()
   screen.dataset.page = page
+  const restore = changed ? undefined : rememberFocus(screen)
   choices = []
   screen.innerHTML =
     pageHtml() +
@@ -1145,11 +1187,14 @@ function render() {
       ? ''
       : '<button class="back" aria-label="Volver">' + icon('back') + '</button>')
   if (page === 'select') {
-    if(custom) store.select(draft.picks)
+    if (custom) store.select(draft.picks)
     updateSelection(screen, draft)
   }
+  if (page === 'select' || page === 'versus') previews.bind(screen, draft.picks)
+  else previews.clear()
   if (!changed) screen.querySelector<HTMLElement>('.layer')?.classList.add('steady')
   select(cursor)
+  restore?.()
   updateTools()
 }
 // Do not hand a stationary cursor to J2 when a click locks J1.
@@ -1211,7 +1256,7 @@ screen.onclick = (e) => {
   if (b) {
     select(Number(b.dataset.id))
     const r = b.getBoundingClientRect()
-    run(e.clientX < r.left + r.width * 0.68 && b.classList.contains('row') ? -1 : 1)
+    run(e.detail > 0 && e.clientX < r.left + r.width * 0.68 && b.classList.contains('row') ? -1 : 1)
   }
 }
 function highlight() {
@@ -1225,7 +1270,12 @@ if (touch) window.addEventListener('pointerup', () => audio.unlock())
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.code === 'F11') return
   audio.unlock()
-  if (e.code === 'Tab') return
+  if (
+    e.code === 'Tab' ||
+    e.isComposing ||
+    (!capture && /^F\d+$/.test(e.code) && !['F2', 'F3'].includes(e.code))
+  )
+    return
   if (page === 'online' && e.target instanceof HTMLInputElement && e.code !== 'Escape') {
     if (e.key === 'Enter' && !e.repeat) {
       e.preventDefault()
@@ -1237,6 +1287,15 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault()
   if (e.code === 'Escape') {
     if (!e.repeat) back()
+    return
+  }
+  if (
+    !capture &&
+    (e.code === 'Enter' || e.code === 'Space') &&
+    e.target instanceof HTMLButtonElement &&
+    e.target.matches(':focus-visible')
+  ) {
+    if (!e.repeat) e.target.click()
     return
   }
   if (session && page === 'room') {
@@ -1265,11 +1324,7 @@ window.addEventListener('keydown', (e) => {
   highlight()
   if (page === 'select' && draftKey(e.code)) return
   if (e.code === 'Enter' || e.code === 'Space') {
-    if (!e.repeat) {
-      const target = e.target as HTMLElement
-      if (target instanceof HTMLButtonElement && target.matches(':focus-visible')) target.click()
-      else run()
-    }
+    if (!e.repeat) run()
     return
   }
   const arrow = e.code.startsWith('Arrow')
@@ -1280,7 +1335,7 @@ window.addEventListener('keydown', (e) => {
 })
 function navigate(horizontal: boolean, dir: number) {
   if (page === 'versus') return
-  if (page === 'stage') screen.querySelector<HTMLElement>('button:focus')?.blur()
+  const focused = screen.querySelector('button:focus-visible')
   if (horizontal && page === 'settings' && cursor < Object.keys(settingNames).length) {
     run(dir)
     return
@@ -1292,6 +1347,8 @@ function navigate(horizontal: boolean, dir: number) {
     if (next < 0 || next >= last) next = last
   }
   select(next)
+  if (focused)
+    screen.querySelector<HTMLButtonElement>('[data-id="' + cursor + '"]')?.focus({ preventScroll: true })
   audio.play('move')
 }
 window.addEventListener('keyup', (e) => {
@@ -1335,19 +1392,6 @@ function inputs() {
 }
 let last = performance.now()
 const clock = new FixedClock()
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-function previewStances(now: number) {
-  const picks = draft.picks
-  for (const canvas of screen.querySelectorAll<HTMLCanvasElement>('canvas.sprite')) {
-    const i = Number(canvas.dataset.player)
-    const c = canvas.getContext('2d')!
-    c.setTransform(1, 0, 0, 1, canvas.width / 2, canvas.height)
-    c.clearRect(-canvas.width / 2, -canvas.height, canvas.width, canvas.height)
-    if(picks[i].sprites) previewAtlas(c,images[palette(picks,i)],images[picks[i].portrait],picks[i].sprites!,canvas.width,reducedMotion.matches ? 0 : now/1000)
-    else drawStance(c, images[palette(picks, i)], picks[i].rig, 'idle', canvas.width, now / 1000, i)
-    canvas.classList.add('animated')
-  }
-}
 function onlineTick(s: Session, now: number) {
   const net = s.game!
   // A replay replaces the match. Compare positions at the same tick before
@@ -1388,9 +1432,11 @@ function networkStatus(s: Session, now: number) {
   }
 }
 function frozenScreen() {
-  return page === 'pause' ||
+  return (
+    page === 'pause' ||
     (page === 'guide' && guideReturn === 'pause') ||
     ((page === 'settings' || page === 'keys') && settingsReturn === 'pause')
+  )
 }
 function updateMusic() {
   const arena = view.arena.music ?? view.arena.image
@@ -1429,9 +1475,8 @@ function resize() {
     }
   }
   // Extra backing pixels per side. The artwork spans at most twice the arena.
-  const wing = menu || scale === width / 1280
-    ? 0
-    : Math.min(R.width, Math.ceil(width / (2 * scale)) - R.width)
+  const wing =
+    menu || scale === width / 1280 ? 0 : Math.min(R.width, Math.ceil(width / (2 * scale)) - R.width)
   game.style.setProperty('--scale', String(scale))
   game.style.setProperty('--wing', wing + 'px')
   if (!view.resize(wing)) return
@@ -1470,6 +1515,7 @@ function frame(now: number) {
     }
   }
   if (page === 'fight') {
+    announcements.update(match, now)
     if (touch) touch.showEnergy(match.players[session?.peer.seat ?? 0].energy === R.maxEnergy)
     if (match.mode === 'training') {
       for (const p of match.players) {
@@ -1486,7 +1532,7 @@ function frame(now: number) {
       stats.textContent = frameMeter.label()
   } else if (page !== 'results' && !frozenScreen())
     view.backdrop(now, ['select', 'stage', 'versus', 'room'].includes(page))
-  if ((page === 'select' || page === 'versus') && (custom || !reducedMotion.matches)) previewStances(now)
+  if (page === 'select' || page === 'versus') previews.draw(images, now)
   updateMusic()
   requestAnimationFrame(frame)
 }
@@ -1496,6 +1542,8 @@ for (const fighter of draft.fighters) {
 }
 screen.addEventListener('focusin', (e) => {
   if (page === 'online' && e.target instanceof HTMLInputElement) select(1)
+  if (e.target instanceof HTMLButtonElement && e.target.dataset.id && e.target.matches(':focus-visible'))
+    select(Number(e.target.dataset.id))
 })
 if (pack.online && web && roomCode.test(invitation)) {
   history.replaceState(null, '', location.pathname + location.search)

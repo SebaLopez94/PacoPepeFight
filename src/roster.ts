@@ -1,8 +1,9 @@
-import { arenas, churumbel, palette, classicRoster } from './content.ts'
+import { packScope } from './packs.ts'
+import { arenas, palette, classicGame, classicRoster } from './content.ts'
 import type { Mode } from './content.ts'
-import { pixel, icon } from './lettering.ts'
+import { pixel, icon, escapeText } from './lettering.ts'
 
-const slots = 12
+const classicSlots = 12
 export const roster = classicRoster
 export type Direction = 'left' | 'right' | 'up' | 'down'
 const wrap = (n: number, total: number) => (n + total) % total
@@ -12,9 +13,9 @@ export class Selection {
   readonly stages: typeof arenas
   readonly scope: string
   get columns() {
-    return this.fighters.length > 12 ? 5 : 4
+    return this.fighters.length > classicSlots ? 5 : 4
   }
-  constructor(fighters = roster, stages = arenas, scope = 'paco:1:1:1') {
+  constructor(fighters = roster, stages = arenas, scope = packScope(classicGame)) {
     this.stages = stages
     this.scope = scope
     this.fighters = fighters
@@ -35,7 +36,13 @@ export class Selection {
   }
   pointAt(index: number) {
     const player = this.pointerPlayer
-    if (player < 0 || !this.fighters[index] || this.positions[player] === index) return false
+    if (
+      player < 0 ||
+      !Number.isInteger(index) ||
+      !this.fighters[index] ||
+      this.positions[player] === index
+    )
+      return false
     this.positions[player] = index
     return true
   }
@@ -44,7 +51,7 @@ export class Selection {
   }
   get count() {
     return Math.max(
-      this.fighters[0]?.sprites ? 0 : slots,
+      this.fighters[0]?.sprites ? 0 : classicSlots,
       Math.ceil(this.fighters.length / this.columns) * this.columns,
     )
   }
@@ -52,7 +59,7 @@ export class Selection {
     return this.positions.map((index) => this.fighters[index])
   }
   get available() {
-    return this.positions.every((i) => i < this.fighters.length)
+    return this.positions.every((i) => !!this.fighters[i])
   }
   move(player: number, dir: Direction) {
     if (this.ready[player]) return
@@ -88,12 +95,13 @@ export class Selection {
 export function spriteStyle(s: Selection, player: number) {
   const fighter = s.picks[player]
   if (fighter?.sprites) return ''
-  const atlas = fighter ? palette(s.picks, player) : churumbel.colors[0]
+  const fallback = s.fighters[0]
+  const atlas = fighter ? palette(s.picks, player) : fallback.colors[0]
   return (
     'background-image:var(--art-' +
     atlas +
     ');background-size:300% ' +
-    (fighter ?? churumbel).rows * 100 +
+    (fighter ?? fallback).rows * 100 +
     '%'
   )
 }
@@ -141,12 +149,12 @@ function profile(s: Selection, player: number) {
     </div>
     <div class="identity">
       ${fighter ? pixel(fighter.name, fighter.name.length > 12 ? 18 : 28) : pixel('Próximamente', 20)}
-      <span>${fighter?.title ?? 'Hueco reservado'}</span>
+      <span>${escapeText(fighter?.title ?? 'Hueco reservado')}</span>
     </div>
     ${
       fighter
         ? `<div class="ability">
-        <strong><span>Pasiva</span>${fighter.passive}</strong>
+        <strong><span>Pasiva</span>${escapeText(fighter.passive)}</strong>
         <p>${fighter.description.replaceAll(' %', '&nbsp;%')}</p>
       </div>`
         : ''
@@ -164,9 +172,9 @@ export function selectionMarkup(
   const tiles = Array.from({ length: s.count }, (_, i) => {
     const fighter = s.fighters[i]
     const face = fighter
-      ? portrait(fighter) + `<span class="tile-name">${fighter.short ?? fighter.name}</span>`
+      ? portrait(fighter) + `<span class="tile-name">${escapeText(fighter.short ?? fighter.name)}</span>`
       : pixel('?', 34)
-    return `<button class="slot" data-slot="${i}" aria-label="${fighter?.name ?? 'Hueco vacío ' + (i + 1)}" ${fighter ? '' : 'disabled'}>
+    return `<button class="slot" data-slot="${i}" aria-label="${escapeText(fighter?.name ?? 'Hueco vacío ' + (i + 1))}" ${fighter ? '' : 'disabled'}>
       ${face}<strong class="tag tag0">J1</strong><strong class="tag tag1">${rival}</strong>
     </button>`
   }).join('')
@@ -205,6 +213,10 @@ export function updateSelection(root: HTMLElement, s: Selection) {
       panel.dataset.art = art
       panel.innerHTML = profile(s, player)
     }
+  })
+  tiles.forEach((tile, index) => {
+    const selected = String(s.positions.includes(index))
+    if (tile.getAttribute('aria-pressed') !== selected) tile.setAttribute('aria-pressed', selected)
   })
   root.querySelector<HTMLButtonElement>('.option')!.disabled = !s.available
 }

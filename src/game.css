@@ -83,8 +83,9 @@ button:focus {
   outline: none;
 }
 button:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 4px;
+  outline: 4px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #09091d;
 }
 .type {
   overflow: visible;
@@ -1748,3 +1749,18 @@ body.tactile:before {
 .custom-logo span { display:block; font-size: 1.15em; color:#fff5da; }
 .touch-brand .custom-logo { font-size:22px; -webkit-text-stroke:0; }
 .custom-game img.logo { max-height:250px; object-fit:contain; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  #game *, #touch * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,4 +1,4 @@
-import { pixel } from './lettering.ts'
+import { pixel, escapeText } from './lettering.ts'
 import type { Selection } from './roster.ts'
 import type { Peer } from './peer.ts'
 
@@ -65,7 +65,7 @@ export function room(
           p === i && (j === local || peer.online) ? `<b class="seat-${j}">J${j + 1}</b>` : '',
         )
         .join('')
-      return `<button data-pick="${i}" aria-label="${f.name}" aria-pressed="${draft.positions[local] === i}"
+      return `<button data-pick="${i}" aria-label="${escapeText(f.name)}" aria-pressed="${draft.positions[local] === i}"
       ${locked ? 'disabled' : ''} style="background-image:var(--art-${f.portrait})">${ids}</button>`
     })
     .join('')
@@ -82,7 +82,7 @@ export function room(
         <div class="map-preview">
           <img alt="" src="${sources[arena.image]}">
           ${canMap ? '<button data-map="-1" aria-label="Escenario anterior">‹</button><button data-map="1" aria-label="Escenario siguiente">›</button>' : ''}
-          <strong>${arena.name}</strong>
+          <strong>${escapeText(arena.name)}</strong>
         </div>
         <small>${seconds} S &nbsp; · &nbsp; ${wins} ${wins === 1 ? 'VICTORIA' : 'VICTORIAS'}</small>
         ${action}

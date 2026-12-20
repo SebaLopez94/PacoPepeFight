@@ -1,3 +1,4 @@
+import limits from '../contracts/limits.json' with { type: 'json' }
 import { WebSocketServer, WebSocket } from 'ws'
 
 // Authenticate before pairing. No per-frame data in Blob or credentials in URLs.
@@ -28,6 +29,7 @@ export function attachRelay(server, store) {
     },
   })
   wss.on('connection', (socket, req) => {
+    let expiry
     let mate,
       slot,
       authenticating = false
@@ -35,6 +37,7 @@ export function attachRelay(server, store) {
     socket.on('error', () => socket.terminate())
     socket.on('close', () => {
       clearTimeout(timeout)
+      clearTimeout(expiry)
       if (slot && waiting.get(slot)?.socket === socket) waiting.delete(slot)
       if (slot && active.get(slot) === socket) active.delete(slot)
       if (mate?.readyState === WebSocket.OPEN) mate.close(4010)
@@ -79,12 +82,14 @@ export function attachRelay(server, store) {
       if (socket.readyState !== WebSocket.OPEN) return
       if (
         !row?.room.joined ||
-        (row.room.host && row.room.host !== req.headers.host) ||
-        (row.room.scope && row.room.scope !== auth.scope) ||
-        Date.now() - row.room.joined > 4 * 3600000 ||
+        row.room.host !== req.headers.host ||
+        typeof auth.scope !== 'string' ||
+        row.room.scope !== auth.scope ||
+        Date.now() - row.room.joined >= limits.sessionMs ||
         key !== (seat === 0 ? row.room.key : row.room.guest)
       )
         return socket.close(4003)
+      expiry = setTimeout(() => socket.close(4003), row.room.joined + limits.sessionMs - Date.now())
       slot = id + seat
       const other = waiting.get(id + (1 - seat))
       if (waiting.has(slot) || active.has(slot)) return socket.close(4010)

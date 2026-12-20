@@ -1,7 +1,8 @@
+import { readManifest, onlineScope } from '../src/assets.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { compilePack, parsePack, packScope } from '../src/packs.ts'
+import { compilePack, parsePack, packScope, sharedArt } from '../src/packs.ts'
 import { clipFrame } from '../src/atlas.ts'
 import { styles } from '../src/styles.ts'
 import { Match } from '../src/combat.ts'
@@ -11,6 +12,8 @@ import { defaults, input, moves } from '../src/content.ts'
 const raw = () => JSON.parse(readFileSync('content/liga/game.json', 'utf8'))
 test('packs reject unsafe markup, file paths, unsupported mechanics and broken references', () => {
   const changes = [
+    (g) => (g.gameId = 'current'),
+    (g) => (g.fighters[0].id = 'constructor'),
     (g) => (g.fighters[0].name = '"><img>'),
     (g) => (g.title = '</script>'),
     (g) => (g.fighters[0].art.atlas = '../outside.webp'),
@@ -91,4 +94,46 @@ test('all twenty fighters can hit, take damage and activate their configured ult
     assert.ok(b.hp < before, a.profile.name)
     assert.ok(Number.isFinite(a.x) && Number.isFinite(b.x))
   }
+})
+
+test('readManifest measures bytes, accepts a split Unicode character and stops at the limit', async () => {
+  const game = raw()
+  game.title = 'Álvaro y 純'
+  const json = JSON.stringify(game)
+  const bytes = new TextEncoder().encode(json)
+  const position = bytes.indexOf(195) + 1
+  const body = new ReadableStream({
+    start(c) {
+      c.enqueue(bytes.slice(0, position))
+      c.enqueue(bytes.slice(position))
+      c.close()
+    },
+  })
+  assert.equal((await readManifest(new Response(body))).title, game.title)
+  await assert.rejects(readManifest(new Response('ñ'.repeat(260000))), /demasiado grande/)
+})
+
+test('online compatibility changes when roster order changes without bumping the version', async () => {
+  const game = parsePack(raw())
+  const scope = await onlineScope(game)
+  assert.equal(await onlineScope(structuredClone(game)), scope)
+  game.fighters.reverse()
+  assert.notEqual(await onlineScope(game), scope)
+})
+
+test('entirely custom stages need no classic graphics, while stock stages keep all variants', () => {
+  const game = parsePack(raw())
+  const stage = game.stages[0]
+  assert.equal(sharedArt([{ ...stage, ambient: false }]).size, 0)
+  const stock = game.stages[1]
+  assert.deepEqual(
+    sharedArt([stock]),
+    new Set([
+      'street',
+      stock.image,
+      stock.image + 'Wide',
+      stock.image + 'Late',
+      stock.image + 'WideLate',
+    ]),
+  )
 })

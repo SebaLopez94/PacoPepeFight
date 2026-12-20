@@ -1,10 +1,13 @@
 // Each module keeps its own scope. An import map also works directly from file://.
 import { stripTypeScriptTypes } from 'node:module'
+import { sharedArt } from '../src/packs.ts'
+import schema from '../contracts/game.schema.json' with { type: 'json' }
 import { packFiles } from './pack-files.mjs'
 import { mkdirSync, copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 const inline = (mime, data) => 'data:' + mime + ';base64,' + Buffer.from(data).toString('base64')
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const folder = process.argv[2]
-const files = folder ? packFiles(folder) : undefined
+const files = folder ? await packFiles(folder) : undefined
 const pack = files?.game
 function modules(classic) {
   const imports = {}
@@ -23,24 +26,22 @@ function modules(classic) {
   }
   return imports
 }
-const shared = /^(?:(?:bar|islantilla|colombinas|malpica)(?:Wide)?(?:Late)?|street)$/
+const shared = sharedArt(schema.$defs.stage.properties.image.enum.map((image) => ({ image })))
+const bundled = pack && sharedArt(pack.stages)
 const assets = {},
   remote = {}
 mkdirSync('dist/play/shared', { recursive: true })
 for (const name of readdirSync('assets').filter((n) => n.endsWith('.webp'))) {
   const id = name.split('.')[0]
-  if (shared.test(id)) {
+  if (shared.has(id)) {
     copyFileSync('assets/' + name, 'dist/play/shared/' + name)
     remote[id] = '/play/shared/' + name
   }
-  if (!pack || shared.test(id)) assets[id] = inline('image/webp', readFileSync('assets/' + name))
+  if (!bundled || bundled.has(id)) assets[id] = inline('image/webp', readFileSync('assets/' + name))
 }
 if (files)
-  for (const path of files.paths) {
-    assets[path] = inline(
-      path.endsWith('.png') ? 'image/png' : 'image/webp',
-      readFileSync(files.file(path)),
-    )
+  for (const [path, bytes] of files.assets) {
+    assets[path] = inline(path.endsWith('.png') ? 'image/png' : 'image/webp', bytes)
   }
 // Store only the signed PCM payload. Playback needs no network or async codec startup.
 const samples = {}
@@ -62,6 +63,7 @@ for (const name of readdirSync('assets/audio').filter((n) => n.endsWith('.wav'))
 function render(images, mode, manifest) {
   const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
   return readFileSync('src/template.html', 'utf8')
+    .replace('/* VERSION */', version)
     .replace('/* AUDIO */', () => json(samples))
     .replace('/* CREDITS */', () => readFileSync('assets/audio/CREDITS.md', 'utf8'))
     .replace('/* STYLE */', () => readFileSync('src/game.css', 'utf8'))

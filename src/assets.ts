@@ -1,7 +1,10 @@
-import { compilePack, embeddedGame, packScope, parsePack } from './packs.ts'
+import limits from '../contracts/limits.json' with { type: 'json' }
+import { gameIdPattern } from './pack-schema.ts'
+import { palette } from './content.ts'
+import { compilePack, embeddedGame, packScope, parsePack, sharedArt } from './packs.ts'
 import type { LoadedGame, GamePack } from './packs.ts'
 import type { Profile } from './content.ts'
-import { tile } from './sprites.ts'
+import { tile, atlasColumns } from './sprites.ts'
 
 export function project(
   pack: GamePack,
@@ -10,13 +13,7 @@ export function project(
 ): LoadedGame {
   const { fighters, sources } = compilePack(pack)
   const assets: Record<string, string> = {}
-  for (const s of pack.stages) {
-    for (const suffix of ['', 'Wide', 'Late', 'WideLate']) {
-      const key = s.image + suffix
-      assets[key] = shared[key]
-    }
-  }
-  assets.street = shared.street
+  for (const key of sharedArt(pack.stages)) assets[key] = shared[key]
   const backdrop = pack.stages[0].image
   for (const [key, path] of Object.entries(sources)) assets[key] = resolve(path)
   assets.cover ??= assets[backdrop]
@@ -32,6 +29,39 @@ export function project(
   }
 }
 
+// Stop on byte limits even if a reverse proxy omits the response length.
+export async function readManifest(result: Response) {
+  if (!result.ok || !result.body) throw Error('No se puede cargar el juego')
+  const reader = result.body.getReader()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let bytes = 0,
+    text = ''
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > limits.manifestBytes) {
+        void reader.cancel().catch(() => {})
+        throw Error('Manifiesto demasiado grande')
+      }
+      text += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  return parsePack(JSON.parse(text + decoder.decode()))
+}
+
+// An editor might accidentally reuse a published version. Compare the manifest
+// before reserving a seat so two different rosters cannot start a simulation.
+export async function onlineScope(pack: GamePack) {
+  const bytes = new TextEncoder().encode(JSON.stringify(pack))
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const fingerprint = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('')
+  return packScope(pack) + ':' + fingerprint
+}
+
 export async function loadGame(): Promise<LoadedGame> {
   const node = document.getElementById('assets')!
   const sources: Record<string, string> = JSON.parse(node.textContent!)
@@ -40,15 +70,19 @@ export async function loadGame(): Promise<LoadedGame> {
     // Resolve only under the current origin. A VPS can map /packs/current to an
     // authorized, host-specific directory. The slug is never an access token.
     const slug = new URLSearchParams(location.search).get('pack') ?? 'current'
-    if (!/^[a-z][a-z0-9-]{0,35}$/.test(slug)) throw Error('Juego desconocido')
+    if (!gameIdPattern.test(slug)) throw Error('Juego desconocido')
     const base = new URL('/packs/' + slug + '/', location.origin)
-    const result = await fetch(new URL('game.json', base), { cache: 'no-store', redirect: 'error' })
-    if (!result.ok) throw Error('No se puede cargar el juego')
-    const text = await result.text()
-    if (text.length > 512000) throw Error('Manifiesto demasiado grande')
-    const pack = parsePack(JSON.parse(text))
+    const result = await fetch(new URL('game.json', base), {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    })
+    const pack = await readManifest(result)
     if (slug !== 'current' && pack.gameId !== slug) throw Error('El juego no corresponde al enlace')
-    return project(pack, sources, (path) => new URL(path, base).href + '?v=' + pack.contentVersion)
+    const game = project(pack, sources, (path) => new URL(path, base).href + '?v=' + pack.contentVersion)
+    if (game.online && globalThis.crypto?.subtle) game.scope = await onlineScope(pack)
+    else game.online = false
+    return game
   }
   if (manifest.textContent?.trim()) {
     const pack = parsePack(JSON.parse(manifest.textContent))
@@ -85,11 +119,14 @@ export class AssetStore {
     }
   }
   async preload() {
+    const urls = new Map<string, string>()
     const decoded = new Map<string, Promise<HTMLImageElement>>()
     await Promise.all(
       Object.entries(this.sources).map(async ([name, source]) => {
         if (!source) throw Error('Recurso ausente: ' + name)
-        const url = (this.sources[name] = imageURL(source))
+        const url = urls.get(source) ?? imageURL(source)
+        urls.set(source, url)
+        this.sources[name] = url
         if (this.lazy.has(name)) return
         if (!decoded.has(url)) {
           const img = new Image()
@@ -105,7 +142,9 @@ export class AssetStore {
   }
   // Release the previous pair and ignore late completions after a selection change.
   select(pair: Profile[]) {
-    const wanted = new Set(pair.flatMap((f) => (!f ? [] : f.sprites ? f.colors : ['arcade_' + f.rig])))
+    const wanted = new Set(
+      pair.flatMap((f, i) => (!f ? [] : [f.sprites ? palette(pair, i) : 'arcade_' + f.rig])),
+    )
     for (const key of this.sheets.keys())
       if (!wanted.has(key)) {
         this.sheets.delete(key)
@@ -121,7 +160,7 @@ export class AssetStore {
         .then(() => {
           if (this.sheets.get(key) !== img) return
           const rows = this.rows.get(key)
-          if (rows && (img.naturalWidth !== 3 * tile || img.naturalHeight !== rows * tile))
+          if (rows && (img.naturalWidth !== atlasColumns * tile || img.naturalHeight !== rows * tile))
             throw Error('Atlas incorrecto')
           this.images[key] = img
         })

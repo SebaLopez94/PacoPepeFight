@@ -1,7 +1,7 @@
 import type { Style } from './styles.ts'
 import original from '../content/paco/game.json' with { type: 'json' }
 import kits from '../contracts/kits.json' with { type: 'json' }
-import type { SpriteSpec, GameStage } from './packs.ts'
+import type { SpriteSpec, GameStage } from './pack-schema.ts'
 
 export const rules = {
   width: 640,

@@ -1,0 +1,10 @@
+{
+  "manifestBytes": 512000,
+  "imageBytes": 8388608,
+  "imagePixels": 18000000,
+  "preloadPixels": 32000000,
+  "packBytes": 67108864,
+  "roomBytes": 512,
+  "inviteMs": 300000,
+  "sessionMs": 14400000
+}

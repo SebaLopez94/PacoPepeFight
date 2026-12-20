@@ -18,19 +18,22 @@ test('relay validates each seat and isolates simultaneous rooms', { timeout: 700
     server.close()
   })
   const host = '127.0.0.1:' + server.address().port
-  const room = { joined: Date.now(), key: '1'.repeat(48), guest: '2'.repeat(48) }
+  const scope = 'liga:1:1:1'
+  const room = { host, scope, joined: Date.now(), key: '1'.repeat(48), guest: '2'.repeat(48) }
   const first = 'AAAAAAAA',
     second = 'BBBBBBBB'
   store.write(first, room)
   store.write(second, room)
-  const connect = async (id, seat, key, next = 0) => {
+  const connect = async (id, seat, key, next = 0, game = scope) => {
     const peer = new WebSocket('ws://' + host + '/api/relay', { origin: 'http://' + host })
     await once(peer, 'open')
-    peer.send(JSON.stringify({ id, seat, key, next }))
+    peer.send(JSON.stringify({ id, seat, key, next, scope: game }))
     return peer
   }
   const rejected = await connect(first, 1, room.key)
   assert.equal((await once(rejected, 'close'))[0], 4003)
+  const mismatched = await connect(first, 1, room.guest, 0, 'liga:1:1:2')
+  assert.equal((await once(mismatched, 'close'))[0], 4003)
   const a = await connect(first, 0, room.key, 7)
   const b = await connect(second, 1, room.guest, 4)
   const receive = (peer) => once(peer, 'message').then(([raw]) => JSON.parse(raw.toString()))

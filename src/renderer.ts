@@ -38,8 +38,16 @@ import type { Fighter, Match, Box } from './combat.ts'
 type Art = Record<string, HTMLImageElement>
 type Particle = { x: number; y: number; vx: number; vy: number; ttl: number; color: string }
 const badges: Record<Profile['ability'], Parameters<typeof stamp>[1]> = {
-  rage:'ring', steps:'fever', afk:'leaf', interest:'yen', discipline:'grade',
-  travel:'plane', patience:'shrimp', diesel:'note', patent:'cog', chamuyo:'mate'
+  rage: 'ring',
+  steps: 'fever',
+  afk: 'leaf',
+  interest: 'yen',
+  discipline: 'grade',
+  travel: 'plane',
+  patience: 'shrimp',
+  diesel: 'note',
+  patent: 'cog',
+  chamuyo: 'mate',
 }
 const isCasting = (p: Fighter) => p.action?.key === 'super' && p.action.age === 0
 const colors = ['#ff5039', '#42cdff']
@@ -131,6 +139,12 @@ export class Renderer {
   private venue = new Venue()
   private street = new Street()
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  private get shake() {
+    return this.settings.shake && !this.reducedMotion.matches
+  }
+  private get flashes() {
+    return this.settings.flashes && !this.reducedMotion.matches
+  }
   private flash = 0
   private previous = 0
   private sceneTime = 0
@@ -145,7 +159,7 @@ export class Renderer {
       for (let i = 0; i < 2; i++) {
         const key = palette(pair, i)
         const fighter = pair[i]
-        if(fighter.sprites) continue
+        if (fighter.sprites) continue
         if (pose === 'body') {
           const row = recoveryRow(fighter.rig, key === fighter.colors[1])
           skinFor(this.art.reactions, row * 3, 'reactions')
@@ -224,19 +238,19 @@ export class Renderer {
     const key = (arena ? this.arena.image : 'cover') + (this.left ? 'Wide' : '')
     if (arena) this.venue.paint(c, this.art[key], this.art[key + 'Late'], this.arena.image, mix)
     else c.drawImage(this.art[key], this.left ? -320 : 0, 0, this.left ? 1280 : 640, R.height)
-    if(arena && this.arena.event && !this.reducedMotion.matches) {
-      const {height,period,width}=this.arena.event
-      const img=this.art[this.arena.image+'_event']
-      const x=this.left-width+(this.width+width)*((time/1000)%period)/period
-      c.drawImage(img,x,height,width,width*img.naturalHeight/img.naturalWidth)
+    if (this.reducedMotion.matches) return
+    if (arena && this.arena.event) {
+      const { height, period, width } = this.arena.event
+      const img = this.art[this.arena.image + '_event']
+      const x = this.left - width + ((this.width + width) * ((time / 1000) % period)) / period
+      c.drawImage(img, x, height, width, (width * img.naturalHeight) / img.naturalWidth)
     }
-    if(arena && this.arena.ambient===false) return
-    if (arena && !this.reducedMotion.matches)
-      scenery(c, this.arena.image, time)
+    if (arena && this.arena.ambient === false) return
+    if (arena) scenery(c, this.arena.image, time)
     if (arena && this.arena.image === 'malpica') {
-      if (this.settings.flashes && mix<1) {
+      if (this.flashes && mix < 1) {
         c.save()
-        c.globalAlpha = 1-mix
+        c.globalAlpha = 1 - mix
         c.globalCompositeOperation = 'lighter'
         for (const side of [-1, 1]) {
           const x = side < 0 ? 206 : 469
@@ -260,7 +274,7 @@ export class Renderer {
       return
     }
     if (arena && this.arena.image === 'colombinas') {
-      colombinas(c, time, this.settings.flashes)
+      colombinas(c, time, this.flashes)
       return
     }
     if (arena) {
@@ -278,8 +292,8 @@ export class Renderer {
       c.fillStyle = fade
       c.fillRect(this.left, 296, this.width, 64)
     }
-    for (let i = 1; i <= 38 * this.width / 640; i++) {
-      const x = this.left + (i * 239 + time * 0.009 + Math.cos(i + time / 1330) * 11) % this.width
+    for (let i = 1; i <= (38 * this.width) / 640; i++) {
+      const x = this.left + ((i * 239 + time * 0.009 + Math.cos(i + time / 1330) * 11) % this.width)
       const y = 360 - ((i * 79 + time * (0.01 + (i % 5) * 0.004)) % 360)
       if (!arena && x > 390 && y < 170) continue
       this.rect(x, y, i % 3 === 0 ? 2 : 1, 1, i % 2 ? '#ff8b38bc' : '#ffe58299')
@@ -290,7 +304,7 @@ export class Renderer {
   }
   effects(m: Match) {
     this.venue.confirm(m)
-    this.impact.tick(m, sprite, this.settings.shake, !this.reducedMotion.matches)
+    this.impact.tick(m, sprite, this.shake, !this.reducedMotion.matches)
     if (!this.reducedMotion.matches) this.debris.hit(m)
     for (const ev of m.events) {
       if (ev.kind === 'land') {
@@ -359,9 +373,9 @@ export class Renderer {
   }
   private drawPlayer(p: Fighter, m: Match, fraction: number) {
     const c = this.c
-    if(p.profile.sprites) {
-      paintFighter(c,this.art,m,p,m.freeze||m.finale ? 0 : fraction)
-      return this.overlays(p,m,fraction)
+    if (p.profile.sprites) {
+      paintFighter(c, this.art, m, p, m.freeze || m.finale ? 0 : fraction)
+      return this.overlays(p, m, fraction)
     }
     const color = palette(m.fighters, p.id)
     const action = visibleAction(p, m)
@@ -379,7 +393,8 @@ export class Renderer {
     const charging = action?.charge && action.age < p.moves[action.key].start
     const shift = bed ? 0 : motion(p, action, charging ? 0 : progress)
     const base = pose === 'knee' ? chamberOffset(p.profile.rig) : (poseOffsets[pose] ?? 0)
-    const offset = cel !== undefined ? arcadeOffset(p, cel) : bed ? 0 : pose === 'levers' ? -18 : base + shift
+    const offset =
+      cel !== undefined ? arcadeOffset(p, cel) : bed ? 0 : pose === 'levers' ? -18 : base + shift
     if (p.action && ['super', 'grab', 'upper'].includes(p.action.key) && p.profile.rig === 'seba') {
       const big = p.action.key === 'super'
       const move = p.moves[p.action.key]
@@ -430,7 +445,11 @@ export class Renderer {
       stamp(c, 'fever', 35, -92 - 5 * Math.sin(age / 4), 1.5)
       c.restore()
     }
-    const machine = cel === undefined && p.profile.rig === 'emilio' && action && (pose === 'levers' || pose === 'upper')
+    const machine =
+      cel === undefined &&
+      p.profile.rig === 'emilio' &&
+      action &&
+      (pose === 'levers' || pose === 'upper')
     if (machine && pose === 'levers') {
       cab(c, age, false)
       c.save()
@@ -476,40 +495,74 @@ export class Renderer {
         }
         c.restore()
       }
-      drawStance(body, img, p.profile.rig, pose, size, (tick + progress) / R.hz, p.id, step, undefined, p.hp / R.life)
+      drawStance(
+        body,
+        img,
+        p.profile.rig,
+        pose,
+        size,
+        (tick + progress) / R.hz,
+        p.id,
+        step,
+        undefined,
+        p.hp / R.life,
+      )
       if (pose === 'idle') skin = skinFor(img, index, p.profile.rig)
       body.restore()
-    } else if (action?.air && (action.key === 'jab' || action.key === 'punch') &&
-      action.age>=p.moves[action.key].start &&
-      action.age<p.moves[action.key].start+p.moves[action.key].active+2) {
+    } else if (
+      action?.air &&
+      (action.key === 'jab' || action.key === 'punch') &&
+      action.age >= p.moves[action.key].start &&
+      action.age < p.moves[action.key].start + p.moves[action.key].active + 2
+    ) {
       // Keep the tucked legs, hand and head on a single drawing in flight.
       const row = recoveryRow(p.profile.rig, false)
       const column = color === p.profile.colors[1] ? tile : 0
-      const slide = action.key==='jab' ? -4 : 3
-      body.drawImage(this.art.airStrike,column,row*tile,tile,tile,-size/2+slide,-size,size,size)
+      const slide = action.key === 'jab' ? -4 : 3
+      body.drawImage(
+        this.art.airStrike,
+        column,
+        row * tile,
+        tile,
+        tile,
+        -size / 2 + slide,
+        -size,
+        size,
+        size,
+      )
     } else drawCel(body, img, index, -size / 2 + offset, -size, size, size, pose === 'fail')
-    if (!this.debug) this.wardrobe.paint(c,p,this.arena.image,this.venue.light,m.tick+progress,pose,offset,skin)
+    if (!this.debug)
+      this.wardrobe.paint(
+        c,
+        p,
+        this.arena.image,
+        this.venue.light,
+        m.tick + progress,
+        pose,
+        offset,
+        skin,
+      )
     if (action?.charge && action.age < p.moves[action.key].start) {
-      const wind = Math.min(1,action.charge / chargeReady)
-      const x = action.key==='punch' ? 5 : 16
-      const y = action.key==='punch' ? -92 : -52
-      this.glow(x,y,16+18*wind,wind<1?'#6dfaff75':'#ffaf1bb0')
-      c.lineWidth=2
-      c.strokeStyle=wind<1?'#91f7ff':'#ffe77a'
+      const wind = Math.min(1, action.charge / chargeReady)
+      const x = action.key === 'punch' ? 5 : 16
+      const y = action.key === 'punch' ? -92 : -52
+      this.glow(x, y, 16 + 18 * wind, wind < 1 ? '#6dfaff75' : '#ffaf1bb0')
+      c.lineWidth = 2
+      c.strokeStyle = wind < 1 ? '#91f7ff' : '#ffe77a'
       c.beginPath()
-      c.arc(x,y,22,-Math.PI/2,Math.PI*(2*wind-.5))
+      c.arc(x, y, 22, -Math.PI / 2, Math.PI * (2 * wind - 0.5))
       c.stroke()
-      if(wind===1) stamp(c,'spark',x+18,y-12,1.3+.3*Math.sin(m.tick*.4))
+      if (wind === 1) stamp(c, 'spark', x + 18, y - 12, 1.3 + 0.3 * Math.sin(m.tick * 0.4))
     }
     if (cel === undefined && pose === 'headphones' && action?.limited) {
       c.save()
-      c.translate(offset+29,-104)
-      c.scale(1.13,1.13)
-      vinyl(c,age*.18,true)
+      c.translate(offset + 29, -104)
+      c.scale(1.13, 1.13)
+      vinyl(c, age * 0.18, true)
       c.restore()
     }
-    if (pose === 'brew') steam(c,age,offset+11,-78)
-    if (pose === 'sip') steam(c,age,offset+11,-127)
+    if (pose === 'brew') steam(c, age, offset + 11, -78)
+    if (pose === 'sip') steam(c, age, offset + 11, -127)
     if (pose === 'springOut' || pose === 'springBox') {
       this.glow(pose === 'springOut' ? 32 : 58, -61, 24, '#ffe43c88')
     }
@@ -545,20 +598,20 @@ export class Renderer {
     if (pose === 'tablet' && p.action?.key === 'ram')
       stamp(c, 'grade', clamp(p.x + p.face * 65, 18, 622), p.y - 140 - 5 * Math.sin(age / 3), 2.5)
     this.signature(p, pose, progress, m)
-    this.overlays(p,m,progress)
+    this.overlays(p, m, progress)
   }
-  private overlays(p:Fighter,m:Match,progress:number) {
-    const c=this.c
+  private overlays(p: Fighter, m: Match, progress: number) {
+    const c = this.c
     if (m.phase === 'playing' && p.payoffTime > 30 && !p.speechTime) {
       const t = (66 - p.payoffTime + progress) / 36
       c.save()
-      c.globalAlpha = clamp((1-t)*3,0,1)
+      c.globalAlpha = clamp((1 - t) * 3, 0, 1)
       const badge = badges[p.profile.ability]
-      for(let j=0;j<3;j++){
-        const d = (j-1)*p.face
-        const rise = (p.profile.rig === 'lazaro' ? 100 : 61) * (1-(1-t)**2)
+      for (let j = 0; j < 3; j++) {
+        const d = (j - 1) * p.face
+        const rise = (p.profile.rig === 'lazaro' ? 100 : 61) * (1 - (1 - t) ** 2)
         const x = p.x + d * (16 + t * 38)
-        stamp(c,badge,x,p.y-126-rise+Math.abs(d)*18,1.5+0.6*Math.sin(t*Math.PI))
+        stamp(c, badge, x, p.y - 126 - rise + Math.abs(d) * 18, 1.5 + 0.6 * Math.sin(t * Math.PI))
       }
       c.restore()
     }
@@ -634,16 +687,16 @@ export class Renderer {
     if (p.profile.rig === 'lazaro' && !action.low && !action.air)
       travelStrike(c, action.key, frame, move.active)
     if (p.profile.rig === 'seba' && !action.low && !action.air) {
-      if (action.key === 'upper') espresso(c,frame,30,-133,true)
+      if (action.key === 'upper') espresso(c, frame, 30, -133, true)
       if (action.key === 'jab' || action.key === 'punch')
-        espresso(c,frame,action.key === 'jab'?59:72,action.key === 'jab'?-104:-94,false)
+        espresso(c, frame, action.key === 'jab' ? 59 : 72, action.key === 'jab' ? -104 : -94, false)
     }
     if (move.pose === 'springBox') {
       const phase = (frame % move.beat!) / move.beat!
       const tip = move.reach - 12 * phase
       for (let j = 0; j < 5; j++) {
         const x = tip - j * 9
-        this.rect(x, -94 - j%2*4, 6, 3, j%2? '#ffc449' : '#fff3ae')
+        this.rect(x, -94 - (j % 2) * 4, 6, 3, j % 2 ? '#ffc449' : '#fff3ae')
       }
       stamp(c, 'spark', tip, -92, 1.9 - phase)
     } else if (move.pose === 'monologue') {
@@ -690,9 +743,9 @@ export class Renderer {
     } else if (move.pose === 'headphones') {
       this.glow(58, -101, 48, '#ff884680')
       if (frame >= move.active - move.beat!) drawMarket(c, frame, move)
-      else soundWave(c,frame,move.beat!,move.reach)
+      else soundWave(c, frame, move.beat!, move.reach)
     } else if (move.pose === 'crate') {
-      stamp(c,'note',-42-frame*2,-95-12*Math.sin(frame*.2),1.6)
+      stamp(c, 'note', -42 - frame * 2, -95 - 12 * Math.sin(frame * 0.2), 1.6)
       for (let i = 0; i < 5; i++)
         this.rect(-94 + ((frame * 8 + i * 5) % 26), -19 - i * 12, 22, 2, i % 2 ? gold : '#fff')
     } else if (p.profile.rig === 'coca' && action.key === 'super') {
@@ -757,11 +810,11 @@ export class Renderer {
     if (p.profile.rig === 'seba' && action.key === 'upper')
       this.text('¡93 GRADOS!', clamp(p.x, 70, 570), p.y - 158, 13, gold)
     if (move.pose === 'headphones') {
-      const n = Math.min(10,6 + Math.floor(frame / move.beat!))
+      const n = Math.min(10, 6 + Math.floor(frame / move.beat!))
       const x = clamp(p.x + p.face * 97, 90, 550)
-      this.rect(x-75,p.y-198,150,25,ink)
-      this.rect(x-72,p.y-196,144,2,n===10?gold:'#77ffe2')
-      this.text(n+' OYENTES AL MES',x,p.y-180,14,n===10?gold:'#fff')
+      this.rect(x - 75, p.y - 198, 150, 25, ink)
+      this.rect(x - 72, p.y - 196, 144, 2, n === 10 ? gold : '#77ffe2')
+      this.text(n + ' OYENTES AL MES', x, p.y - 180, 14, n === 10 ? gold : '#fff')
     }
     if (p.profile.rig === 'coca' && action.key === 'upper')
       this.text('¡NIVEL 60!', clamp(p.x, 40, 600), p.y - 176, 13, gold)
@@ -779,13 +832,13 @@ export class Renderer {
   energyScale = 1
   private hud = new FightHud()
   fight(m: Match, time: number, fraction: number) {
-    if (!m.freeze && (m.halfStep || m.slow%2===1)) fraction=(fraction+Number(m.halfStep))*.5
+    if (!m.freeze && (m.halfStep || m.slow % 2 === 1)) fraction = (fraction + Number(m.halfStep)) * 0.5
     const elapsed = Math.max(0, time - this.previous)
     this.presentation.sample(m, fraction, elapsed, this.debug)
     const dt = clamp((elapsed * R.hz) / 1000, 0, 3)
     this.previous = time
     for (const p of m.players) this.life[p.id] = Math.max(this.life[p.id] - dt * 7, p.hp)
-    const flashing = this.flash > 0 && this.settings.flashes
+    const flashing = this.flash > 0 && this.flashes
     this.flash = Math.max(0, this.flash - dt)
     let alive = 0
     for (const p of this.particles) {
@@ -808,17 +861,18 @@ export class Renderer {
     const c = this.c
     // Keep counters moving during the wipe, but skip the fully obscured fight.
     if (!this.debug && m.finale && revealAmount(m.finale.age + fraction, m.finale.length) === 1) {
-      finale(c, this.art, m, m.finale, fraction, this.settings.shake, this.settings.flashes)
+      finale(c, this.art, m, m.finale, fraction, this.shake, this.flashes)
       return
     }
     c.save()
     if (!this.debug) this.impact.camera.apply(c, fraction)
     const mix = this.venue.update(m, dt)
     // Keep the preview's phase on entry and exclude pauses from the local clock.
-    this.sceneTime = this.sceneTime ? this.sceneTime + dt * 1000 / R.hz : time
+    this.sceneTime = this.sceneTime ? this.sceneTime + (dt * 1000) / R.hz : time
     this.backdrop(this.sceneTime, true, mix)
-    if (this.arena.ambient!==false && !this.reducedMotion.matches) this.venue.draw(c, this.arena.image, this.sceneTime, mix, this.settings.flashes)
-    if (this.arena.ambient!==false && this.arena.image === 'malpica') {
+    if (this.arena.ambient !== false && !this.reducedMotion.matches)
+      this.venue.draw(c, this.arena.image, this.sceneTime, mix, this.flashes)
+    if (this.arena.ambient !== false && this.arena.image === 'malpica') {
       // Separate the fighters from the crowd without dimming the dance floor.
       if (!this.shade) {
         const shade = c.createLinearGradient(0, 76, 0, 278)
@@ -832,9 +886,9 @@ export class Renderer {
       c.fillRect(this.left, 76, this.width, 202)
     }
     // The street actors have their own lighting, between the crowd and the fighters.
-    if (this.arena.ambient!==false && !this.debug && !this.reducedMotion.matches && !m.finale) {
+    if (this.arena.ambient !== false && !this.debug && !this.reducedMotion.matches && !m.finale) {
       this.street.advance(m.phase === 'playing' && !m.freeze ? dt / R.hz : 0, m.round)
-      this.street.draw(c, this.art.street, this.arena.image, mix, this.settings.flashes)
+      this.street.draw(c, this.art.street, this.arena.image, mix, this.flashes)
     }
     if (m.phase === 'intro' && m.age < 89 && !this.debug) {
       c.restore()
@@ -842,17 +896,17 @@ export class Renderer {
       this.rect(this.left, 317, this.width, 43, ink)
       roundIntro(c, m, this.arena)
       for (const p of m.players) {
-        if(p.profile.sprites) paintFighter(c,this.art,m,p,fraction)
+        if (p.profile.sprites) paintFighter(c, this.art, m, p, fraction)
         else entrance(c, this.art, m, p, m.age + fraction)
       }
       for (const p of m.players) this.text(p.profile.name.toUpperCase(), p.x, 353, 10, p.style.color)
       return
     }
-    if (!this.debug) atmosphere(c, m, time * 0.06, this.settings.shake)
-    if(m.slow && !this.debug && !this.reducedMotion.matches) {
+    if (!this.debug) atmosphere(c, m, time * 0.06, this.shake)
+    if (m.slow && !this.debug && !this.reducedMotion.matches) {
       c.save()
-      c.globalAlpha = .26 * Math.min(m.slow / 8, 1)
-      this.rect(this.left,0,this.width,R.height,'#200942')
+      c.globalAlpha = 0.26 * Math.min(m.slow / 8, 1)
+      this.rect(this.left, 0, this.width, R.height, '#200942')
       c.restore()
     }
     const casting = Number(isCasting(m.players[0])) + Number(isCasting(m.players[1]))
@@ -895,14 +949,14 @@ export class Renderer {
       const sneeze = projectile === 'sneeze'
       const lift = sneeze && !this.debug ? clamp(1 - (R.throwLife - s.life - lag) / 6, 0, 1) ** 2 : 0
       c.translate(s.x - lag * s.dx - Math.sign(s.dx) * 24 * lift, s.y + 31 * lift)
-      const spec=m.fighters[s.owner].sprites
-      if(spec) {
-        c.scale(Math.sign(s.dx),1)
-        this.glow(0,0,22,spec.accent+'b0')
-        if(spec.projectile) c.drawImage(this.art[spec.projectile],-20,-20,40,40)
+      const spec = m.fighters[s.owner].sprites
+      if (spec) {
+        c.scale(Math.sign(s.dx), 1)
+        this.glow(0, 0, 22, spec.accent + 'b0')
+        if (spec.projectile) c.drawImage(this.art[spec.projectile], -20, -20, 40, 40)
         else {
-          this.rect(-18,-5,26,10,spec.accent)
-          this.rect(-6,-8,14,16,'#fffada')
+          this.rect(-18, -5, 26, 10, spec.accent)
+          this.rect(-6, -8, 14, 16, '#fffada')
         }
         c.restore()
         continue
@@ -992,9 +1046,9 @@ export class Renderer {
       if (projectile === 'toss') {
         const limited = s.sideBAge !== undefined
         const age = limited ? s.sideBAge! - lag : Math.ceil(R.width / Math.abs(s.dx)) - life
-        c.scale(Math.sign(s.dx),1)
-        this.glow(0,0,26,limited?'#ff8b267a':'#48ffda77')
-        recordShot(c,age,limited)
+        c.scale(Math.sign(s.dx), 1)
+        this.glow(0, 0, 26, limited ? '#ff8b267a' : '#48ffda77')
+        recordShot(c, age, limited)
         c.restore()
         continue
       }
@@ -1033,7 +1087,7 @@ export class Renderer {
     }
     for (const p of this.particles) this.rect(p.x, p.y, Math.max(1, p.ttl / 3), 2, p.color)
     if (!this.debug) this.debris.draw(c, dt)
-    this.impact.draw(c, this.settings.flashes, fraction)
+    this.impact.draw(c, this.flashes, fraction)
     if (flashing) this.rect(this.left, 0, this.width, 360, '#fff6')
     c.restore()
     this.hud.draw(
@@ -1062,6 +1116,6 @@ export class Renderer {
         c.restore()
       }
     if (!this.debug && m.finale && !m.freeze)
-      finale(c, this.art, m, m.finale, fraction, this.settings.shake, this.settings.flashes)
+      finale(c, this.art, m, m.finale, fraction, this.shake, this.flashes)
   }
 }

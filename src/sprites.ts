@@ -1,3 +1,4 @@
+export const atlasColumns = 3
 export const tile = 224
 export function drawCel(
   c: CanvasRenderingContext2D,
@@ -9,7 +10,17 @@ export function drawCel(
   height = width,
   grade = false,
 ) {
-  c.drawImage(image, (index % 3) * tile, Math.floor(index / 3) * tile, tile, tile, x, y, width, height)
+  c.drawImage(
+    image,
+    (index % atlasColumns) * tile,
+    Math.floor(index / atlasColumns) * tile,
+    tile,
+    tile,
+    x,
+    y,
+    width,
+    height,
+  )
   // Pilar's sheet should read the same in both directions, including in the close-up.
   if (!grade || c.getTransform().a >= 0) return
   c.save()

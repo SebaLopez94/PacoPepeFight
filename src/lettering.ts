@@ -1,3 +1,12 @@
+// Keep display text literal in SVG labels and in HTML, including ampersands.
+export function escapeText(text: string) {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
 // Compact bitmap typeface. Each row is a five-bit mask.
 const glyphs: Record<string, number[]> = {
   A: [14, 17, 17, 31, 17, 17, 17],
@@ -45,9 +54,31 @@ const glyphs: Record<string, number[]> = {
   ':': [0, 4, 0, 0, 4, 0, 0],
 }
 export function pixel(text: string, height = 22) {
+  const label = escapeText(text)
+  const letters = Array.from(text.toUpperCase())
+  if (letters.some((char) => char !== ' ' && !glyphs[char.normalize('NFD')[0]])) {
+    const width = Math.max(1, letters.length) * height
+    return (
+      '<svg class="type" role="img" aria-label="' +
+      label +
+      '" width="' +
+      width +
+      '" height="' +
+      height +
+      '" viewBox="0 0 ' +
+      width +
+      ' ' +
+      height +
+      '"><text x="50%" y="82%" text-anchor="middle" fill="currentColor" font-family="sans-serif" font-weight="900" font-size="' +
+      height +
+      '">' +
+      label +
+      '</text></svg>'
+    )
+  }
   let x = 0,
     d = ''
-  for (const char of text.toUpperCase()) {
+  for (const char of letters) {
     const [key, mark] = char.normalize('NFD')
     if (mark) d += 'M' + (x + 2) + ' -1h2l1 -1h-2Z'
     glyphs[key]?.forEach((bits, y) => {
@@ -58,7 +89,7 @@ export function pixel(text: string, height = 22) {
   }
   return (
     '<svg class="type" role="img" aria-label="' +
-    text +
+    label +
     '" width="' +
     ((x - 1) * height) / 7 +
     '" height="' +
@@ -71,16 +102,22 @@ export function pixel(text: string, height = 22) {
   )
 }
 // Original, slanted arcade wordmark. Outlines use the same paths at stepped depths.
-let brand: {title:string; image?:string} | undefined
-export function configureBrand(title:string, image?:string) {
-  brand={title,image}
+let brand: { title: string; image?: string } | undefined
+export function configureBrand(title: string, image?: string) {
+  brand = { title: escapeText(title), image }
 }
 export function logo() {
-  if(brand) {
-    if(brand.image) return '<img class="logo" alt="'+brand.title+'" src="'+brand.image+'">'
-    const words=brand.title.split(' ')
-    const last=words.length>1 ? words.pop() : ''
-    return '<div class="logo custom-logo"><strong>'+words.join(' ')+'</strong><span>'+last+'</span></div>'
+  if (brand) {
+    if (brand.image) return '<img class="logo" alt="' + brand.title + '" src="' + brand.image + '">'
+    const words = brand.title.split(' ')
+    const last = words.length > 1 ? words.pop() : ''
+    return (
+      '<div class="logo custom-logo"><strong>' +
+      words.join(' ') +
+      '</strong><span>' +
+      last +
+      '</span></div>'
+    )
   }
   const chars: Record<string, string> = {
     P: 'M0 0H44L52 8V42L44 50H19V76H0ZM19 15V35H33V15Z',
