@@ -42,7 +42,7 @@ export const fede: Profile = {
       pose: 'asado',
       start: 10,
       advance: 6.7,
-      reach: 86,
+      reach: 82,
       power: 112,
     },
     upper: { ...moves.upper, name: '¡Sentate en el Obelisco!', start: 7, power: 120 },

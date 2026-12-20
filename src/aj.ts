@@ -45,6 +45,7 @@ export const aj: Profile = {
       name: '¡Acércate, que es alergia!',
       pose: 'sneeze',
       start: 22,
+      speed: 6.6,
       active: 12,
       power: 75,
       stun: 19,

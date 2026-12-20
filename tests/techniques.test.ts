@@ -163,7 +163,7 @@ test('Breaker clears a real juggle only on hit two with 50 energy, including del
       if (!i) {
         const gain =
           Math.ceil(p.moves.upper.power / 7) +
-          Math.ceil(Math.round(p.moves.jab.power * R.comboScale) / 7)
+          Math.ceil(Math.round(p.moves.jab.power * R.comboScale * R.juggleScale) / 7)
         t.energy = online.match.players[1].energy = energy - gain
       }
       m.step([a, b])

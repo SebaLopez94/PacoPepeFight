@@ -35,10 +35,10 @@ export const paco: Profile = {
     'Tranquilo, que hay garantía.\nDe la máquina. Tú te jodes.',
   ],
   moves: {
-    jab: { ...moves.jab, name: 'Desatascaorejas', reach: 74, start: 3 },
+    jab: { ...moves.jab, name: 'Desatascaorejas', reach: 71, start: 3, power: 44 },
     punch: { ...moves.punch, name: 'Ventosa de largo alcance', reach: 90, start: 9 },
     kick: { ...moves.kick, name: 'El guante de pie', reach: 91 },
-    heavy: { ...moves.heavy, name: 'El muelle del Guadalquivir', reach: 102, start: 13 },
+    heavy: { ...moves.heavy, name: 'El muelle del Guadalquivir', reach: 102, start: 13, power: 134 },
     grab: { ...moves.grab, name: 'Sacacorchos de personas', pose: 'plunger', reach: 43 },
     slipper: {
       ...moves.slipper,

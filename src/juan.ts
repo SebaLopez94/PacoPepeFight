@@ -32,7 +32,7 @@ export const juan: Profile = {
   moves: {
     jab: { ...moves.jab, name: 'La de avisar', pose: 'slap', reach: 62 },
     punch: { ...moves.punch, name: 'La de no avisar', pose: 'smack', reach: 82 },
-    kick: { ...moves.kick, name: 'De vuelta', pose: 'backhand', reach: 70 },
+    kick: { ...moves.kick, name: 'De vuelta', pose: 'backhand', reach: 74 },
     heavy: { ...moves.heavy, name: 'Con los cinco dedos', pose: 'smack', reach: 85, advance: 2 },
     grab: { ...moves.grab, name: 'A dos carrillos', pose: 'backhand', reach: 42 },
     slipper: {

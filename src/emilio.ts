@@ -45,9 +45,10 @@ export const emilio: Profile = {
       start: 12,
       reach: 80,
       advance: 6.4,
+      recovery: 24,
       power: 115,
     },
-    upper: { ...moves.upper, name: 'Cucharón pa arriba', reach: 72, start: 8, power: 124 },
+    upper: { ...moves.upper, name: 'Cucharón pa arriba', reach: 72, start: 8, power: 122 },
     super: {
       ...moves.super,
       name: '¡Máquina a 180 BPM!',

@@ -26,7 +26,7 @@ export const pilar: Profile = {
   moves: {
     ...moves,
     jab: { ...moves.jab, name: 'Shhh!', start: 3, reach: 62, power: 43 },
-    punch: { ...moves.punch, name: 'El present es perfect. Tú no.', reach: 75, power: 99 },
+    punch: { ...moves.punch, name: 'El present es perfect. Tú no.', reach: 75, power: 101 },
     kick: { ...moves.kick, name: 'Sit down!', start: 6, reach: 83 },
     heavy: { ...moves.heavy, name: '¡Al pasillo, please!', reach: 91, power: 128 },
     grab: { ...moves.grab, name: 'Mañana vienes con tu madre', stun: 34 },

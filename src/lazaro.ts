@@ -31,8 +31,8 @@ export const lazaro: Profile = {
   moves: {
     ...moves,
     jab: { ...moves.jab, name: '¿Tú de quién eres?', reach: 73, power: 44 },
-    punch: { ...moves.punch, name: '¡Si fuimos juntos al cole!', reach: 84, power: 97 },
-    kick: { ...moves.kick, name: 'Dos metros en Ryanair', reach: 95, power: 58 },
+    punch: { ...moves.punch, name: '¡Si fuimos juntos al cole!', reach: 84, power: 94 },
+    kick: { ...moves.kick, name: 'Dos metros en Ryanair', reach: 95, power: 58, start: 7 },
     heavy: { ...moves.heavy, name: 'Muay thai de Groupon', reach: 104, power: 124 },
     grab: { ...moves.grab, name: '¡Abrazo de repatriación!' },
     slipper: {
@@ -48,8 +48,8 @@ export const lazaro: Profile = {
       name: '¡Portatilazo en turista!',
       pose: 'notebook',
       reach: 72,
-      advance: 8.2,
-      power: 112,
+      advance: 7.6,
+      power: 103,
     },
     upper: { ...moves.upper, name: '¡Despegue de mandíbula!', reach: 64, power: 122 },
     super: {

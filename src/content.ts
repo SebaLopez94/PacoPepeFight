@@ -42,6 +42,8 @@ export const rules = {
   throwLife: 110,
   counterFactor: 1.2,
   comboScale: 0.88,
+  superFloor: 0.7,
+  juggleScale: 0.78,
 }
 export const arenas = [
   { name: 'Bar Paco Pepe', place: 'Huelva', time: 'Atardecer', image: 'bar' },

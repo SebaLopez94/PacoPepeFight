@@ -40,6 +40,8 @@ type Action = {
   low: boolean
   air: boolean
   charge?: number
+  blocked?: boolean
+  superScale?: number
   kickback?: { at: number; strength: number }
 }
 export type Box = { x: number; y: number; w: number; h: number }
@@ -112,6 +114,7 @@ type Impact = {
   direction: number
   air: boolean
   charged: boolean
+  superScale?: number
   perfect: boolean
   projectile: boolean
   owner: number
@@ -319,7 +322,9 @@ function selectAttack(p: Fighter, keys: Input): Attack | undefined {
 }
 
 function progressAfter(route: Attack[], progress: number, key: Attack) {
-  return route[progress] === key ? progress + 1 : route[0] === key ? 1 : 0
+  // A missed branch must end the route. Restarting it on the very same
+  // hit lets AJ loop kick → jab → kick forever against the wall.
+  return route[progress] === key ? progress + 1 : 0
 }
 
 function canLink(p: Fighter, from: Attack, to: Attack, progress: number) {
@@ -668,7 +673,10 @@ export class Match {
     const pending = p.pending
     if (pending && !(pending.key === 'punch' && p.condition?.kind === 'detention')) {
       const cancel =
-        p.action && p.action.lastHit >= 0 && canLink(p, p.action.key, pending.key, p.progress)
+        p.action &&
+        !p.action.blocked &&
+        p.action.lastHit >= 0 &&
+        canLink(p, p.action.key, pending.key, p.progress)
       const chase = launchFollow(p, other, pending.key)
       if (!p.action || cancel || chase) {
         if (chase && p.height) p.vx = p.face * 2.35
@@ -718,7 +726,7 @@ export class Match {
       if (a.key === 'super' && p.profile.id === 'coca' && m.beat && frame % m.beat === 0)
         this.emit('trip', p)
       if (a.key === 'grab' && p.profile.id === 'churumbel' && p.progress === 2 && a.lastHit < 0)
-        p.x += p.face * 5
+        p.x += p.face * 8
       if (!a.air && a.lastHit < 0) p.x += m.advance * p.face
     }
   }
@@ -808,6 +816,10 @@ export class Match {
       else if (!low && (key === 'kick' || key === 'heavy')) height = top + (bottom - top) * 0.1
       // Resolve before either fighter changes stance in a simultaneous hit.
       const y = clamp(height, top, bottom)
+      // Capture before resolving either side of a trade. Scale the entire
+      // super once, without penalising longer cinematics for their own beats.
+      if (key === 'super' && p.action && !blocked)
+        p.action.superScale ??= Math.max(R.superFloor, R.comboScale ** p.combo)
       let response: ResponsePose = 'face'
       if (blocked) response = 'guard'
       else if (key === 'upper') response = 'upper'
@@ -822,6 +834,7 @@ export class Match {
         direction,
         air: !!p.action?.air && !shot,
         charged: !shot && (p.action?.charge ?? 0) >= chargeReady,
+        superScale: key === 'super' ? p.action?.superScale : undefined,
         perfect:
           !blocked &&
           !shot &&
@@ -914,7 +927,10 @@ export class Match {
         p.action.kickback = { at: p.action.age, strength: hit.blocked ? 0.85 : force }
     }
     if (hit.blocked) {
-      if (!hit.projectile && p.pending?.link) p.pending = undefined
+      if (!hit.projectile && p.action) {
+        p.action.blocked = true
+        if (p.pending?.link) p.pending = undefined
+      }
       t.recoil = dir * (1.3 + stop * 0.32)
       t.guard = 9
       const force = 0.13 + stop * 0.038
@@ -932,7 +948,8 @@ export class Match {
     }
     const factor = (hit.rage ? R.rageFactor : 1) * (hit.counter ? R.counterFactor : 1)
     const scaling = hit.charged ? 1.35 : 1
-    const chain = hit.key === 'super' ? 1 : Math.max(0.55, R.comboScale ** p.combo)
+    const follow = t.down && t.height > 0 && t.juggle > 0
+    const chain = hit.superScale ?? Math.max(0.55, R.comboScale ** p.combo) * (follow ? R.juggleScale : 1)
     const bonus = p.profile.ability === 'interest' ? interest(p.combo) : 1
     const style = p.style
     const payoff =
@@ -1065,7 +1082,6 @@ export class Match {
     t.backing = false
     t.low = false
     t.vx = 0
-    const follow = t.down && t.height > 0 && t.juggle > 0
     t.down = follow || payoff === 'dazed' || !!m.down || hit.last || !t.hp
     if (t.down)
       t.vy = payoff === 'rubble' ? 6.3 : hit.key === 'upper' ? 5.6 : hit.low ? 2.8 : hit.last ? 5.1 : 4.2

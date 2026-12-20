@@ -123,7 +123,7 @@ En combate, pulsa **Esc → Cómo jugar** para consultar las técnicas y los com
 
 Con **R** lanza un mate que se esquiva agachándose. Al acertar, frena el avance del rival durante 3,5 segundos o 5 si completa **F → F → R**. Avanza y pulsa **R** para entrar con la parrilla. Con **T** manda un audio de cuatro golpes y remata con la bandera argentina.
 
-**Puro chamuyo** suma 12 de energía si termina de provocar con **Q** cerca del rival. Un golpe a tiempo le corta el discurso.
+**Puro chamuyo** suma 18 de energía si termina de provocar con **Q** cerca del rival. Un golpe a tiempo le corta el discurso.
 
 ### Paco Pepe · El inventor de Sevilla
 
@@ -185,6 +185,10 @@ El examen vuela como un avión de papel. Avance + R saca la tablet rosa y un 4,9
 <summary><strong>Combos, estados, definitivos y piques</strong></summary>
 
 ### Combos, estados y entradas
+
+El bloqueo corta el enlace normal incluso si pulsas durante la pausa del impacto. Puedes cancelar un especial bloqueado por 25 de energía. Los golpes adicionales tras un gancho o un rebote hacen un 22 % menos de daño tras aplicar la reducción habitual del combo. El golpe que lanza al rival conserva su potencia.
+
+Al encadenar la definitiva, cada golpe previo reduce su potencia un 12 % multiplicativo, con un mínimo del 70 %. El factor se fija al primer impacto. Los golpes de la propia definitiva no aumentan esa penalización. Si la usas por separado conserva el daño completo.
 
 En Dos jugadores y Contra CPU los luchadores entran juntos al comienzo de cada ronda. Entrenamiento empieza directamente. En este modo, la franja junto a la barra de energía indica el siguiente golpe en amarillo. En pausa, Cómo jugar muestra la secuencia del personaje con las teclas o el mando de cada lado.
 
@@ -261,6 +265,7 @@ Ejecuta `npm test` con Node.js 24 o superior para probar el motor. Instala las h
 | `npm run check:hud` | Comprueba el marcador de combate. |
 | `npm run check:ultrawide` | Comprueba el encuadre, los cambios de tamaño, las escenas aleatorias y el movimiento reducido en Chrome. |
 | `npm run bench` | Mide el rendimiento de la selección y del entrenamiento. |
+| `npm run balance -- 180 540 --pairs` | Simula 16.200 rondas en los 45 cruces, alternando lados y estilos de presión, distancia y defensa. Usa 180 semillas a partir de la 540. Cada empate suma medio punto. |
 
 Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `$env:BROWSER = "msedge"` en PowerShell. Las capturas van a `.qa/`. Durante una partida, **F2** muestra las zonas de impacto en rojo y las vulnerables en verde.
 
