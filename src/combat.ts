@@ -33,6 +33,7 @@ type Command = { key: Attack; low: boolean; limited?: boolean; diving?: boolean 
 type Pending = Command & { expires: number; link: boolean; next?: Command }
 type Action = {
   key: Attack
+  fromStep?: boolean
   limited?: boolean
   diving?: boolean
   age: number
@@ -221,6 +222,9 @@ export class Fighter {
   readonly footwork = new Footwork()
   previousX: number
   previousY = R.ground
+  // Drawing cues only. Match ticks keep them stable during hitstop and rollback.
+  turnedAt = -Infinity
+  guardReleasedAt = -Infinity
   warnings = 0
   readonly inventions = new Set<string>()
   patienceHits = 0
@@ -517,6 +521,7 @@ export class Match {
     const air = p.height > 0 || p.vy > 0
     p.action = {
       key,
+      fromStep: !!p.vx && !air,
       limited: pending.limited,
       diving: pending.diving,
       age: 0,
@@ -585,7 +590,11 @@ export class Match {
     }
     if (p.labelTime > 0) p.labelTime--
     if (p.speechTime > 0) p.speechTime--
-    if (!p.action && !p.stun && !p.guard && p.x !== other.x) p.face = Math.sign(other.x - p.x)
+    if (!p.action && !p.stun && !p.guard && p.x !== other.x) {
+      const face = Math.sign(other.x - p.x)
+      if (p.face !== face) p.turnedAt = this.tick
+      p.face = face
+    }
     if (p.stun || p.guard) {
       if (p.down && p.height && p.vy < 0)
         p.recoverDir = Number(keys.held.has('right')) - Number(keys.held.has('left'))
@@ -597,7 +606,10 @@ export class Match {
         other.combo = 0
         other.progress = 0
       }
-      if (p.guard && --p.guard === 0) p.reaction = undefined
+      if (p.guard && --p.guard === 0) {
+        p.guardReleasedAt = this.tick
+        p.reaction = undefined
+      }
       p.vx = 0
       return
     }

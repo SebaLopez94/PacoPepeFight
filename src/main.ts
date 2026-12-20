@@ -38,13 +38,36 @@ const draft = new Selection(
 )
 await Promise.all(
   Object.entries(sources).map(async ([name, url]) => {
-    const img = new Image()
     sources[name] = imageURL(url)
+    if (name.startsWith('arcade_')) return
+    const img = new Image()
     img.src = sources[name]
     await img.decode()
     images[name] = img
   }),
 )
+// A 35-pose sheet with both costumes costs about 13 MiB decoded. Prepare
+// just the selected pair, and let the browser reclaim the previous pair.
+const sheets = new Map<string, HTMLImageElement>()
+function prepareDrawings(pair: { id: string }[]) {
+  const wanted = pair.map((fighter) => 'arcade_' + fighter.id)
+  for (const name of sheets.keys()) {
+    if (wanted.includes(name)) continue
+    sheets.delete(name)
+    delete images[name]
+  }
+  for (const name of wanted) {
+    if (!sources[name] || sheets.has(name)) continue
+    const img = new Image()
+    sheets.set(name, img)
+    img.src = sources[name]
+    img.decode().then(() => {
+      if (sheets.get(name) === img) images[name] = img
+    }).catch(() => {
+      if (sheets.get(name) === img) sheets.delete(name)
+    })
+  }
+}
 const view = new Renderer(el('world') as HTMLCanvasElement, images, settings)
 const frameMeter = new FrameMeter()
 const stats = el('frame-stats')
@@ -169,6 +192,7 @@ function go(next: Page, index = 0) {
   capture = false
   held.clear()
   pressed.clear()
+  if (next === 'stage' || next === 'versus') prepareDrawings(draft.picks)
   if (next === 'versus') {
     versusTime = performance.now()
     preparing = view.prepare(draft.picks)
@@ -247,6 +271,7 @@ function back() {
 }
 function start() {
   match = session?.game?.match ?? new Match(mode, structuredClone(settings), draft.picks)
+  prepareDrawings(match.fighters)
   view.reset()
   go('fight')
 }

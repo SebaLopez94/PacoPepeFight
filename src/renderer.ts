@@ -4,6 +4,7 @@ import { cab, machinery, rave, rings, bassWave } from './excavator.ts'
 import { toast } from './paco.ts'
 import { boom } from './boom.ts'
 import { sprite, visibleAction } from './animation.ts'
+import { arcadeFrame, arcadeOffset, paintArcade } from './arcade.ts'
 import { chamberOffset } from './strikes.ts'
 import { drawCel, tile } from './sprites.ts'
 import { drawStance, skinFor } from './stance.ts'
@@ -349,9 +350,12 @@ export class Renderer {
   }
   private drawPlayer(p: Fighter, m: Match, fraction: number) {
     const c = this.c
-    const pose = sprite(p, m)
     const color = palette(m.fighters, p.id)
     const action = visibleAction(p, m)
+    const sheet = this.art['arcade_' + p.profile.id]
+    const drawing = sheet && arcadeFrame(p, m, action)
+    const pose = typeof drawing === 'string' ? drawing : sprite(p, m)
+    const cel = typeof drawing === 'number' ? drawing : undefined
     const bed = p.profile.id === 'aj' && action?.key === 'slipper'
     const progress = m.freeze || m.finale || this.debug ? 0 : fraction
     const age = action ? action.age + progress : 0
@@ -362,7 +366,7 @@ export class Renderer {
     const charging = action?.charge && action.age < p.moves[action.key].start
     const shift = bed ? 0 : motion(p, action, charging ? 0 : progress)
     const base = pose === 'knee' ? chamberOffset(p.profile.id) : (poseOffsets[pose] ?? 0)
-    const offset = bed ? 0 : pose === 'levers' ? -18 : base + shift
+    const offset = cel !== undefined ? arcadeOffset(p, cel) : bed ? 0 : pose === 'levers' ? -18 : base + shift
     if (p.action && ['super', 'grab', 'upper'].includes(p.action.key) && p.profile.id === 'seba') {
       const big = p.action.key === 'super'
       const move = p.moves[p.action.key]
@@ -413,8 +417,8 @@ export class Renderer {
       stamp(c, 'fever', 35, -92 - 5 * Math.sin(age / 4), 1.5)
       c.restore()
     }
-    const machine = p.profile.id === 'emilio' && action && (pose === 'levers' || pose === 'upper')
-    if (pose === 'levers') {
+    const machine = cel === undefined && p.profile.id === 'emilio' && action && (pose === 'levers' || pose === 'upper')
+    if (machine && pose === 'levers') {
       cab(c, age, false)
       c.save()
       c.beginPath()
@@ -433,7 +437,9 @@ export class Renderer {
         : undefined
     const body = this.debug ? c : this.wardrobe.begin()
     let skin
-    if (!this.debug && p.reaction && (m.phase === 'playing' || !p.hp)) {
+    if (cel !== undefined) {
+      paintArcade(body, sheet, cel, color === p.profile.colors[1], size, offset)
+    } else if (drawing === undefined && !this.debug && p.reaction && (m.phase === 'playing' || !p.hp)) {
       body.save()
       drawReaction(body, img, this.art, p, size, m.freeze ? 1 : fraction, color === p.profile.colors[1])
       body.restore()
@@ -482,7 +488,7 @@ export class Renderer {
       c.stroke()
       if(wind===1) stamp(c,'spark',x+18,y-12,1.3+.3*Math.sin(m.tick*.4))
     }
-    if (pose === 'headphones' && action?.limited) {
+    if (cel === undefined && pose === 'headphones' && action?.limited) {
       c.save()
       c.translate(offset+29,-104)
       c.scale(1.13,1.13)
@@ -504,7 +510,7 @@ export class Renderer {
         this.rect(48 + ((j * 17) % 32) - rise / 3, -96 - rise, 3, 4, j % 2 ? gold : '#ff6530')
       }
     }
-    if (pose === 'levers') c.restore()
+    if (machine && pose === 'levers') c.restore()
     if (machine) {
       const move = p.moves[action.key]
       machinery(c, action.key, age - move.start, move.active, move.reach)
@@ -526,7 +532,7 @@ export class Renderer {
     if (pose === 'tablet' && p.action?.key === 'ram')
       stamp(c, 'grade', clamp(p.x + p.face * 65, 18, 622), p.y - 140 - 5 * Math.sin(age / 3), 2.5)
     this.signature(p, pose, progress, m)
-    if (p.payoffTime > 30 && !p.speechTime) {
+    if (m.phase === 'playing' && p.payoffTime > 30 && !p.speechTime) {
       const t = (66 - p.payoffTime + progress) / 36
       c.save()
       c.globalAlpha = clamp((1-t)*3,0,1)

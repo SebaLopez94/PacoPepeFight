@@ -162,6 +162,10 @@ async function airStrikes() {
 }
 
 async function pack() {
+  if (process.argv.includes('--arcade') || process.argv.length === 2) {
+    await require('./arcade.cjs')(recolor)
+    if (process.argv.includes('--arcade')) return
+  }
   if(process.argv.includes('--air')||process.argv.length===2){
     await airStrikes()
     if(process.argv.includes('--air'))return

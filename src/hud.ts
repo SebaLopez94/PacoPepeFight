@@ -583,12 +583,20 @@ export class FightHud {
     if (m.phase === 'intro') splash(c, '¡AL LÍO!', 167, 65, m.age - 89, '')
     if (m.phase === 'outro' && (!m.players.some((p) => !p.hp) || m.age >= 26)) {
       const title = m.winner < 0 ? 'EMPATE' : m.clock === 0 ? '¡TIEMPO!' : 'K.O.'
+      // Leave both faces and the victory prop clear after the initial splash.
+      const progress = clamp((m.age + fraction - 40) / 18, 0, 1)
+      const u = progress * progress * (3 - 2 * progress)
+      c.save()
+      c.translate(320, 143 - 47 * u)
+      c.scale(1 - 0.35 * u, 1 - 0.35 * u)
+      c.translate(-320, -143)
       splash(c, title, 143, 67, m.age - (m.clock ? 26 : 0), roundLine(m, arena.image))
       if (m.winner >= 0 && m.age >= 40) {
         const champ = side(m, m.winner) + '  /  ' + m.fighters[m.winner].name.toUpperCase()
         ribbon(c, 217, 194, 206, 25, teams[m.winner], 5)
         type(c, 'GANA ' + champ, 320, 213, 17, ink, 186, 'center', true)
       }
+      c.restore()
     }
     c.restore()
   }

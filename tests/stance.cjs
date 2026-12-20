@@ -15,6 +15,7 @@ async function run() {
       const { defaults, input, poses: cells } = await import('game/content.ts')
       const { Match } = await import('game/combat.ts')
       const { sprite } = await import('game/animation.ts')
+      const { arcadeFrame } = await import('game/arcade.ts')
       const { Renderer } = await import('game/renderer.ts')
       const assets = JSON.parse(document.getElementById('assets').textContent)
       const canvas = document.createElement('canvas')
@@ -23,6 +24,10 @@ async function run() {
       ctx.translate(tile / 2, tile)
       let checked = 0
       for (const fighter of roster) {
+        const sheet = new Image()
+        const sheetName = 'arcade_' + fighter.id
+        sheet.src = assets[sheetName]
+        await sheet.decode()
         const poses = ['idle']
         if (fighter.id === 'juan') poses.push('fedUp')
         if (fighter.id === 'coca') poses.push('chair')
@@ -32,7 +37,11 @@ async function run() {
           await image.decode()
           // Check actual renderer calls, including the mirrored costume. Even
           // between ticks each body must come from exactly one complete cel.
-          const view = new Renderer(document.createElement('canvas'), { [key]: image }, defaults())
+          const view = new Renderer(
+            document.createElement('canvas'),
+            { [key]: image, [sheetName]: sheet },
+            defaults(),
+          )
           // Strike cels are lit on a transparent surface before the final
           // mirrored draw. Verify both passes and their composed scale.
           const layer = view.wardrobe.begin()
@@ -56,15 +65,17 @@ async function run() {
             composite(source, ...args)
           }
           const side = fighter.colors.indexOf(key)
-          let draws, expected
+          let draws, expected, sourceAtlas
           layer.drawImage = (source, ...args) => {
-            if (source === image) {
+            if (source === image || source === sheet) {
+              const cols = source === image ? 3 : 5
               draws++
               const [x, y, w, h, , , dw, dh] = args
               const t = layer.getTransform()
               if (
-                x !== (expected % 3) * tile ||
-                y !== Math.floor(expected / 3) * tile ||
+                source !== sourceAtlas ||
+                x !== (expected % cols) * tile ||
+                y !== Math.floor(expected / cols) * tile ||
                 w !== tile ||
                 h !== tile ||
                 dw !== 170 ||
@@ -84,7 +95,9 @@ async function run() {
             m.step([input([], [attack]), input([], [attack])])
             const p = m.players[side]
             for (let tick = 0; p.action && tick < 60; tick++) {
-              expected = cells[sprite(p, m)]
+              const frame = arcadeFrame(p, m, p.action)
+              sourceAtlas = typeof frame === 'number' ? sheet : image
+              expected = typeof frame === 'number' ? frame + 35 * side : cells[frame ?? sprite(p, m)]
               draws = copies = 0
               view.drawPlayer(p, m, 0.5)
               if (draws !== 1 || copies !== 1)

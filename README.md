@@ -291,6 +291,7 @@ Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `
 | src/trip.ts | Túnel de color, nube y hoja de Coca |
 | src/entrances.ts | Entradas de los personajes al inicio de cada ronda |
 | src/animation.ts y src/sprites.ts | Elección de poses, fotogramas de KO y dibujo de celdas compartido |
+| src/arcade.ts | Secuencias de ataque, fallos, transiciones de guardia, giros, miradas y finales de ronda según los tiempos del combate |
 | src/renderer.ts | Canvas 2D, efectos, HUD y visualización de colisiones |
 | src/boom.ts | Rótulo de la descarga de Churumbel |
 | src/cinema.ts | Presentaciones, remates y desenlaces de los definitivos |
@@ -302,6 +303,7 @@ Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `
 | src/preferences.ts | Validación y almacenamiento local de preferencias |
 | src/lettering.ts | Logotipo y tipografía arcade vectorial |
 | scripts/atlas.cjs | Importación de sprites, recorte, transparencia y segunda paleta |
+| scripts/arcade.cjs | Recorte y alineación por el pie de apoyo de ambas paletas. Se regenera con `node scripts/atlas.cjs --arcade` |
 | scripts/build.mjs | Empaquetado de módulos, estilos y recursos en un HTML autónomo |
 
 Edita las fuentes y vuelve a compilar. El HTML se regenera por completo. Las importaciones internas usan rutas relativas del mismo directorio. La compilación elimina las anotaciones de TypeScript y el chequeo de tipos se ejecuta por separado.

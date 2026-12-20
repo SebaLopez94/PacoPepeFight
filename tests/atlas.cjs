@@ -6,6 +6,7 @@ async function run() {
   const { tile } = await import('../src/sprites.ts')
   let checked = 0
   const sheets = roster.map((f) => [f.colors, f.rows])
+  for (const f of roster) sheets.push([['arcade_' + f.id], 14])
   sheets.push([['cabaret'], 2])
   sheets.push([['ajBed', 'ajBedPurple'], 4])
   for (const name of ['reactions', 'tumble', 'rise', 'brace']) sheets.push([[name], roster.length * 2])
@@ -16,10 +17,11 @@ async function run() {
         .extractChannel('alpha')
         .raw()
         .toBuffer({ resolveWithObject: true })
-      const columns = name === 'brace' ? 1 : 3
+      const arcade = name.startsWith('arcade_')
+      const columns = arcade ? 5 : name === 'brace' ? 1 : 3
       assert.equal(info.width, tile * columns, name)
       assert.equal(info.height, tile * rows, name)
-      if (rows === roster.length * 2) {
+      if (rows === roster.length * 2 || arcade) {
         const half = data.length / 2
         assert.ok(
           data.subarray(0, half).equals(data.subarray(half)),
@@ -52,6 +54,7 @@ async function run() {
             if (data[start + x] < 100) continue
             ink++
             if (y === tile - 1) base = true
+            if (arcade) assert.ok(x > 0 && x < tile - 1, name + ' clipped side ' + i)
             assert.ok(y > 0, name + ' cell ' + i + ' touches upper boundary')
           }
         }

@@ -145,6 +145,11 @@ export function drawRecovery(
       return airCel(c, art.tumble, first + 2, size, 25, 0, angle, lift)
     }
   }
+  // Roll onto the hip, then prop up on the hand before the individual
+  // kneeling defeat. Never pop straight from lying flat to a standing pose.
+  if (ko && floor >= 24) return c.drawImage(art.brace, 0, row * tile, tile, tile, -size / 2, -size, size, size)
+  if (ko && floor >= 20) return drawCel(c, art.reactions, first + 1, -size / 2, -size, size)
+  if (ko && floor >= 16) return drawCel(c, art.rise, first + 1, -size / 2, -size, size)
   if (ko && floor >= rebound + 4) return drawCel(c, img, poses.ko, -size / 2, -size, size)
   if (ko || rise < 0.11) return drawCel(c, art.rise, first, -size / 2, -size, size)
   if (rise < 0.23) return drawCel(c, art.rise, first + 1, -size / 2, -size, size)

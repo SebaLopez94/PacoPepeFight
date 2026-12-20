@@ -1,5 +1,6 @@
 import type { Fighter } from './combat.ts'
 import { clamp } from './content.ts'
+import { cel, paintArcade, arcadeOffset } from './arcade.ts'
 import { drawFlight, drawRecovery } from './falls.ts'
 import { gaits } from './gaits.ts'
 import { drawCel } from './sprites.ts'
@@ -67,15 +68,20 @@ export function drawReaction(
   const sheet = art.reactions
   const extra = (frame: number) => drawCel(c, sheet, row * 3 + frame, -size / 2, -size, size)
   const age = Math.max(0, r.duration - (p.guard || p.stun) - 1 + fraction)
+  const drawings = art['arcade_' + p.profile.id]
+  const impact = (frame: number) =>
+    paintArcade(c, drawings, frame, alternate, size, arcadeOffset(p, frame))
   if (r.response === 'guard') return drawGuard(c, img, size, p, age)
   if (r.grounded !== undefined) return drawRecovery(c, img, art, p, row, size, fraction)
   if (r.launch) {
     if (drawFlight(c, art, p, row, size, fraction)) return
     if (r.response === 'leg') return footing(c, img, p, size, 0)
     if (r.response === 'body' && r.attack !== 'grab') return extra(0)
+    if (drawings && r.force >= 0.82 && r.attack !== 'grab') return impact(cel.snap)
   } else {
     if (r.response === 'leg') return footing(c, img, p, size, age / r.duration)
     if (r.response === 'body') {
+      if (drawings && age < (r.force >= 0.7 ? 7 : 3)) return impact(cel.gut)
       const skin = skinFor(sheet, row * 3, 'reactions')
       const fold = 1 - ease((age - 3) / (r.duration - 3))
       const angle = 0.15 * fold - 0.09
@@ -89,6 +95,8 @@ export function drawReaction(
       }
       return skin.paint(c, size)
     }
+    if (drawings && !p.height && age < (r.force >= 0.7 ? 6 : 3))
+      return impact(r.force >= 0.7 ? cel.snap : cel.flinch)
     if (!p.height && r.response === 'stagger' && age >= 4)
       return footing(c, img, p, size, (age - 4) / (r.duration - 4))
     if (!p.height && age > r.duration * 0.64) return footing(c, img, p, size, age / r.duration)
