@@ -1418,7 +1418,8 @@ canvas.sprite.animated {
   width: 850px;
   flex-direction: row;
 }
-#screen[data-page='guide'] .guide-actions .option:first-child { width: 46%; }
+#screen[data-page='guide'] .guide-actions .option { width: 26%; }
+#screen[data-page='guide'] .guide-actions .option:nth-child(2) { width: 46%; }
 #screen[data-page='guide'] .techniques {
   width: 1040px;
   grid-template-columns: 2.4fr 1fr 1fr;
@@ -1443,6 +1444,26 @@ body.tactile {
   background: #070619;
   overflow: clip;
 }
+.tactile #surface {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: clip;
+}
+.tactile #game {
+  --tool-size: clamp(72px, calc(41px / var(--scale)), 98px);
+}
+.tactile #tools [data-tool="rotate"], .touch-turn { color: var(--gold); }
+.tactile #screen[data-page="home"] ~ #tools [data-tool="rotate"] {
+  display: flex;
+  gap: 12px;
+  width: auto;
+  padding: 0 22px;
+  font: 900 22px Arial;
+  text-transform: uppercase;
+}
+.tactile #screen[data-page="home"] ~ #tools [data-tool="rotate"]:after { content: 'Vertical'; }
+.tall-menu #screen[data-page="home"] ~ #tools [data-tool="rotate"]:after { content: 'Horizontal'; }
 body.tactile:before {
   position: absolute;
   content: '';
@@ -1458,8 +1479,8 @@ body.tactile:before {
   -webkit-touch-callout: none;
 }
 .tactile #tools button, .tactile .back {
-  min-width: 72px;
-  height: 68px;
+  min-width: var(--tool-size);
+  height: var(--tool-size);
 }
 .tactile .back .icon, .tactile #tools .icon {
   width: 36px;
@@ -1471,8 +1492,55 @@ body.tactile:before {
   color: var(--gold);
   font: bold 22px/1.3 Arial, sans-serif;
 }
-.tactile:not(.tall-menu) [data-page="home"] footer {
-  display: none;
+.tactile #tools { right: 18px; top: 14px; }
+.tactile .back { left: calc(18px - var(--wing)); top: 14px; }
+.tactile:not(.tall-menu) .home { width: 455px; left: 108px; }
+.tactile:not(.tall-menu) .home .option,
+.tactile:not(.tall-menu) [data-page="modes"] .option { height: 82px; }
+.tactile:not(.tall-menu) [data-page="modes"] .stack { width: 530px; }
+.tactile:not(.tall-menu) .timeout-menu .stack {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px 58px;
+  width: 1090px;
+}
+.tactile:not(.tall-menu) .timeout-menu .option { height: 96px; }
+.tactile :is(.timeout-menu, [data-page="modes"]) .option .type { scale: 1.14; }
+.tactile:not(.tall-menu) .settings {
+  width: 1160px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(6, 74px);
+  column-gap: 24px;
+  background: linear-gradient(90deg, #0b0a22fa 49.9%, #615585 49.9% 50.1%, #0b0a22fa 50.1%);
+}
+.tactile:not(.tall-menu) .settings .row { height: 100%; padding: 0 14px; font-size: 24px; }
+.tactile:not(.tall-menu) .settings .row b { min-width: 185px; }
+.tactile .settings .row + .row { border-top: 1px solid #ffffff20; }
+.tactile #screen[data-page="guide"] .layer { padding: 42px 0 24px; gap: 30px; }
+.tactile #screen[data-page="guide"] h1 .type { max-width: 475px; }
+.tactile #screen[data-page="guide"] .guide-actions { width: 1040px; }
+.tactile #screen[data-page="guide"] .option { height: 80px; }
+.tactile #screen[data-page="guide"] .panel {
+  width: 1180px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--gold) #171332;
+  font: 700 25px/1.35 Arial, sans-serif;
+  gap: 14px;
+  grid-template-columns: 2fr 1.35fr .8fr;
+}
+.tactile #screen[data-page="guide"] .guide p { font-size: 23px; line-height: 1.35; }
+.tactile .guide :is(section, .combo-card) { font: 700 23px/1.35 Arial, sans-serif; }
+.tactile .combo-card small { font-size: 21px; }
+.tactile .guide kbd { font-size: 21px; height: 32px; padding: 0 4px; margin: 0; }
+.tactile .guide section { grid-template-columns: 1.55fr 1.35fr .8fr; }
+.tactile:not(.tall-menu) #screen[data-page="guide"] .combat-guide {
+  grid-template-columns: 1.18fr 1fr;
+  align-items: start;
+  gap: 20px;
 }
 .tactile .player-name button {
   font-size: 19px;
@@ -1493,14 +1561,14 @@ body.tactile:before {
   -webkit-user-select: all;
 }
 #touch:not([hidden]) {
-  --key: min(calc(var(--pad-width) * .067), 15dvh, 68px);
+  --key: min(calc(var(--pad-width) * .067), calc(var(--pad-height) * .15), 68px);
   --disc: calc(var(--key) * 2.65);
   position: absolute;
   inset: 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 max(12px, 1.8vw) max(13px, 4dvh);
+  padding: 0 max(10px, calc(var(--pad-width) * .014)) max(12px, calc(var(--pad-height) * .04));
   touch-action: none;
   font: 900 clamp(10px, calc(var(--key) * .22), 15px)/1 Arial, sans-serif;
 }
@@ -1510,37 +1578,42 @@ body.tactile:before {
   justify-items: start;
   gap: calc(var(--key) * .23);
 }
-.touch-menu, .aux button {
-  border: 1px solid #bcaddbb3;
-  border-radius: 9px;
-  background: #100e29d9;
-  box-shadow: 0 3px #040319bd;
-  padding: 0 10px;
-  height: clamp(36px, calc(var(--key) * .78), 50px);
+.touch-options {
+  display: flex;
+  gap: 7px;
+  width: 100%;
 }
-.touch-menu {
+.touch-options button, .aux button {
+  border: 1px solid #bcaddbb3;
+  border-radius: 8px;
+  background: linear-gradient(#2c2747ee, #0b0922e8);
+  box-shadow: inset 0 2px #ffffff18, 0 3px #040319bd;
+  padding: 0 5px;
+  height: clamp(40px, calc(var(--key) * .8), 50px);
+}
+.touch-options button {
   display: flex;
   align-items: center;
-  gap: 5px;
-  min-width: 46px;
+  gap: 3px;
+  min-width: 42px;
+  flex: 1;
   justify-content: center;
 }
-.touch-menu .icon {
-  width: 20px;
-}
+.touch-options .icon { width: 21px; height: 21px; }
+.touch-options .touch-turn .icon { width: 25px; height: 25px; }
 .stick {
   position: relative;
   width: var(--disc);
   height: var(--disc);
   border-radius: 50%;
-  background: radial-gradient(#4d47789e, #0b0925c9 64%);
-  box-shadow: inset 0 0 0 2px #c5bae9ab, inset 0 0 0 7px #09052077, 0 4px #07021e9c;
+  background: radial-gradient(#0a091e, #0c0a2099 40%, #383252d9 42%, #0c0927e8 70%);
+  box-shadow: inset 0 0 0 2px #c5bae9ab, inset 0 0 0 6px #09052077, 0 4px #07021e9c;
 }
 .stick i {
   position: absolute;
   inset: 36%;
   border-radius: 50%;
-  background: linear-gradient(#615b92, #2b254f);
+  background: radial-gradient(circle at 43% 24%, #a59bbc, #564e82 46%, #251f43);
   border: 2px solid #958cb8;
   box-shadow: 0 4px #09071d;
   transform: translate(var(--dx, 0%), var(--dy, 0%));
@@ -1571,20 +1644,36 @@ body.tactile:before {
   gap: calc(var(--key) * .13);
   grid-template-columns: repeat(2, 1fr);
 }
-.aux button { padding: 0 3px; font-size: .92em; }
+.aux button { padding: 0 3px; font-size: .94em; }
 .attacks {
   grid-template-columns: repeat(3, var(--key));
   grid-auto-rows: var(--key);
 }
 .attacks button {
   --tint: #ff7457;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
   border-radius: 50%;
   border: 2px solid var(--tint);
-  background: linear-gradient(#ffffff16, #06041c33), #180b24d9;
+  background: linear-gradient(#ffffff12, #06041c33), #0c0a22ed;
   color: #fff9eb;
   text-shadow: 0 1px 2px #03031e;
   box-shadow: inset 0 -4px #0005, inset 0 2px #fff3, 0 3px #06041bc9;
 }
+.attacks .icon {
+  width: calc(var(--key) * .38);
+  height: calc(var(--key) * .38);
+  color: var(--tint);
+  pointer-events: none;
+}
+.attacks :is([data-key="punch"], [data-key="heavy"]) {
+  background: linear-gradient(#75343b, #300e20);
+}
+.attacks [data-key="heavy"] { background: linear-gradient(#15678e, #0c2040); }
+.attacks :is(.active, .ready) .icon { color: inherit; }
 .attacks :is([data-key="kick"], [data-key="heavy"]) { --tint: var(--blue); }
 .attacks [data-key="special"] { --tint: #dda6ff; }
 .attacks [data-key="super"] { --tint: var(--gold); color: var(--gold); }
@@ -1609,29 +1698,61 @@ body.tactile:before {
   transform: translateX(-50%) rotate(-4deg);
   filter: drop-shadow(0 3px #070619);
 }
-.touch-right .active, .touch-menu:active {
+.touch-right button.active, .touch-options button:active {
   transform: translateY(3px);
   color: var(--ink);
   text-shadow: none;
   background: var(--tint, var(--paper));
   box-shadow: inset 0 4px #0003;
 }
-.tall-fight #touch {
-  --key: min(calc(var(--pad-width) * .147), 12dvh, 78px);
-  --disc: calc(var(--key) * 2.62);
+.tall-fight #touch:not([hidden]) {
+  --key: min(calc(var(--pad-width) * .147), calc(var(--pad-height) * .119), 78px);
+  --disc: calc(var(--key) * 2.27);
   padding-inline: 3%;
   align-items: flex-end;
 }
-.touch-tip {
-  position: absolute;
-  width: 100%;
-  left: 0;
-  text-align: center;
-  font: 700 13px/1.5 Arial;
-  color: #d7d1ed;
+#touch.rails:not([hidden]) {
+  --key: clamp(40px, min(max(43px, var(--pad-width) * .063), var(--pad-height) * .17), 64px);
+  --disc: calc(var(--key) * 2.32);
+  --gap: calc(var(--key) * .12);
 }
-.touch-tip b { color: #dda6ff; margin: 0 4px; }
-.touch-tip b + b { color: var(--gold); margin-left: 18px; }
+.rails .attacks {
+  grid-template-columns: repeat(2, var(--key));
+  gap: var(--gap);
+}
+.rails .attacks [data-key="special"] { grid-row: 3; }
+.rails .aux { gap: var(--gap); grid-template-columns: 1fr 1.24fr; }
+.rails .aux button { font: bold clamp(8px, calc(var(--key) * .165), 11px) Arial; padding: 0 2px; }
+.rails .touch-menu:not(:empty) { font-size: 0; gap: 0; }
+.rails .touch-left { gap: calc(var(--key) * .22); }
+.rails .touch-right { gap: var(--gap); }
+.touch-combo {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-align: center;
+  font: 900 12px Arial;
+}
+.touch-combo strong {
+  display: block;
+  color: var(--paper);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  font-style: italic;
+  letter-spacing: 1px;
+}
+.touch-combo div { display: flex; gap: 15px; }
+.touch-combo span {
+  position: relative;
+  background: #292444;
+  padding: 6px 9px;
+  border-radius: 4px;
+  box-shadow: 0 3px #110c26;
+}
+.touch-combo span + span:before { content: '›'; position: absolute; left: -10px; color: #b0a5d9; }
+.touch-combo .next { color: #1d1530; background: var(--gold); }
+.touch-combo .done { color: #9af9d8; background: #0c524d; }
 .tall-fight #game {
   box-shadow: 0 5px #5b497b, 0 22px 65px #03010f;
 }
@@ -1722,16 +1843,12 @@ body.tactile:before {
 .tall-menu .venue { grid-area: 2/1/3/3; justify-self: center; width: 450px; }
 .tall-menu .net-roster { width: 590px; flex-wrap: wrap; }
 .tall-menu .room-top { gap: 14px; }
-.tall-menu #screen[data-page="guide"] .guide-actions { width: 650px; flex-direction: column; }
+.tall-menu #screen[data-page="guide"] .layer { padding: 142px 0 34px; }
+.tall-menu #screen[data-page="guide"] .guide-actions { width: 650px; flex-direction: column; gap: 14px; }
 .tall-menu #screen[data-page="guide"] .guide-actions .option { width: 490px; height: 72px; }
 .tall-menu #screen[data-page="guide"] .panel { width: 650px; padding: 15px; }
 .tall-menu #screen[data-page="guide"] .combat-guide { grid-template-columns: 1fr; }
 .tall-menu .combat-guide aside { grid-area: auto; }
-.tactile .guide kbd { padding: 0 3px; margin: 0; }
-.tactile .guide section { grid-template-columns: 1.65fr 1.15fr .8fr; }
-.tall-menu .guide, .tall-menu #screen[data-page="guide"] .techniques {
-  grid-template-columns: 1.65fr 1.15fr .8fr;
-}
 
 /* Customer packs support two through twenty portraits in the same viewport. */
 .custom-game .slot { min-width: 0; min-height: 0; overflow: hidden; }

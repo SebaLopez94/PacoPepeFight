@@ -62,9 +62,40 @@ export async function onlineScope(pack: GamePack) {
   return packScope(pack) + ':' + fingerprint
 }
 
-export async function loadGame(): Promise<LoadedGame> {
+type Bundle = { url: string; images: [string, number][] }
+async function loadBundle({ url, images }: Bundle) {
+  const response = await fetch(url)
+  if (!response.ok) throw Error('No se pudieron cargar los gráficos')
+  const data = await response.blob()
+  if (data.size !== images.reduce((total, [, size]) => total + size, 0))
+    throw Error('Descarga de gráficos incompleta')
+  let offset = 0
+  return images.map(([name, size]) => {
+    const image = data.slice(offset, offset + size, 'image/webp')
+    offset += size
+    return [name, image] as const
+  })
+}
+
+async function loadSources() {
   const node = document.getElementById('assets')!
-  const sources: Record<string, string> = JSON.parse(node.textContent!)
+  const index: Record<string, string> | Bundle[] = JSON.parse(node.textContent!)
+  const sources: Record<string, string> = {}
+  if (Array.isArray(index)) {
+    const bundles = await Promise.all(index.map(loadBundle))
+    for (const images of bundles)
+      for (const [name, image] of images) sources[name] = URL.createObjectURL(image)
+  } else {
+    for (const [name, source] of Object.entries(index)) sources[name] = imageURL(source)
+  }
+  // Keep the short URLs for reloading the same roster. The document owns
+  // the blobs for its lifetime and can release the original base64 text now.
+  node.textContent = JSON.stringify(sources)
+  return sources
+}
+
+export async function loadGame(): Promise<LoadedGame> {
+  const sources = await loadSources()
   const manifest = document.getElementById('manifest')!
   if (manifest.dataset.mode === 'remote') {
     // Resolve only under the current origin. A VPS can map /packs/current to an
@@ -91,11 +122,18 @@ export async function loadGame(): Promise<LoadedGame> {
   return embeddedGame(sources)
 }
 
+function decodeBase64(payload: string) {
+  const codec = Uint8Array as typeof Uint8Array & { fromBase64?: (s: string) => Uint8Array }
+  if (codec.fromBase64) return codec.fromBase64(payload)
+  const binary = atob(payload)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
 function imageURL(source: string) {
   if (!source.startsWith('data:')) return source
-  const codec = Uint8Array as typeof Uint8Array & { fromBase64?: (s: string) => Uint8Array }
-  if (!codec.fromBase64) return source
-  const bytes = codec.fromBase64(source.slice(source.indexOf(',') + 1))
+  const bytes = decodeBase64(source.slice(source.indexOf(',') + 1))
   const type = source.slice(5, source.indexOf(';'))
   return URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type }))
 }
@@ -119,14 +157,10 @@ export class AssetStore {
     }
   }
   async preload() {
-    const urls = new Map<string, string>()
     const decoded = new Map<string, Promise<HTMLImageElement>>()
     await Promise.all(
-      Object.entries(this.sources).map(async ([name, source]) => {
-        if (!source) throw Error('Recurso ausente: ' + name)
-        const url = urls.get(source) ?? imageURL(source)
-        urls.set(source, url)
-        this.sources[name] = url
+      Object.entries(this.sources).map(async ([name, url]) => {
+        if (!url) throw Error('Recurso ausente: ' + name)
         if (this.lazy.has(name)) return
         if (!decoded.has(url)) {
           const img = new Image()

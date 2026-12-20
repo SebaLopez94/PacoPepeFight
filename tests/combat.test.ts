@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, frames } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
+import { releaseFrame } from '../src/exchanges.ts'
 import { input, defaults, rules, moves } from '../src/content.ts'
 
 function duel(distance = 60) {
@@ -26,7 +27,10 @@ test('holding away blocks a punch and a throw breaks guard', () => {
   assert.ok(m.players[1].guard)
   const grapple = duel(49)
   frames(grapple, 1, input(['jab', 'kick'], ['jab', 'kick']), input(['right']))
-  frames(grapple, 6, input(), input(['right']))
+  frames(grapple, moves.grab.start, input(), input(['right']))
+  assert.equal(grapple.grip?.owner, 0)
+  assert.equal(grapple.players[1].hp, rules.life)
+  frames(grapple, releaseFrame, input(), input(['right']))
   assert.equal(grapple.players[1].hp, 880)
 })
 test('range, low profile, jump and landing', () => {

@@ -10,6 +10,8 @@ import { readCommands } from './combat-input.ts'
 import { moveFighter, separate, updateFootwork } from './movement.ts'
 import { contacts } from './contacts.ts'
 import { applyHit } from './hit-resolution.ts'
+import { intercept, gripStep, clashStep } from './exchanges.ts'
+import type { Grip, Clash } from './exchanges.ts'
 
 // Public entry point used by the game and by rollback when restoring prototypes.
 export { Fighter }
@@ -30,6 +32,8 @@ export class Match {
   finale?: { owner: number; ko: boolean; age: number; length: number }
   tick = 0
   shots: Projectile[] = []
+  grip?: Grip
+  clash?: Clash
   events: Effect[] = []
   mode: Mode
   settings: Settings
@@ -148,6 +152,12 @@ export class Match {
       }
       return
     }
+    if (this.grip || this.clash) {
+      if (this.grip) gripStep(this, keys, () => this.random())
+      else clashStep(this, keys)
+      if (this.mode !== 'training' && this.players.some((p) => !p.hp)) this.endRound()
+      return
+    }
     const inputs = this.mode === 'cpu' ? [keys[0], cpuInput(this, this.ai, () => this.random())] : keys
     readCommands(this, inputs)
     if (this.freeze) {
@@ -172,7 +182,16 @@ export class Match {
     for (const p of this.players) moveFighter(this, p)
     separate(this.players)
     for (const p of this.players) rewardMovement(this, p)
-    for (const hit of contacts(this)) applyHit(this, hit)
+    const hits = contacts(this)
+    if (
+      (hits[0]?.key === 'grab' ||
+        (this.players[0].action?.key === 'super' && this.players[1].action?.key === 'super')) &&
+      intercept(this, hits, () => this.random())
+    )
+      return
+    // A simultaneous strike interrupts the hold. A grab can only do
+    // damage from gripStep, never as an ordinary instantaneous hit.
+    for (const hit of hits) if (hit.key !== 'grab') applyHit(this, hit)
     for (const p of this.players) {
       updateFootwork(p)
       updateRest(p, inputs[p.id])

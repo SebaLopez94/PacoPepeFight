@@ -64,23 +64,41 @@ async function run() {
     assert.equal(await p.evaluate(() => edges[0].filter((k) => k.includes('right')).length), 1)
     await key('grab').tap()
     await p.waitForFunction(() => edges[0].some((k) => k.includes('jab') && k.includes('kick')))
+    // With orientation locked the DOM turns, but the touch coordinates do not.
+    await tap(p, 'Girar pantalla')
+    await p.locator('#touch.rails').waitFor()
+    await send('touchStart', await point('right', 1))
+    await p.waitForFunction(() => held[0].includes('right') && !held[0].includes('down'))
+    await send('touchEnd')
+    await tap(p, 'Girar pantalla')
+    await p.locator('.tall-fight #touch').waitFor()
     for (const [width, height] of [
       [320, 568],
+      [568, 320],
       [667, 320],
+      [740, 280],
       [844, 390],
       [768, 1024],
     ]) {
       await p.setViewportSize({ width, height })
       await p.waitForFunction(
-        () => document.body.classList.contains('tall-fight') === innerWidth < innerHeight,
+        () =>
+          document.querySelector('#surface').offsetWidth === innerWidth &&
+          document.body.classList.contains('tall-fight') === innerWidth < innerHeight,
       )
       for (const button of await pad.locator('button').all()) {
         const r = await button.boundingBox()
         assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height)
       }
+      const game = await p.locator('#game').boundingBox()
       if (width < height) {
-        const game = await p.locator('#game').boundingBox()
         assert.ok(game.y + game.height <= (await p.locator('.touch-menu').boundingBox()).y)
+      } else {
+        assert.ok(game.height >= height - 1, 'Landscape controls should not shrink the stage')
+        assert.ok(game.width >= width - 1)
+        const left = await p.locator('.touch-left').boundingBox()
+        const right = await p.locator('.touch-right').boundingBox()
+        assert.ok(right.x - left.x - left.width > width * 0.6)
       }
     }
     for (const name of ['punch', 'kick', 'heavy', 'special', 'super', 'taunt', 'left', 'down']) {

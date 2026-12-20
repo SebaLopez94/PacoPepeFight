@@ -15,6 +15,9 @@ const path = require('node:path')
         console.error(err.message.slice(0, 200))
       })
       await p.addInitScript(() => {
+        // Replay the same background events and animation phases for every build.
+        let seed = 123456
+        Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
         const orig = window.requestAnimationFrame
         window.requestAnimationFrame = (f) => {
           if (f.name === 'frame') {
@@ -47,7 +50,7 @@ const path = require('node:path')
         for (let i = 0; i < 4 && document.querySelector('#screen').dataset.page !== 'fight'; i++) enter()
         if (document.querySelector('#screen').dataset.page !== 'fight')
           throw Error('Training unavailable')
-        let now = performance.now()
+        let now = 10000
         const tick = () => window.gameFrame((now += 1000 / 60))
         for (let i = 0; i < 25; i++) tick()
         const ctx = document.querySelector('canvas').getContext('2d')

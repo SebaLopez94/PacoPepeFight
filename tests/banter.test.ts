@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch, frames } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
-import { exchange } from '../src/banter.ts'
 import { input, defaults, rules } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
 import { seba } from '../src/seba.ts'
@@ -15,7 +14,7 @@ test('every pairing has distinct dialogue, followed by six personal lines per fi
     assert.equal(first.taunts.length, 6)
     for (const text of first.taunts) texts.add(text)
     for (const second of roster) {
-      const pair = exchange(first.id, second.id)!
+      const pair = first.rivals?.[second.id]
       assert.ok(pair)
       for (const text of Object.values(pair)) texts.add(text)
       const m = new Match('training', defaults(), [first, second])
@@ -44,19 +43,19 @@ test('either side can open, a manual reply consumes the pending comeback', () =>
   m.step([input(), taunt])
   frames(m, 20)
   m.step([taunt, input()])
-  assert.equal(m.players[0].speech, exchange('seba', 'pilar')!.reply)
+  assert.equal(m.players[0].speech, seba.rivals!.pilar.reply)
   const duration = m.players[0].speechTime
   frames(m, 75)
   assert.equal(m.players[0].speechTime, duration - 75)
   m.step([taunt, input()])
-  assert.equal(m.players[0].speech, exchange('pilar', 'seba')!.opening)
+  assert.equal(m.players[0].speech, pilar.rivals!.seba.opening)
 })
 test('an automatic reply never interrupts an attack or consumes input', () => {
   const m = new Match('training', defaults(), [seba, pilar])
   m.step([taunt, input()])
   frames(m, 80)
   m.step([input(), input([], ['punch'])])
-  assert.equal(m.players[1].speech, exchange('seba', 'pilar')!.reply)
+  assert.equal(m.players[1].speech, seba.rivals!.pilar.reply)
   assert.equal(m.players[1].action?.key, 'punch')
 })
 test('a new taunt cancels an unanswered setup, and replies cannot spill into a new round', () => {

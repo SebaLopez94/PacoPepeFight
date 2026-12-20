@@ -31,8 +31,7 @@ export function heading(label: string) {
   return '<h1>' + pixel(label, 32) + '</h1>'
 }
 const touchTips: Partial<Record<Page, string>> = {
-  home: 'Gira el móvil para jugar en horizontal',
-  modes: 'Para jugar dos en el mismo móvil, conecta un mando o teclado para J2',
+  modes: 'Dos jugadores en un móvil · J2 necesita mando o teclado',
   stage: 'Toca un escenario para luchar',
   settings: 'Toca a la izquierda o derecha para ajustar',
 }

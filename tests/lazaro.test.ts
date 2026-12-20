@@ -41,7 +41,7 @@ test('a short jump and a jump interrupted by a hit cannot grant a trip', () => {
 })
 test('the diving drone punishes crouch but can be jumped or blocked on either side', () => {
   for (const index of [0, 1]) {
-    for (const defense of ['duck', 'guard', 'jump']) {
+    for (const defense of ['duck', 'guard', 'high', 'jump']) {
       const m = startDuel({ left: 180, gap: 210, fighters: [lazaro, lazaro] })
       const victim = m.players[1 - index]
       const dir = m.players[index].face
@@ -52,8 +52,8 @@ test('the diving drone punishes crouch but can be jumped or blocked on either si
         const defend =
           defense === 'duck'
             ? input(['down'])
-            : defense === 'guard'
-              ? input([dir > 0 ? 'right' : 'left'])
+            : defense === 'guard' || defense === 'high'
+              ? input(defense === 'guard' ? ['down',dir > 0 ? 'right' : 'left'] : [dir > 0 ? 'right' : 'left'])
               : input([], tick === 36 ? ['up'] : [])
         m.step(index ? [defend, cmd] : [cmd, defend])
         const shot = m.shots[0]
@@ -72,8 +72,8 @@ test('the diving drone punishes crouch but can be jumped or blocked on either si
       }
       assert.equal(previous, 23)
       assert.equal(m.shots.length, 0)
-      assert.equal(tagged, defense === 'duck')
-      assert.equal(victim.hp, rules.life - (defense === 'duck' ? 76 : 0))
+      assert.equal(tagged, defense === 'duck' || defense === 'high')
+      assert.equal(victim.hp, rules.life - (tagged ? 76 : 0))
     }
   }
 })

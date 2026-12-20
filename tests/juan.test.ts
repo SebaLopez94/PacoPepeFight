@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { startDuel, frames } from './helpers/duel.ts'
 import { input, churumbel, rules } from '../src/content.ts'
 import { sprite } from '../src/animation.ts'
+import { releaseFrame } from '../src/exchanges.ts'
 import { juan, outbursts, patience } from '../src/juan.ts'
 
 function duel() {
@@ -91,6 +92,8 @@ test('The angry grab uses the food line and the super starts a fresh outburst', 
   p.temper = 90
   m.step([input(['jab', 'kick'], ['jab', 'kick']), input()])
   frames(m, p.moves.grab.start)
+  assert.equal(m.grip?.owner, p.id)
+  frames(m, releaseFrame)
   assert.equal(p.speech, outbursts[1])
   assert.equal(rules.life - t.hp, Math.round(p.moves.grab.power * rules.rageFactor))
   frames(m, 100)

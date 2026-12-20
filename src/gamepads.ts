@@ -122,6 +122,13 @@ export function browserPads() {
   }
 }
 
+const noPads = Object.freeze({
+  edges: Object.freeze([]),
+  joined: Object.freeze([]),
+  lost: Object.freeze([]),
+})
+const connected = (device: Device | null) => device?.connected
+
 export class Controllers {
   private slots: (Pad | undefined)[] = [undefined, undefined]
   names() {
@@ -140,6 +147,7 @@ export class Controllers {
 
   // Never renumber a surviving pad mid-match. Retain edges until the next simulation tick.
   poll(devices: ReadonlyArray<Device | null>) {
+    if (!this.slots[0] && !this.slots[1] && !devices.some(connected)) return noPads
     const lost: number[] = [],
       joined: number[] = []
     const edges: { player: number; command: Command }[] = []

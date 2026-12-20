@@ -130,22 +130,31 @@ export function onlineHud(peer: Peer, touch: boolean) {
         <span class="net-stall" role="status"></span></div>`
 }
 
-export function networkStatus(screen: HTMLElement, peer: Peer, waitMs: number) {
+export function bindNetworkStatus(screen: HTMLElement, peer: Peer) {
   const ping = screen.querySelector<HTMLElement>('[data-ping]')
-  if (ping) {
-    const value = peer.interrupted ? 'RECONECTANDO' : peer.ping < 0 ? '…' : peer.ping + ' ms'
-    if (ping.textContent !== value) ping.textContent = value
-    ping.parentElement!.classList.toggle('slow', peer.interrupted || peer.ping > 130)
-  }
   const countdown = screen.querySelector<HTMLElement>('[data-expires]')
-  if (countdown) {
-    const left = Math.max(0, Math.ceil((peer.expires - Date.now()) / 1000))
-    const value = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
-    if (countdown.textContent !== value) countdown.textContent = value
-  }
   const stall = screen.querySelector<HTMLElement>('.net-stall')
-  if (stall) {
-    const info = peer.interrupted || waitMs > 400 ? 'Esperando la conexión de tu rival…' : ''
-    if (stall.textContent !== info) stall.textContent = info
+  if (!ping && !countdown && !stall) return
+  let lastSecond = -1
+  return (waitMs: number) => {
+    const interrupted = peer.interrupted
+    if (ping) {
+      const value = interrupted ? 'RECONECTANDO' : peer.ping < 0 ? '…' : peer.ping + ' ms'
+      if (ping.textContent !== value) {
+        ping.textContent = value
+        ping.parentElement!.classList.toggle('slow', interrupted || peer.ping > 130)
+      }
+    }
+    if (countdown) {
+      const left = Math.max(0, Math.ceil((peer.expires - Date.now()) / 1000))
+      if (left !== lastSecond) {
+        lastSecond = left
+        countdown.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+      }
+    }
+    if (stall) {
+      const info = interrupted || waitMs > 400 ? 'Esperando la conexión de tu rival…' : ''
+      if (stall.textContent !== info) stall.textContent = info
+    }
   }
 }

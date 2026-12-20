@@ -8,7 +8,7 @@ import { Debris } from './wear.ts'
 import { StagePainter } from './stage-painter.ts'
 import { finale, intro, revealAmount } from './cinema.ts'
 import { ImpactFX } from './impact.ts'
-import { Presentation } from './presentation.ts'
+import { Presentation, TouchCamera } from './presentation.ts'
 import { entrance } from './entrances.ts'
 import type { Settings, Profile } from './content.ts'
 import type { Fighter, Match } from './combat.ts'
@@ -16,6 +16,7 @@ import { CanvasPainter, ink } from './canvas-painter.ts'
 import type { Art } from './canvas-painter.ts'
 import { FighterPainter } from './fighter-painter.ts'
 import { drawProjectiles } from './projectile-painter.ts'
+import { drawExchange } from './duel-painter.ts'
 
 const isCasting = (p: Fighter) => p.action?.key === 'super' && p.action.age === 0
 export class Renderer {
@@ -95,7 +96,14 @@ export class Renderer {
   followKeys: string[] = []
   superKeys = ['T', 'I']
   pauseHint = 'ESC'
-  energyScale = 1
+  private energyScale = 1
+  private touchHalf = 0
+  private touchCamera = new TouchCamera()
+  setTouchArea(half: number) {
+    this.touchHalf = half
+    this.energyScale = half > 0 ? Math.min(1, half / 320) : 1
+    this.touchCamera = new TouchCamera()
+  }
   private hud = new FightHud()
   fight(m: Match, time: number, fraction: number) {
     if (!m.freeze && (m.halfStep || m.slow % 2 === 1)) fraction = (fraction + Number(m.halfStep)) * 0.5
@@ -112,8 +120,32 @@ export class Renderer {
       return
     }
     c.save()
+    let pullback = 1
+    if (this.touchHalf > 0 && !this.debug && m.phase !== 'intro') {
+      const [a, b] = this.presentation.players
+      const { zoom, shift } = this.touchCamera.frame(
+        a.x,
+        b.x,
+        this.touchHalf,
+        this.width,
+        elapsed,
+        this.reducedMotion.matches,
+      )
+      c.translate(shift, 0)
+      // The distant scenery stays full bleed when the fighters move apart.
+      // Keep both layers anchored to the floor to avoid moving their feet.
+      if (zoom < 1) pullback = zoom
+      else {
+        c.translate(320 * (1 - zoom), R.ground * (1 - zoom))
+        c.scale(zoom, zoom)
+      }
+    }
     if (!this.debug) this.impact.camera.apply(c, fraction)
     this.stage.fight(this, m, time, dt)
+    if (pullback < 1) {
+      c.translate(320 * (1 - pullback), R.ground * (1 - pullback))
+      c.scale(pullback, pullback)
+    }
     if (m.phase === 'intro' && m.age < 89 && !this.debug) {
       c.restore()
       this.paint.rect(this.left, 0, this.width, 18, ink)
@@ -149,12 +181,13 @@ export class Renderer {
     }
     // Keep the attacking hand or bucket visible at contact.
     const lead = m.players[0]
-    const front =
-      (lead.profile.ability === 'patience' ||
-        lead.profile.ability === 'diesel' ||
-        (lead.action?.key === 'ram' && lead.profile.rig === 'fede') ||
-        lead.profile.ability === 'patent') &&
-      (lead.action?.lastHit ?? -1) >= 0
+    const front = m.grip
+      ? m.grip.owner === 0
+      : (lead.profile.ability === 'patience' ||
+          lead.profile.ability === 'diesel' ||
+          (lead.action?.key === 'ram' && lead.profile.rig === 'fede') ||
+          lead.profile.ability === 'patent') &&
+        (lead.action?.lastHit ?? -1) >= 0
     for (let i = 0; i < 2; i++) {
       const p = m.players[front ? 1 - i : i]
       c.save()
@@ -197,5 +230,7 @@ export class Renderer {
       }
     if (!this.debug && m.finale && !m.freeze)
       finale(c, this.art, m, m.finale, fraction, this.shake, this.flashes)
+    if (!this.debug && (m.grip || m.clash))
+      drawExchange(c, m, this.art, this.superKeys, this.width, fraction, this.reducedMotion.matches)
   }
 }

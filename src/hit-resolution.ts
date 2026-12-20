@@ -14,6 +14,7 @@ import type { Impact } from './combat-types.ts'
 import type { Match } from './combat.ts'
 import { emit } from './combat-events.ts'
 import { progressAfter } from './combat-input.ts'
+import { guardLimit, wear } from './defense.ts'
 
 export function applyHit(
   state: Pick<Match, 'players' | 'freeze' | 'events' | 'slow' | 'mode' | 'finale'>,
@@ -59,6 +60,31 @@ export function applyHit(
     const force = 0.13 + stop * 0.038
     t.reaction = { response: hit.response, low: hit.low, force, duration: t.guard, direction: dir }
     contact(force)
+    // Blocking a string keeps the defender safe, but rewards continued
+    // pressure and leaves less time to punish between attacks.
+    if (t.guardWear >= 23) {
+      t.guard = 20
+      t.reaction.duration = t.guard
+    }
+    t.guardWear += wear(p, hit)
+    t.guardDelay = 125
+    if (t.guardWear >= guardLimit) {
+      t.guard = t.guardWear = t.riposte = 0
+      t.guardBroken = true
+      t.low = t.backing = false
+      t.pending = undefined
+      t.jumpUntil = t.dashUntil = -1
+      t.recoil = dir * 0.9
+      t.stun = 45
+      // The shattering blow can hurt, but a blocked hit cannot finish the round.
+      if (t.hp)
+        t.hp = Math.max(1, t.hp - Math.round((hit.last ? (m.finisher ?? m.power) : m.power) * 0.75))
+      t.reaction = { response: 'stagger', low: false, force: 1, duration: t.stun, direction: dir }
+      t.announce('¡GUARDIA ROTA!', 48)
+      state.freeze = Math.max(state.freeze, 7)
+      emit(state, 'shatter', t, hit.y, hit.key)
+      return
+    }
     if (t.profile.ability === 'discipline') t.riposte = 32
     else if (!t.labelTime && !t.speechTime) t.announce(blockLine(t), 65)
     if (t.profile.ability === 'discipline' && ++t.warnings === report.warnings) {
@@ -197,6 +223,8 @@ export function applyHit(
     if (style.kind === 'haze') p.cloud = { x: t.x, life: complete || hit.last ? 210 : 145 }
   }
   t.guard = 0
+  t.guardBroken = false
+  t.evade = t.feint = 0
   t.takeoffSide = 0
   t.flight = undefined
   t.action = undefined

@@ -1,4 +1,5 @@
 import type { Gait } from './gaits.ts'
+import { stepSpread } from './gaits.ts'
 
 // Offsets are measured in arena units, in the fighter's local facing direction.
 // The plant moves by -dx, cancelling the simulation's movement of the pelvis.
@@ -82,7 +83,7 @@ export class Footwork {
 
   travel(dx: number, gait: Gait, dash: boolean) {
     const half = dash ? gait.sprint : gait.half * (dx < 0 ? gait.retreat : 1)
-    this.update(dx, half, gait.spread, gait, dash)
+    this.update(dx, half, stepSpread(gait, half, Number(dash)), gait, dash)
   }
 
   update(dx: number, half = 10, spread = 0, gait?: Gait, dash = false) {
@@ -130,22 +131,27 @@ export class Footwork {
       this.distance += delta
       travel -= delta
       const u = this.distance / this.length
-      const arc = Math.sin(Math.PI * u)
+      const leading = this.swing === (dir > 0 ? 1 : 0)
+      // Push off the trailing toe first. The leading heel reaches the
+      // ground later, with a flatter, more cautious step on the retreat.
+      const phase = gait ? u + (leading ? -0.32 : 0.44) * u * (1 - u) : u
+      const arc = Math.sin(Math.PI * phase)
       const reach = Math.min(1, this.length / (2 * half))
       const plant = this.feet[1 - this.swing]
       const target = this.target
       const bias = (gait?.bias ?? 0) * (this.swing ? 1 : -1)
-      const lift = (gait?.lift ?? 7) * (1 + bias) * (dir > 0 ? 1 : 0.78) + 3.5 * this.run
+      const lift =
+        (gait?.lift ?? 7) * (1 + bias) * (dir > 0 ? 1 : 0.78) * (leading ? 1 : 1.16) + 3.5 * this.run
       this.feet = this.feet.slice()
       this.feet[1 - this.swing] = { x: plant.x - delta * dir, lift: 0, roll: 0 }
       this.feet[this.swing] = {
         x:
-          mix(this.origin.x, target, ease(u)) +
-          dir * Math.min(this.length, Math.abs(target - this.origin.x)) * (ease(u) - u),
-        lift: this.origin.lift * (1 - ease(u)) + lift * reach * arc * arc,
+          mix(this.origin.x, target, ease(phase)) +
+          dir * Math.min(this.length, Math.abs(target - this.origin.x)) * (ease(phase) - u) * 0.55,
+        lift: this.origin.lift * (1 - ease(u)) + lift * reach * arc * (0.45 + 0.55 * arc),
         roll:
           this.origin.roll * (1 - ease(u)) +
-          dir * reach * (gait?.roll ?? 0.17) * Math.sin(2 * Math.PI * u) * arc,
+          dir * reach * (gait?.roll ?? 0.17) * Math.sin(2 * Math.PI * phase) * arc,
       }
       if (this.distance >= this.length) {
         this.feet[this.swing] = { x: target, lift: 0, roll: 0 }

@@ -9,6 +9,22 @@ import { roster } from '../src/roster.ts'
 
 const flat = new Footwork().sample(1)
 
+test('Walking keeps a narrower stance than the old symmetric side step in both directions', () => {
+  for (const gait of Object.values(gaits)) {
+    for (const dx of [rules.walk, -rules.retreat]) {
+      const feet = new Footwork()
+      const half = gait.half * (dx > 0 ? 1 : gait.retreat)
+      let widest = 0
+      for (let i = 0; i < 50; i++) {
+        feet.travel(dx, gait, false)
+        const { front, rear } = feet.sample(1)
+        widest = Math.max(widest, front.x - rear.x)
+      }
+      assert.ok(widest < 2 * (gait.spread + 0.9 * half))
+    }
+  }
+})
+
 test('Each gait has a distinct forward and retreat cycle with continuous support', () => {
   for (const dir of [-1, 1]) {
     const cycles = new Set<string>()

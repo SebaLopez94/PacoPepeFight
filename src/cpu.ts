@@ -18,6 +18,24 @@ export function cpuInput(
   // Decide once at each opening, with no extra rolls during hitstop.
   if (!state.freeze && level && !(state.slow % 2)) {
     if (
+      p.action?.key === 'heavy' &&
+      p.action.age === 4 &&
+      !p.feintCooldown &&
+      target.backing &&
+      random() < 0.22
+    )
+      return input([], ['taunt'])
+    if (
+      p.evadeCooldown === 0 &&
+      !p.action &&
+      !p.height &&
+      !p.guard &&
+      !p.stun &&
+      p.lastDir === -p.face &&
+      state.tick - p.lastTap === 2
+    )
+      return input([back], [back])
+    if (
       p.stun &&
       target.combo === 2 &&
       p.stun === p.reaction?.duration &&
@@ -72,7 +90,10 @@ export function cpuInput(
     state.shots.some((s) => s.owner === 0 && Math.abs(s.x - p.x) < 135)
   if (danger && random() < [0.18, 0.44, 0.73][level]) {
     held.push(back)
-    if (target.low) held.push('down')
+    if (target.low || state.shots.some((s) => s.owner === 0 && s.diveAge !== undefined))
+      held.push('down')
+    else if (level && !p.evadeCooldown && !p.guard && !p.stun && !p.action && random() < 0.18)
+      pressed.push(back)
   } else if (canSpend && random() < [0.2, 0.5, 0.78][level]) {
     // Use the same directional commands and jump timing as a human.
     if (p.style.kind === 'spam') pressed.push('up')
@@ -80,6 +101,14 @@ export function cpuInput(
       if (key === 'right') held.push(forward)
       else pressed.push(key)
     }
+  } else if (
+    !target.height &&
+    !target.down &&
+    target.backing &&
+    distance <= p.moves.grab.reach + 21 &&
+    random() < 0.55
+  ) {
+    pressed.push('jab', 'kick')
   } else if (distance > 92) {
     held.push(forward)
     const roll = random()
@@ -100,6 +129,12 @@ export function cpuInput(
           ? (p.style.route[0] as 'kick' | 'jab')
           : options[Math.floor(random() * options.length)]
     if (attack === 'special') held.push('down')
+    if (
+      (attack === 'kick' || attack === 'heavy') &&
+      !target.low &&
+      random() < (target.backing ? 0.75 : 0.22)
+    )
+      held.push('down')
     pressed.push(attack)
   } else held.push(back)
   Object.assign(previous, input(held, pressed))

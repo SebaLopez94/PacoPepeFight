@@ -43,6 +43,33 @@ export class Presentation {
   }
 }
 
+// Landscape only. Keep the two fighters between the thumb controls. Pan at
+// the walls and pull back only when both players need the extra space.
+export class TouchCamera {
+  private zoom = 1
+  private pan = 0
+
+  frame(a: number, b: number, half: number, width: number, elapsed: number, reduced: boolean) {
+    const left = Math.min(a, b) - 320
+    const right = Math.max(a, b) - 320
+    const span = right - left
+    const target = Math.min(reduced ? 1 : 1.07, (2 * half) / (span + 128))
+    const blend = 1 - Math.exp(-elapsed / 90)
+    // The soft margins absorb normal steps. The tighter bounds handle fast
+    // dashes, net corrections and turning the phone with a player at a wall.
+    const z = Math.min(this.zoom + (target - this.zoom) * blend, (2 * half) / (span + 84))
+    this.zoom = z
+    const room = Math.max(0, half - (span / 2 + 68) * z)
+    const center = (-(left + right) * z) / 2
+    const dest = clamp(0, center - room, center + room)
+    const limit = Math.max(0, half - (span / 2 + 42) * z)
+    const edge = Math.max(0, 640 * Math.max(1, z) - width / 2)
+    const next = clamp(this.pan + (dest - this.pan) * blend, center - limit, center + limit)
+    this.pan = clamp(next, -edge, edge)
+    return { zoom: z, shift: this.pan }
+  }
+}
+
 // A fixed-rate camera follows the desired transform, then the monitor samples
 // between consecutive transforms. A new hit can change the target, never snap
 // the current framing to the other side of the arena.

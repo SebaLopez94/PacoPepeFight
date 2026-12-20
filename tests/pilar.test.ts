@@ -17,6 +17,9 @@ test('every third block rings the bell and awards energy, capped at 100', () => 
   const m = duel()
   const p = m.players[0]
   for (let i = 1; i <= 6; i++) {
+    // Drop guard between volleys. Six uninterrupted blocks now break it.
+    for (let tick = 0; p.guardWear && tick < 450; tick++) m.step([input(), input()])
+    assert.equal(p.guardWear, 0)
     if (i === 4) p.energy = 95
     let bells = 0
     for (let j = 0; j < 65; j++) {

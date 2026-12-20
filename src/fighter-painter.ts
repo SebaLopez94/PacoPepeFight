@@ -185,7 +185,7 @@ export class FighterPainter {
     const base = pose === 'knee' ? chamberOffset(p.profile.rig) : (poseOffsets[pose] ?? 0)
     const offset =
       cel !== undefined ? arcadeOffset(p, cel) : bed ? 0 : pose === 'levers' ? -18 : base + shift
-    if (p.action && ['super', 'grab', 'upper'].includes(p.action.key) && p.profile.rig === 'seba') {
+    if (p.action && ['super', 'upper'].includes(p.action.key) && p.profile.rig === 'seba') {
       const big = p.action.key === 'super'
       const move = p.moves[p.action.key]
       const end = move.start + move.active
@@ -249,7 +249,18 @@ export class FighterPainter {
     }
     if (pose === 'mix' || pose === 'drop') rave(c, age - p.moves.super.start, false)
     if (pose === 'drag') stamp(c, 'leaf', 49, -126, 1.5)
-    if (!bed && !machine && !debug) weight(c, p, pose, m.freeze ? 0 : fraction)
+    if (m.grip && m.grip.owner !== p.id) {
+      // Rotate the whole captured drawing around the collar, leaving the
+      // grip in place as the legs swing free of the floor.
+      const age = m.grip.age + fraction
+      c.translate(0, -91)
+      c.rotate(
+        0.035 * Math.sin(age * 0.85) +
+          clamp((age - 13) / 6, 0, 1) * 0.28 -
+          clamp((age - 19) / 3, 0, 1) * 0.49,
+      )
+      c.translate(0, 91)
+    } else if (!m.grip && !bed && !machine && !debug) weight(c, p, pose, m.freeze ? 0 : fraction)
     const jumpTime = m.freeze || m.finale ? 1 : fraction
     const jump =
       !debug &&

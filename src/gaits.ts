@@ -10,6 +10,12 @@ export type Gait = {
   bias: number
 }
 
+// Wide guards can bring the trailing leg further under the hip. Preserve
+// enough separation for narrower silhouettes, especially Juan's shoes.
+export function stepSpread(gait: Gait, half: number, run: number) {
+  return gait.spread - (1 - run) * half * (gait.spread ? 0.18 : 0.34)
+}
+
 // Visual recovery only, in 60 Hz ticks. A fresh input always takes priority.
 export const riseTicks: Record<string, number> = {
   churumbel: 25,

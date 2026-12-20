@@ -2,7 +2,7 @@ import { clamp, poses } from './content.ts'
 import { tile } from './sprites.ts'
 import { Skin } from './skin.ts'
 import type { Detail } from './skin.ts'
-import { gaits } from './gaits.ts'
+import { gaits, stepSpread } from './gaits.ts'
 import type { Fighter } from './combat.ts'
 import type { Foot, Footwork } from './footwork.ts'
 
@@ -336,7 +336,8 @@ function carriage(id: string, step: ReturnType<Footwork['sample']>) {
   const { front, rear, lean, run, brake } = step
   const retreat = Math.max(0, -lean)
   const drive = Math.abs(lean)
-  const travel = (front.x - rear.x - 2 * gait.spread * drive) / (2 * gait.half)
+  const spread = stepSpread(gait, gait.half * (1 - retreat * (1 - gait.retreat)), run)
+  const travel = (front.x - rear.x - 2 * spread * drive) / (2 * gait.half)
   const lift = (front.lift + rear.lift) / (gait.lift + run * 3.5)
   const swing = (front.lift - rear.lift) / (gait.lift + run * 3.5)
   const stride = clamp(travel, -1, 1)
@@ -453,7 +454,8 @@ function drawStep(
   const body = carriage(pose === 'fedUp' ? pose : id, step)
   const lead = step.lean
   const drive = Math.abs(lead)
-  const hipX = shift * balance * (0.42 - 0.28 * drive) + 1.2 * lead + body.sway
+  const transfer = (step.rear.lift - step.front.lift) * 0.24
+  const hipX = shift * balance * (0.42 - 0.28 * drive) + 2.1 * lead + 0.6 * body.sway + transfer
   const hipY = 0.6 - 0.5 * breath + body.dip
   const chestX = hipX + shift * 0.32 * Math.sin(phase * 1.55 + 0.35) + body.tilt
   const chestY = hipY - 1.1 * breath
@@ -464,13 +466,16 @@ function drawStep(
   const beat = phase * 2.35 + 0.3
   const backHand = guard * Math.sin(beat)
   const leadHand = guard * Math.sin(beat - 1.25)
+  const jacket = id === 'seba' ? 0.048 * lead + 0.012 * transfer : 0
+  const sinJacket = Math.sin(jacket),
+    cosJacket = Math.cos(jacket)
 
   for (const p of skin.joints) {
     const { u, v } = p
     // Seba's wide sleeves overlap his belt. Carry the entire jacket as one piece.
     if (id === 'seba' && v <= hip) {
-      p.x = u + hipX
-      p.y = v + hipY
+      p.x = split + hipX + cosJacket * (u - split) - sinJacket * (v - hip)
+      p.y = hip + hipY + sinJacket * (u - split) + cosJacket * (v - hip)
       continue
     }
     if (v <= hip) {

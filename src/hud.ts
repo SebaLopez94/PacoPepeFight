@@ -10,6 +10,7 @@ import { beach } from './coca.ts'
 import { chamuyo } from './fede.ts'
 import { hydraulicBonus } from './emilio.ts'
 import { ComboReadout, comboLine, roundLine, side } from './ringside.ts'
+import { guardLimit } from './defense.ts'
 
 type Pen = CanvasRenderingContext2D
 type Paint = string | CanvasGradient
@@ -148,7 +149,9 @@ function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: numb
   const tag = side(m, i),
     cpu = tag === 'CPU'
   const [originalDetail, value, limit] = passive(p)
-  const detail = p.profile.sprites ? p.profile.passive.toUpperCase() + (limit ? ' · '+Math.round(value)+' / '+limit : '') : originalDetail
+  const detail = p.profile.sprites
+    ? p.profile.passive.toUpperCase() + (limit ? ' · ' + Math.round(value) + ' / ' + limit : '')
+    : originalDetail
   const hot = p.rage || p.boosted || p.resting
   const edge = hot ? gold : '#a9f6fc'
   const wins = m.mode === 'training' ? 0 : m.settings.wins
@@ -220,6 +223,17 @@ function status(c: Pen, p: Fighter, m: Match, img: HTMLImageElement, trail: numb
     true,
   )
   type(c, detail, local(i, 61), 55, 10.5, hot ? gold : paper, limit ? 128 : 164, align(i))
+  if (m.phase === 'playing' && (p.backing || p.guard || p.guardWear || p.guardBroken)) {
+    const remaining = p.guardBroken ? 0 : 1 - p.guardWear / guardLimit
+    const color = remaining < 0.3 ? '#ff6045' : remaining < 0.55 ? gold : '#79f8ea'
+    face(c, i)
+    ribbon(c, 54, 59, 126, 12, ink, 0, 3)
+    ribbon(c, 103, 62, 70, 5, '#4c3a58', 0, 1)
+    if (remaining > 0) ribbon(c, 103, 62, 70 * remaining, 5, color, 0, 1)
+    c.restore()
+    const guard = p.guardBroken ? 'ROTA' : p.backing || p.guard ? (p.low ? 'BAJA' : 'ALTA') : 'GUARDIA'
+    type(c, guard, local(i, 79), 68, 9, color, 39)
+  }
 }
 
 function timer(c: Pen, m: Match, paints: Paints) {
@@ -348,7 +362,7 @@ function energy(
   }
   if (m.phase !== 'playing' || !p.condition) return
   const s = p.condition,
-    info = m.fighters[1-i].style ?? conditions[s.kind],
+    info = m.fighters[1 - i].style ?? conditions[s.kind],
     x = i ? 482 : 9
   ribbon(c, x, 292, 149, 20, ink, 2)
   c.fillStyle = info.color

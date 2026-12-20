@@ -93,7 +93,7 @@ test('a trade cannot award a cinematic victory to either side in a draw', () => 
     p.hp = 1
     p.energy = 100
   }
-  m.step([input([], ['super']), input([], ['super'])])
+  m.step([input([], ['jab']), input([], ['jab'])])
   for (let i = 0; i < 60; i++) m.step(idle)
   assert.equal(m.phase, 'outro')
   assert.equal(m.winner, -1)

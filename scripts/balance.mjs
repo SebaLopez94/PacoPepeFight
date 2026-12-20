@@ -22,10 +22,14 @@ if (
 )
   throw new Error('Expected a positive number of seeds and a non-negative offset')
 const settings = defaults()
+const classic = process.argv.includes('--classic')
+const events = {}
 function bot(seed, style) {
   let wait = 0,
+    clashTap = -1,
     held = input(),
-    charging = false
+    charging = false,
+    retreat = false
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   return (m, i) => {
     const p = m.players[i],
@@ -38,8 +42,22 @@ function bot(seed, style) {
       return input(keys, keys)
     }
     held.pressed.clear()
+    if (!classic && m.clash) {
+      if (!m.clash.age) clashTap = -1
+      if (m.clash.age === 38 && random() < 0.9) clashTap = 39 + Math.floor(random() * 15)
+      return m.clash.age === clashTap ? input([], ['super']) : input()
+    }
+    if (!classic && m.grip) {
+      if (m.grip.owner !== i && m.grip.age === 6 && random() < [0.18, 0.3, 0.42][style])
+        return press('grab')
+      return input()
+    }
     if (m.freeze || m.finale || m.slow % 2) return held
     const a = p.action
+    if (!classic && retreat) {
+      retreat = false
+      return (held = input([back], [back]))
+    }
     if (p.stun) {
       charging = false
       if (
@@ -53,6 +71,8 @@ function bot(seed, style) {
       return (held = input())
     }
     if (a) {
+      if (!classic && !charging && a.key === 'heavy' && a.age === 4 && t.backing && random() < 0.24)
+        return (held = press('taunt'))
       if (charging && (a.charge ?? 0) < chargeReady && a.age < p.moves[a.key].start) return held
       charging = false
       const connected = a.lastHit === 0 && t.stun && !p.pending
@@ -73,15 +93,24 @@ function bot(seed, style) {
     charging = false
     if (wait-- > 0) return held
     wait = 5 + Math.floor(random() * 10)
-    if (p.guard > 6) return (held = input([back]))
+    if (p.guard > 6) return (held = input(!classic && p.low ? [back, 'down'] : [back]))
     const r = random()
     if (p.height) return (held = distance < 108 ? press('heavy') : input())
     if (
       ((t.action && distance < 134) ||
         m.shots.some((s) => s.owner !== i && Math.abs(s.x - p.x) < 120)) &&
       random() < [0.25, 0.51, 0.78][style]
-    )
-      return (held = input([back]))
+    ) {
+      if (!classic && !p.guard && !p.evadeCooldown && random() < 0.12) {
+        retreat = true
+        return (held = input([back], [back]))
+      }
+      const low =
+        !classic &&
+        (t.low || m.shots.some((s) => s.owner !== i && s.diveAge !== undefined)) &&
+        random() < 0.65
+      return (held = input(low ? [back, 'down'] : [back]))
+    }
     const ultimate = p.moves.super
     if (
       p.energy === rules.maxEnergy &&
@@ -98,7 +127,10 @@ function bot(seed, style) {
       if (r > 0.88) return (held = input([forward], ['up']))
       return (held = input([forward], [forward]))
     }
-    if (distance <= p.moves.grab.reach + 22 && r < 0.12) return (held = press('grab'))
+    if (distance <= p.moves.grab.reach + 22 && r < (!classic && t.backing ? 0.48 : 0.12))
+      return (held = press('grab'))
+    if (!classic && !t.height && !t.down && random() < (t.backing && !t.low ? 0.56 : 0.19))
+      return (held = input(['down'], [random() < 0.52 ? 'kick' : 'heavy']))
     if (t.down && r < 0.33) {
       charging = true
       return (held = press('heavy'))
@@ -144,6 +176,7 @@ for (let a = 0; a < roster.length; a++)
             rightOpen = game.players[1].juggle
           game.step([l(game, 0), r(game, 1)])
           for (const e of game.events) {
+            events[e.kind] = (events[e.kind] ?? 0) + 1
             if (e.kind === 'signature') stats[order[e.player]].signatures++
             if (e.kind === 'super') stats[order[e.player]].supers++
             if (e.kind === 'break') stats[order[e.player]].breaks++
@@ -165,6 +198,15 @@ for (let a = 0; a < roster.length; a++)
       }
   }
 const percentage = (points, games) => (games ? Math.round((100 * points) / games) : '-')
+console.log(classic ? 'Classic inputs' : 'Mixed inputs', seeds, offset)
+console.table(
+  ['pressure', 'zoning', 'guard'].map((style, i) => {
+    const games = stats.reduce((sum, s) => sum + s.styleGames[i], 0)
+    const points = stats.reduce((sum, s) => sum + s.stylePoints[i], 0)
+    return { style, games, points, scorePct: games ? +((100 * points) / games).toFixed(2) : '-' }
+  }),
+)
+if (process.argv.includes('--events')) console.log(events)
 console.table(
   stats.map((s) => ({
     fighter: s.fighter,

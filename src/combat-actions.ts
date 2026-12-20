@@ -12,6 +12,7 @@ import type { Fighter } from './fighter.ts'
 import type { Match } from './combat.ts'
 import { emit } from './combat-events.ts'
 import { canLink, queueAttack } from './combat-input.ts'
+import { evadeFrames, recoverDefense } from './defense.ts'
 
 const specialKeys: Attack[] = ['ram', 'upper', 'slipper', 'super']
 // Horizontal release point relative to the fighter, in stage pixels.
@@ -93,6 +94,7 @@ function begin(state: ActionContext, p: Fighter, pending: Pending) {
     )
 }
 export function advanceAction(state: ActionContext, p: Fighter, other: Fighter, keys: Input) {
+  recoverDefense(p)
   if (p.flight?.landed !== undefined && state.tick - p.flight.landed >= 10) p.flight = undefined
   if (p.temper && !--p.temper) p.speechTime = 0
   if (p.signatureTime) p.signatureTime--
@@ -119,11 +121,16 @@ export function advanceAction(state: ActionContext, p: Fighter, other: Fighter, 
     p.face = face
   }
   if (p.stun || p.guard) {
+    if (p.guard) {
+      p.low = keys.held.has('down')
+      p.backing = keys.held.has(p.face > 0 ? 'left' : 'right')
+    }
     if (p.down && p.height && p.vy < 0)
       p.recoverDir = Number(keys.held.has('right')) - Number(keys.held.has('left'))
     // A relaunch can outlast the nominal stun. Get up only after ground contact.
     if (p.down && p.height && p.stun === 1) p.stun++
     if (p.stun && --p.stun === 0) {
+      p.guardBroken = false
       if (!p.reaction?.launch) p.reaction = undefined
       p.down = false
       other.combo = 0
@@ -134,6 +141,12 @@ export function advanceAction(state: ActionContext, p: Fighter, other: Fighter, 
       p.reaction = undefined
     }
     p.vx = 0
+    return
+  }
+  if (p.feint && --p.feint) return
+  if (p.evade && --p.evade) {
+    p.vx = -p.face * R.dashSpeed
+    if (p.dash) p.dash--
     return
   }
   if (p.action) {
@@ -173,7 +186,20 @@ export function advanceAction(state: ActionContext, p: Fighter, other: Fighter, 
     p.low = keys.held.has('down')
     p.backing = direction === -p.face
     if (p.dashUntil >= state.tick) {
-      if (direction === p.lastDir && p.condition?.kind !== 'spam') p.dash = R.dashTicks
+      if (direction === p.lastDir && p.condition?.kind !== 'spam' && !p.low) {
+        if (!p.backing) p.dash = R.dashTicks
+        else if (!p.evadeCooldown && !p.pending && p.jumpUntil < state.tick) {
+          p.evade = evadeFrames
+          p.evadeCooldown = 45
+          p.dash = evadeFrames - 1
+          p.backing = false
+          p.lastTap = -Infinity
+          p.dashUntil = -1
+          p.vx = -p.face * R.dashSpeed
+          emit(state, 'evade', p)
+          return
+        }
+      }
       p.dashUntil = -1
     }
     const inCloud = other.cloud && Math.abs(other.cloud.x - p.x) < 65
@@ -222,6 +248,9 @@ export function advanceAction(state: ActionContext, p: Fighter, other: Fighter, 
   const a = p.action,
     m = p.moves[a.key],
     frame = a.age - m.start
+  // Commit one short step into the clinch. A walking retreat can be
+  // caught at close range, but a backstep or jump still gets out.
+  if (a.key === 'grab' && frame >= -3 && frame < 0 && !a.air) p.x += p.face * 3
   if (frame === 0) {
     if (a.key === 'slipper' && !m.reach) {
       const speed = a.diving ? lowFlight.speed : m.speed

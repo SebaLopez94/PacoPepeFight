@@ -38,6 +38,13 @@ export class Fighter {
   energy = 0
   stun = 0
   guard = 0
+  guardWear = 0
+  guardDelay = 0
+  guardBroken = false
+  evade = 0
+  evadeCooldown = 0
+  feint = 0
+  feintCooldown = 0
   down = false
   low = false
   backing = false
@@ -86,6 +93,7 @@ export class Fighter {
   // Drawing cues only. Match ticks keep them stable during hitstop and rollback.
   turnedAt = -Infinity
   guardReleasedAt = -Infinity
+  techAt = -Infinity
   warnings = 0
   readonly inventions = new Set<string>()
   patienceHits = 0

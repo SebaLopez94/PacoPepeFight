@@ -1,6 +1,7 @@
 import type { Fighter, Match } from './combat.ts'
 import type { Pose } from './content.ts'
 import { tile } from './sprites.ts'
+import { gripFrames } from './defense.ts'
 
 // Each row is a sequence of complete drawings. A named pose uses the
 // character's original atlas, including its prop and exact contact frame.
@@ -45,8 +46,13 @@ export const cel = {
   retract: 37,
   recover: 38,
   cover: 39,
+  grip: 40,
+  pull: 41,
+  hoist: 42,
+  throw: 43,
+  caught: 44,
 } as const
-export const arcadeCells = 40
+export const arcadeCells = 45
 type Frame = number | Pose | undefined
 type Action = NonNullable<Fighter['action']>
 
@@ -124,10 +130,10 @@ function special(p: Fighter, a: Action, f: number, end: number): Frame {
     return cel.return
   }
   if (a.key === 'grab') {
-    if (f < 0) return f < -3 ? cel.coil : cel.extend
-    if (end < 0) return
-    if (end < 6) return a.lastHit < 0 ? cel.overshoot : cel.dip
-    if (end < 10) return cel.rise
+    if (f < -2) return cel.coil
+    if (end < 0) return cel.grip
+    if (end < 6) return a.lastHit < 0 ? cel.overshoot : cel.throw
+    if (end < 10) return a.lastHit < 0 ? cel.return : cel.pull
     if (end < 15) return cel.return
     return 'idle'
   }
@@ -178,6 +184,15 @@ function special(p: Fighter, a: Action, f: number, end: number): Frame {
 export function arcadeFrame(p: Fighter, m: Match, a: Fighter['action']): Frame {
   const t = m.players[1 - p.id]
   if (m.phase === 'intro') return
+  if (m.phase === 'playing') {
+    if (m.grip) {
+      if (m.grip.owner !== p.id) return cel.caught
+      return m.grip.age < gripFrames ? cel.grip : m.grip.age < gripFrames + 5 ? cel.pull : cel.hoist
+    }
+    if (p.evade) return p.evade > 6 ? cel.cover : p.evade > 2 ? cel.step : cel.return
+    if (p.feint) return p.feint >= 3 ? cel.retract : cel.return
+    if (p.guardBroken && p.stun < 34) return p.stun > 10 ? cel.gut : cel.recover
+  }
   if (m.phase === 'outro' || m.phase === 'finished') {
     if (m.winner !== p.id) {
       if (p.height || p.vy > 0) return
@@ -216,6 +231,10 @@ export function arcadeFrame(p: Fighter, m: Match, a: Fighter['action']): Frame {
     return special(p, a, f, end)
   }
   if (p.height || p.low || p.resting) return
+  const tech = m.tick - p.techAt
+  if (tech < 2) return cel.grip
+  if (tech < 5) return cel.retract
+  if (tech < 8 && !p.vx) return cel.cover
   const turn = m.tick - p.turnedAt
   if (turn < 3) return cel.front
   if (turn < 6) return t.height > 45 ? cel.up : cel.return
@@ -243,6 +262,8 @@ const footPlant: Record<string, number> = {
 }
 
 export function arcadeOffset(p: Fighter, frame: number) {
+  if (frame === cel.grip) return 7
+  if (frame === cel.throw) return 12
   const slap = p.profile.rig === 'juan'
   if (frame === cel.plant) return footPlant[p.profile.rig]
   if (frame === cel.return && !slap) return 3

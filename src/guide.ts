@@ -37,7 +37,7 @@ export function comboLabels(
 export function guideScreen(
   labels: Labels,
   match: Match | undefined,
-  advanced: boolean,
+  advanced: boolean | 'defense',
   actions: string,
   footer: string,
 ) {
@@ -73,7 +73,7 @@ export function guideScreen(
             (!f.sprites && f.rig === 'lazaro'
               ? ' Atrás + ' +
                 comboLabels(labels, match, i, ['slipper'])[0] +
-                ' lanza el dron rasante. Salta o bloquea.'
+                ' lanza el dron rasante. Salta o bloquea abajo.'
               : '') +
             '</span><small class="payoff">Remate con ' +
             style.label +
@@ -98,10 +98,22 @@ export function guideScreen(
     settings.keys
       .map((map, i) => {
         const pad = names[i]
-        if (touch && !i && list[0] === 'jab' && list[1] === 'kick')
-          return '<b><kbd>' + touchLabels.grab + '</kbd></b>'
+        if (list[0] === 'jab' && list[1] === 'kick') {
+          if (touch && !i) return '<b><kbd>' + touchLabels.grab + '</kbd></b>'
+          if (pad)
+            return (
+              '<b><kbd>' + (pad === 'PlayStation' ? padLabels.play : padLabels.xbox).grab + '</kbd></b>'
+            )
+        }
         const labels = list.map((a) => {
-          const action = !advanced && a === 'right' && i === 1 ? 'left' : a
+          const action =
+            advanced === 'defense' && a === 'left'
+              ? (match ? match.players[i].face < 0 : i === 1)
+                ? 'right'
+                : 'left'
+              : !advanced && a === 'right' && i === 1
+                ? 'left'
+                : a
           if (touch && !i) return touchLabels[action]
           if (!pad) return keyName(map[action])
           if (action === 'left' || action === 'right' || action === 'up' || action === 'down')
@@ -113,6 +125,23 @@ export function guideScreen(
       .join('')
   if (advanced) {
     const sequence = (name: string, ...keys: Button[]) => line(name, ...keys).replaceAll(' + ', ' → ')
+    if (advanced === 'defense')
+      return layer(
+        'Defensa y choques',
+        '<div class="panel guide techniques"><section><span>Acción</span><b class="red">J1</b><b class="blue">J2</b>' +
+          line('Alta · saltos, ganchos y patadas fuertes', 'left') +
+          line('Baja · barridos y drones rasantes', 'down', 'left') +
+          sequence('Esquivar · dos toques atrás', 'left', 'left') +
+          line('Agarrar o soltarse al primer contacto', 'jab', 'kick') +
+          sequence('Amagar · fuerte y luego provocar', 'punch', 'taunt') +
+          line('Choque de definitivas · pulsa en el centro', 'super') +
+          '</section><p>Atrás cambia de lado con el rival. Suelta la guardia para recuperarla. Si se rompe, quedas expuesto.</p>' +
+          '<p>La esquiva pierde contra bajos y definitivas. Puedes amagar también con patada fuerte, antes del impacto.</p>' +
+          '<p>Los proyectiles a la misma altura se anulan. En un duelo de definitivas solo cuenta la primera pulsación.</p></div>' +
+          actions,
+        footer,
+        'compact',
+      )
     return layer(
       'Técnicas de combate',
       '<div class="panel guide techniques"><section><span>Movimiento</span><b class="red">J1</b><b class="blue">J2</b>' +
@@ -151,7 +180,7 @@ export function guideScreen(
       line(mirror ? 'Palma ascendente · abajo' : 'Gancho · abajo', 'down', 'special') +
       line('Definitivo · energía al 100 %', 'super') +
       line('Provocar', 'taunt') +
-      '</section><p class="small">Mantén la dirección contraria al rival para bloquear. Doble toque para correr.<br>' +
+      '</section><p class="small">Atrás bloquea alto. Abajo y atrás bloquea bajo. Doble toque para correr o esquivar.<br>' +
       (paused
         ? match.mode === 'training'
           ? 'Amarillo · siguiente botón. Azul · pulsado. Verde · golpe conectado. El + indica pulsación simultánea.'

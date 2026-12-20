@@ -9,6 +9,7 @@
     "check:online": "node tests/online.cjs",
     "check:mobile": "node tests/mobile.cjs",
     "check:audio": "node tests/audio.cjs",
+    "check:resources": "node tests/resources.cjs",
     "build": "node scripts/build.mjs",
     "validate:game": "node scripts/pack.mjs",
     "build:game": "node scripts/build.mjs",

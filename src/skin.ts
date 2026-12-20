@@ -6,6 +6,17 @@ const grid = 4
 type Vertex = { u: number; v: number; x: number; y: number; side: number }
 export type Detail = [x: number, y: number, radius: number, travel: number]
 
+// Each draw copies the tile synchronously. Only source pixels and mesh data
+// belong to a pose. Share the output canvas and pixel buffer across all poses.
+function makeScratch() {
+  const surface = document.createElement('canvas')
+  surface.width = surface.height = tile
+  const ctx = surface.getContext('2d', { willReadFrequently: true })!
+  const pixels = ctx.createImageData(tile, tile)
+  return { surface, ctx, pixels, target: new Uint32Array(pixels.data.buffer) }
+}
+let scratch: ReturnType<typeof makeScratch> | undefined
+
 function blend(a: number, b: number, t: number) {
   const mask = 0x00ff00ff
   const rb = (((a & mask) * (256 - t) + (b & mask) * t) >>> 8) & mask
@@ -14,11 +25,8 @@ function blend(a: number, b: number, t: number) {
 }
 
 export class Skin {
-  private surface = document.createElement('canvas')
-  private ctx: CanvasRenderingContext2D
+  private output = (scratch ??= makeScratch())
   private sources: Uint32Array[]
-  private pixels: ImageData
-  private target: Uint32Array
   private faces: Vertex[] = []
   readonly joints: Vertex[] = []
   private loose?: { details: Detail[]; weights: Float32Array }
@@ -43,13 +51,11 @@ export class Skin {
   }
 
   constructor(image: HTMLImageElement, frame: number, split?: (y: number) => number) {
-    this.surface.width = this.surface.height = tile
-    this.ctx = this.surface.getContext('2d', { willReadFrequently: true })!
-    drawCel(this.ctx, image, frame, 0, 0, tile)
-    const source = new Uint32Array(this.ctx.getImageData(0, 0, tile, tile).data.buffer)
+    const { ctx } = this.output
+    ctx.clearRect(0, 0, tile, tile)
+    drawCel(ctx, image, frame, 0, 0, tile)
+    const source = new Uint32Array(ctx.getImageData(0, 0, tile, tile).data.buffer)
     this.sources = [source]
-    this.pixels = this.ctx.createImageData(tile, tile)
-    this.target = new Uint32Array(this.pixels.data.buffer)
     if (!split) this.bind(source, 0)
     else {
       // Juan's toes overlap. Mask before filtering, so the opposite shoe
@@ -112,6 +118,7 @@ export class Skin {
     const y0 = Math.max(0, Math.ceil(Math.min(a.y, b.y, c.y) - 0.5))
     const y1 = Math.min(tile, Math.ceil(Math.max(a.y, b.y, c.y) - 0.5))
     const src = this.sources[a.side]
+    const target = this.output.target
     for (let y = y0; y < y1; y++) {
       const py = y + 0.5
       const ab = a.y <= py !== b.y <= py
@@ -130,16 +137,17 @@ export class Skin {
         const f = ((sx * 256) | 0) & 255,
           g = ((sy * 256) | 0) & 255
         const color = blend(blend(src[i], src[i + 1], f), blend(src[i + tile], src[i + tile + 1], f), g)
-        if (color >>> 24) this.target[y * tile + x] = color
+        if (color >>> 24) target[y * tile + x] = color
       }
     }
   }
 
   paint(ctx: CanvasRenderingContext2D, size: number) {
-    this.target.fill(0)
+    const { target, ctx: buffer, pixels, surface } = this.output
+    target.fill(0)
     for (let i = 0; i < this.faces.length; i += 3)
       this.triangle(this.faces[i], this.faces[i + 1], this.faces[i + 2])
-    this.ctx.putImageData(this.pixels, 0, 0)
-    ctx.drawImage(this.surface, -size / 2, -size, size, size)
+    buffer.putImageData(pixels, 0, 0)
+    ctx.drawImage(surface, -size / 2, -size, size, size)
   }
 }

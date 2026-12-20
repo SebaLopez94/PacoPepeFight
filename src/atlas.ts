@@ -58,6 +58,7 @@ export function previewAtlas(
 function restingPose(p: Fighter) {
   if (p.down) return 'ko'
   if (p.stun) return 'hurt'
+  if (p.feint || p.evade) return 'guard'
   if (p.guard) return 'guard'
   if (p.height) return 'jump'
   if (p.low) return 'low'
@@ -82,6 +83,7 @@ export function paintFighter(c: Pen, art: Art, m: Match, p: Fighter, progress: n
   const entry = m.phase === 'intro' ? Math.min(1, (m.age + progress) / 42) : 1
   c.translate(p.x - p.face * 140 * (1 - entry) ** 2, p.y)
   c.scale(p.face, 1)
+  if (m.grip && p.id !== m.grip.owner) pose = 'hurt'
   if (entry < 1) pose = 'walk'
   if (p.id === 1 && m.fighters[0].id === p.profile.id && p.profile.colors[0] === p.profile.colors[1])
     c.filter = 'hue-rotate(155deg)'

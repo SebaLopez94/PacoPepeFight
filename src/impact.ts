@@ -83,8 +83,15 @@ export class ImpactFX {
         }
         continue
       }
-      if (e.kind === 'wall' || e.kind === 'break' || e.kind === 'cancel') {
-        const small = e.kind === 'cancel'
+      if (
+        e.kind === 'wall' ||
+        e.kind === 'break' ||
+        e.kind === 'cancel' ||
+        e.kind === 'shatter' ||
+        e.kind === 'tech' ||
+        e.kind === 'collide'
+      ) {
+        const small = e.kind === 'cancel' || e.kind === 'collide'
         const face = e.kind === 'wall' ? (e.x > 320 ? -1 : 1) : m.players[e.player].face
         const duration = small ? 8 : 15
         this.sparks.push({
@@ -92,7 +99,7 @@ export class ImpactFX {
           y: e.y,
           face,
           force: small ? 0.55 : 1.28,
-          guard: e.kind !== 'wall',
+          guard: e.kind !== 'wall' && e.kind !== 'shatter',
           life: duration,
           duration,
           angle: 0,

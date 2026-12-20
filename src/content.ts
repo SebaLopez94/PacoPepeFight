@@ -1,6 +1,6 @@
 import type { Style } from './styles.ts'
 import original from '../content/paco/game.json' with { type: 'json' }
-import kits from '../contracts/kits.json' with { type: 'json' }
+import type kits from '../contracts/kits.json'
 import { compileFighters } from './profiles.ts'
 import { parsePack } from './pack-schema.ts'
 import type { SpriteSpec, GameStage, Exchange } from './pack-schema.ts'
@@ -338,7 +338,6 @@ export type Profile = {
 }
 
 export type Ability = Profile['ability']
-export const abilities = Object.keys(kits) as Ability[]
 // The portable HTML omits the original fighters and uses the selected pack instead.
 export const classicRoster =
   original.fighters === null ? [] : compileFighters(parsePack(original, 'builtin'), moves).fighters

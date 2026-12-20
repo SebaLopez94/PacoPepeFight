@@ -14,7 +14,7 @@ import { Sound } from './audio.ts'
 import { readSettings, saveSettings, keyName } from './preferences.ts'
 import { pixel, logo, icon, configureBrand, escapeText } from './lettering.ts'
 import { Session } from './online.ts'
-import { cleanCode, entrance, networkStatus, onlineHud, roomScreen, roomCode } from './lobby.ts'
+import { cleanCode, entrance, bindNetworkStatus, onlineHud, roomScreen, roomCode } from './lobby.ts'
 import { FixedClock, FrameMeter } from './timing.ts'
 import type { Choice, Page } from './menu.ts'
 import { option, menuButtons, layer as menuLayer, pageHints } from './menu.ts'
@@ -48,7 +48,7 @@ const settings = readSettings(),
 const tactile =
   matchMedia('(pointer: coarse)').matches ||
   (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches)
-const touch = tactile ? new TouchControls(el('touch'), back) : undefined
+const touch = tactile ? new TouchControls(el('touch'), back, turnScreen) : undefined
 document.body.classList.toggle('tactile', tactile)
 const draft = new Selection(pack.fighters, arenas, pack.scope)
 if (touch) el('assets').remove()
@@ -65,6 +65,7 @@ let page: Page = 'home',
   choices: Choice[] = [],
   match: Match
 let session: Session | undefined
+let updateNetwork: ReturnType<typeof bindNetworkStatus>
 let invitation = cleanCode(
   new URLSearchParams(location.hash.slice(1)).get('sala') ||
     new URLSearchParams(location.search).get('sala') ||
@@ -76,7 +77,7 @@ const web = location.protocol === 'https:' || location.protocol === 'http:'
 let capture = false,
   versusTime = 0,
   noticeTimer = 0
-let advanced = false
+let advanced: boolean | 'defense' = false
 let guideReturn: Page = 'modes',
   settingsReturn: Page = 'home'
 const controls = new FightControls()
@@ -112,6 +113,7 @@ function updateTools() {
     page === 'fight'
       ? ''
       : badge +
+        (touch ? tool('rotate', 'Girar pantalla', 'rotate') : '') +
         tool('sound', settings.mute ? 'Activar sonido' : 'Silenciar', settings.mute ? 'mute' : 'sound') +
         (document.fullscreenEnabled || !touch ? tool('full', 'Pantalla completa', 'full') : '')
   restore?.()
@@ -122,6 +124,7 @@ function persist() {
 }
 tools.onclick = async (e) => {
   const name = (e.target as Element).closest('button')?.dataset.tool
+  if (name === 'rotate') return turnScreen()
   if (name === 'pads') {
     padsReturn = page
     go('pads')
@@ -228,8 +231,9 @@ function back() {
       break
     case 'guide':
       if (advanced) {
+        const index = advanced === 'defense' ? 2 : 1
         advanced = false
-        go('guide', 1)
+        go('guide', index)
         break
       }
       go(guideReturn, guideReturn === 'pause' ? 1 : -1)
@@ -490,6 +494,10 @@ function guide() {
             advanced = true
             go('guide')
           }),
+            option('Defensa', () => {
+              advanced = 'defense'
+              go('guide')
+            }),
         ],
         'guide-actions',
       )
@@ -724,6 +732,7 @@ function render() {
     (page === 'home' || page === 'fight'
       ? ''
       : '<button class="back" aria-label="Volver">' + icon('back') + '</button>')
+  updateNetwork = session && bindNetworkStatus(screen, session.peer)
   if (page === 'select') {
     if (custom) store.select(draft.picks)
     updateSelection(screen, draft)
@@ -793,8 +802,13 @@ screen.onclick = (e) => {
   const b = element.closest<HTMLElement>('[data-id]')
   if (b) {
     select(Number(b.dataset.id))
-    const r = b.getBoundingClientRect()
-    run(e.detail > 0 && e.clientX < r.left + r.width * 0.68 && b.classList.contains('row') ? -1 : 1)
+    const value = b.classList.contains('row') && b.querySelector('b')
+    if (touch && value && e.detail > 0) {
+      run(touch.horizontal(e, value.getBoundingClientRect()) < 0.5 ? -1 : 1)
+    } else {
+      const r = b.getBoundingClientRect()
+      run(e.detail > 0 && value && e.clientX < r.left + r.width * 0.68 ? -1 : 1)
+    }
   }
 }
 function highlight() {
@@ -852,7 +866,10 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'F3' && !e.repeat) {
       showStats = !showStats
       stats.hidden = !showStats
-      if (showStats) stats.textContent = frameMeter.label()
+      if (showStats) {
+        frameMeter.reset()
+        stats.textContent = frameMeter.label()
+      }
     }
     return
   }
@@ -937,9 +954,12 @@ function updateMusic() {
   const lastSeconds = match.mode !== 'training' && match.clock <= 10 * R.hz
   audio.update(arena, lowLife || lastSeconds ? 'danger' : 'normal')
 }
+function turnScreen() {
+  touch?.turn()
+  resize()
+}
 function resize() {
-  const width = touch ? document.body.clientWidth : innerWidth
-  const height = touch ? document.body.clientHeight : innerHeight
+  const { width, height } = touch?.measure() ?? { width: innerWidth, height: innerHeight }
   const layout = viewport(width, height, !!touch, page)
   if (!layout) return
   const { scale, top, portrait, menu, wing } = layout
@@ -950,7 +970,7 @@ function resize() {
     game.style.height = menu ? height / scale + 'px' : ''
     game.style.top = page === 'fight' ? top + 360 * scale + 'px' : ''
     if (page === 'fight') {
-      view.energyScale = touch.layout(width, height, scale, top, portrait)
+      view.setTouchArea(touch.layout(width, height, scale, top, portrait))
     }
   }
   game.style.setProperty('--scale', String(scale))
@@ -960,7 +980,8 @@ function resize() {
   if (frozenScreen()) view.redrawPaused(match, clock.fraction)
   else if (page === 'results') view.resultsBackdrop()
 }
-window.addEventListener('resize', resize)
+if (touch) new ResizeObserver(resize).observe(document.body)
+else window.addEventListener('resize', resize)
 resize()
 function stepFight(now: number) {
   if (session) onlineTick(session, now)
@@ -982,7 +1003,7 @@ function stepFight(now: number) {
 }
 function drawFight(now: number) {
   announcements.update(match, now)
-  if (touch) touch.showEnergy(match.players[session?.peer.seat ?? 0].energy === R.maxEnergy)
+  touch?.update(match.players[session?.peer.seat ?? 0])
   if (match.mode === 'training') {
     for (const p of match.players) {
       if (hintFaces[p.id] === p.face) continue
@@ -993,16 +1014,16 @@ function drawFight(now: number) {
       hintFaces[p.id] = p.face
     }
   }
-  const startDraw = performance.now()
+  const startDraw = showStats ? performance.now() : 0
   view.fight(match, now, session?.stalled ? 1 : clock.fraction)
-  if (frameMeter.sample(now, performance.now() - startDraw) && showStats)
+  if (showStats && frameMeter.sample(now, performance.now() - startDraw))
     stats.textContent = frameMeter.label()
 }
 function frame(now: number) {
   pollPads()
   if (session) {
     const wait = session.waitTime(now)
-    networkStatus(screen, session.peer, wait)
+    updateNetwork?.(wait)
     if (page === 'fight' && wait > 20000) leave('Tu rival ha dejado de responder.')
   }
   const steps = clock.advance(now - last)

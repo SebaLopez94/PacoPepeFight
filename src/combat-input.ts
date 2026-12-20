@@ -5,6 +5,7 @@ import type { Command } from './combat-types.ts'
 import type { Fighter } from './fighter.ts'
 import type { Match } from './combat.ts'
 import { emit } from './combat-events.ts'
+import { grabPressed } from './defense.ts'
 
 function selectAttack(p: Fighter, keys: Input): Attack | undefined {
   const { held, pressed } = keys
@@ -17,10 +18,7 @@ function selectAttack(p: Fighter, keys: Input): Attack | undefined {
   // two fresh edges (including the pad trigger) are an intentional grab.
   if (
     !p.height &&
-    ((pressed.has('jab') && pressed.has('kick')) ||
-      (!p.action &&
-        !p.pending &&
-        ((pressed.has('jab') && held.has('kick')) || (pressed.has('kick') && held.has('jab')))))
+    ((pressed.has('jab') && pressed.has('kick')) || (!p.action && !p.pending && grabPressed(keys)))
   )
     return 'grab'
   for (const key of ['punch', 'heavy', 'jab', 'kick', 'taunt'] as const)
@@ -67,6 +65,24 @@ export function readCommands(
     if (p.pending && p.pending.expires <= state.tick) p.pending = undefined
     if (!keys.pressed.size) continue
     const other = state.players[1 - p.id]
+    const a = p.action
+    if (
+      keys.pressed.has('taunt') &&
+      a &&
+      (a.key === 'heavy' || a.key === 'punch') &&
+      !a.air &&
+      !a.low &&
+      !a.charge &&
+      !p.feintCooldown &&
+      a.age < p.moves[a.key].start - 1
+    ) {
+      p.action = p.pending = undefined
+      p.jumpUntil = p.dashUntil = -1
+      p.feint = 6
+      p.feintCooldown = 42
+      emit(state, 'feint', p)
+      continue
+    }
     if (p.stun && other.combo >= 2 && wantsBreak(keys)) {
       if (p.energy < breakCost) {
         p.announce('Falta energía · 50 %', 28)

@@ -79,7 +79,7 @@ function extract(pixels, w, h) {
 const proportions = [
   1, 0.99, 0.98, 0.83, 1, 1.02, 1.02, 1.01, 0.99, 1.02, 0.71, 0.91, 1.11, 0.75, 0.79, 1, 1.02, 1.01,
   0.98, 0.87, 0.99, 0.99, 0.83, 1.06, 0.78, 0.68, 0.68, 0.59, 0.78, 0.79, 0.97, 0.92, 0.78, 1, 1, 1,
-  1.01, 0.97, 0.91, 0.98,
+  1.01, 0.97, 0.91, 0.98, 0.94, 0.77, 1.1, 0.73, 0.91,
 ]
 async function sheet(id) {
   const { data, info } = await sharp('art/arcade-' + id + '.png')
@@ -94,6 +94,7 @@ module.exports = async function arcade(recolor) {
   const { roster } = await import('../src/roster.ts')
   const extras = await Promise.all([0, 1, 2, 3].map((i) => sheet('extra' + i)))
   const transitions = await Promise.all([0, 1].map((i) => sheet('ease' + i)))
+  const throws = await Promise.all([0, 1].map((i) => sheet('grip' + i)))
   for (const [index, profile] of roster.entries()) {
     const id = profile.id
     const ordered = await sheet(id)
@@ -101,6 +102,7 @@ module.exports = async function arcade(recolor) {
       start = (index % 5) * 5
     for (const k of [half, half + 2]) ordered.push(...extras[k].slice(start, start + 5))
     ordered.push(...transitions[half].slice(start, start + 5))
+    ordered.push(...throws[half].slice(start, start + 5))
     const rows = ordered.length / 5
     // Juan uses palms for both buttons. Omit the kicks and the extra arm
     // in the last drawing. Use the clean double strike for that beat.

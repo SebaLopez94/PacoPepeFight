@@ -1,6 +1,6 @@
 import limits from '../contracts/limits.json' with { type: 'json' }
 import { createServer } from 'node:http'
-import { readFileSync, existsSync } from 'node:fs'
+import { createReadStream, readFileSync, existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { rooms } from '../server/rooms.js'
 import { attachRelay } from '../server/relay.js'
@@ -33,6 +33,15 @@ export function gameServer() {
     const url = new URL(req.url, 'http://' + req.headers.host)
     if (url.pathname === '/')
       return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html)
+    if (/^\/art\/[a-f0-9]{20}\.bin$/.test(url.pathname)) {
+      const file = 'dist' + url.pathname
+      if (!existsSync(file)) return res.writeHead(404).end()
+      res.writeHead(200, {
+        'content-type': 'application/octet-stream',
+        'cache-control': 'public, max-age=31536000, immutable',
+      })
+      return createReadStream(file).on('error', () => res.destroy()).pipe(res)
+    }
     // Development-only allowlist. Production must authorize /packs/ before serving it.
     const path = ['/play', '/play/'].includes(url.pathname) ? '/play/index.html' : url.pathname
     if (

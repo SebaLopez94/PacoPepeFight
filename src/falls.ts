@@ -61,7 +61,7 @@ export function drawFlight(c: Pen, art: Art, p: Fighter, row: number, size: numb
   const sweep = kind === 'sweep',
     upper = kind === 'upper',
     thrown = kind === 'throw'
-  const start = upper ? 0.26 : thrown ? 0.14 : 0.18
+  const start = upper ? 0.26 : thrown ? 0 : 0.18
   const height = p.height + (1 - fraction) * (p.y - p.previousY)
   const tilt = upper ? 0.12 : thrown ? 0.25 : 0.18
   const first = row * 3

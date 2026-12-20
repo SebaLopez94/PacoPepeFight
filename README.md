@@ -38,7 +38,7 @@ El segundo comando genera `PacoPepeFights-liga.html`. La [guía de juegos person
 
 ## Cómo jugar
 
-En **móvil o tableta**, abre la versión web. Los controles táctiles aparecen al empezar el combate. En horizontal quedan a los lados y en vertical se colocan debajo del escenario.
+En **móvil o tableta**, abre la versión web. Puedes girar el dispositivo durante la partida. Si tienes bloqueado el giro automático, toca el icono amarillo de rotación. En horizontal la cámara deja espacio para los controles laterales. En vertical aparecen debajo del escenario y, si hay espacio, se muestra el siguiente paso de tu combo en amarillo.
 
 - Desliza el pulgar izquierdo por la cruceta para andar, saltar o agacharte. Puedes saltar en diagonal, tocar dos veces para correr y mantener atrás para bloquear.
 - Con el pulgar derecho pulsa **PUÑO** o **PIE**, o sus variantes **+** para golpes fuertes. **ESP** lanza el especial, hacia el rival + **ESP** hace una embestida y abajo + **ESP** hace un gancho. **FIN** se ilumina con la energía al 100 %.
@@ -310,6 +310,7 @@ Para las pruebas de navegador instala Chrome o selecciona Edge con `$env:BROWSER
 | `npm run check:audio` | Comprueba las muestras, el volumen, el silencio y el panorama estéreo en Web Audio. |
 | `npm run art` | Regenera los recursos WebP a partir de los PNG con Sharp. Vuelve a compilar después. |
 | `npm run check:art` | Revisa dimensiones, anclajes y transparencias de los atlas. |
+| `npm run check:resources` | Compara los WebP del juego web y del HTML sin conexión con los originales. Comprueba también la caché y el aviso de descarga incompleta. |
 | `npm run smoke` | Prueba el HTML compilado en Chrome con Playwright. |
 | `npm run check:stance` | Comprueba el apoyo de los pies y el dibujo de los ataques con ambas paletas. |
 | `npm run check:hud` | Revisa la pausa, el indicador de CPU y la pantalla de resultados. |
@@ -317,7 +318,7 @@ Para las pruebas de navegador instala Chrome o selecciona Edge con `$env:BROWSER
 | `npm run bench` | Mide el coste de la selección y de 180 fotogramas de entrenamiento en Islantilla. |
 | `npm run balance -- 180 540 --pairs` | Simula 16.200 rondas en los 45 cruces, alternando lados y estilos de presión, distancia y defensa. Usa 180 semillas a partir de la 540. Cada empate suma medio punto. |
 
-Durante el combate, **F2** muestra las zonas de impacto en rojo y las vulnerables en verde. **F3** muestra los FPS, la frecuencia de simulación, los tiempos de dibujo y los tirones.
+Durante el combate, **F2** muestra las zonas de impacto en rojo y las vulnerables en verde. **F3** activa el muestreo de FPS, tiempos de dibujo y tirones. El contador empieza de cero al abrirlo y deja de medir al ocultarlo.
 
 Para añadir una prueba de combate, usa [las funciones de duelo](tests/helpers/duel.ts). `playingMatch` omite la introducción y `startDuel` permite fijar la distancia. Si varios personajes comparten una regla, agrupa sus casos como en [proyectiles](tests/projectiles.test.ts). Para probar un luchador en Chrome, [fighter.cjs](tests/helpers/fighter.cjs) prepara el navegador y la selección de personajes.
 
@@ -387,7 +388,9 @@ Importa el repositorio de GitHub en [Vercel](https://vercel.com/new) desde la ra
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
 
-La compilación genera el juego original en `dist/index.html` y el reproductor de juegos personalizados en `dist/play/`. Este último busca `/packs/current/game.json` o, si recibe `?pack=liga`, `/packs/liga/game.json`. El servidor local sirve la demo desde `content/liga/`. En producción hay que servir el manifiesto y sus gráficos por separado, como explica [PACKS.md](PACKS.md).
+Publica `dist/` completo. El juego original carga desde `dist/index.html` los gráficos de `dist/art/`. El empaquetador agrupa los WebP sin recomprimirlos y da a cada archivo un nombre basado en su contenido. Así el navegador puede reutilizar los gráficos aunque cambie el código. Para jugar sin servidor, abre `PacoPepeFights.html` en la raíz del proyecto.
+
+El reproductor de juegos personalizados de `dist/play/` busca `/packs/current/game.json` o, si recibe `?pack=liga`, `/packs/liga/game.json`. El servidor local sirve la demo desde `content/liga/`. En producción hay que servir el manifiesto y sus gráficos por separado, como explica [PACKS.md](PACKS.md).
 
 La función `POST /api/rooms` reserva cada plaza en Blob privado. Una escritura condicional evita que dos invitados se queden con la misma plaza. Cada navegador usa una credencial propia para volver a conectarse. Si se pierde la respuesta HTTP al entrar, el mismo invitado puede repetir la petición. El anfitrión consulta la sala hasta que entre un rival. Al salir pide eliminar el registro. Las invitaciones caducan a los cinco minutos, se pueden recuperar conexiones durante cuatro horas desde la entrada y Blob tiene un TTL de respaldo de un día. Producción y pruebas usan prefijos distintos.
 

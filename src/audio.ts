@@ -211,7 +211,21 @@ export class Sound {
       fx('swing1', 0.27, 0.85, 0.155)
       return
     }
-    if (name === 'break' || name === 'wall') {
+    if (name === 'evade' || name === 'feint' || name === 'grip') {
+      fx(name === 'grip' ? 'latch' : 'swish', .32, name === 'evade' ? 1.24 : .88)
+      return
+    }
+    if (name === 'collide' || name === 'tech' || name === 'clash') {
+      fx('clank', .46, name === 'collide' ? 1.4 : .82)
+      fx('blade', .32, .9, .04)
+      if (name === 'clash') this.accent(now, .65, .6)
+      return
+    }
+    if (name === 'clashCue') {
+      fx('bell', .55, 1.35)
+      return
+    }
+    if (name === 'break' || name === 'wall' || name === 'shatter' || name === 'clashResult') {
       fx('heavy4',0.61,name==='wall' ? .74 : 1.12)
       fx('clank',0.33,.75,.03)
       fx('fall1',0.35,.8,.075)
