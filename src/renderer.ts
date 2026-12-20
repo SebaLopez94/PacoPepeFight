@@ -236,7 +236,7 @@ export class Renderer {
     this.impact.tick(m, sprite, this.settings.shake)
     for (const ev of m.events) {
       if (ev.kind === 'land') {
-        this.landings.push({ x: ev.x, force: ev.force ?? 1, age: 0 })
+        this.landings.push({ x: ev.x, force: ev.force ?? 1, age: 0, body: !!ev.attack })
         continue
       }
       if (ev.kind !== 'hit' && ev.kind !== 'block' && ev.kind !== 'super') continue
@@ -384,7 +384,7 @@ export class Renderer {
         : undefined
     if (!this.debug && p.reaction && (m.phase === 'playing' || !p.hp)) {
       c.save()
-      drawReaction(c, img, this.art.reactions, p, size, progress, color === p.profile.colors[1])
+      drawReaction(c, img, this.art, p, size, m.freeze ? 1 : fraction, color === p.profile.colors[1])
       c.restore()
     } else if (jump) {
       drawJump(c, img, p, jump, size, m.tick, jumpTime)

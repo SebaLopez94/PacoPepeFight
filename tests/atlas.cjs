@@ -7,7 +7,7 @@ async function run() {
   let checked = 0
   const sheets = roster.map((f) => [f.colors, f.rows])
   sheets.push([['ajBed', 'ajBedPurple'], 4])
-  sheets.push([['reactions'], roster.length * 2])
+  for (const name of ['reactions', 'tumble', 'rise', 'brace']) sheets.push([[name], roster.length * 2])
   for (const [colors, rows] of sheets) {
     let reference
     for (const name of colors) {
@@ -15,9 +15,10 @@ async function run() {
         .extractChannel('alpha')
         .raw()
         .toBuffer({ resolveWithObject: true })
-      assert.equal(info.width, tile * 3, name)
+      const columns = name === 'brace' ? 1 : 3
+      assert.equal(info.width, tile * columns, name)
       assert.equal(info.height, tile * rows, name)
-      if (name === 'reactions') {
+      if (rows === roster.length * 2) {
         const half = data.length / 2
         assert.ok(data.subarray(0, half).equals(data.subarray(half)), 'recovery palettes differ in shape')
       }
@@ -34,11 +35,11 @@ async function run() {
       }
       if (reference) assert.ok(reference.equals(data), name + ' palette changed sprite silhouettes')
       reference = data
-      for (let i = 0; i < rows * 3; i++) {
+      for (let i = 0; i < rows * columns; i++) {
         let ink = 0,
           base = false
         for (let y = 0; y < tile; y++) {
-          const start = (Math.floor(i / 3) * tile + y) * info.width + (i % 3) * tile
+          const start = (Math.floor(i / columns) * tile + y) * info.width + (i % columns) * tile
           for (let x = 0; x < tile; x++) {
             if (data[start + x] < 100) continue
             ink++

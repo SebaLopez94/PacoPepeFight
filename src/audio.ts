@@ -297,6 +297,14 @@ export class Sound {
     } else if (name === 'takeoff') {
       this.tone(bus, now, 780, 2900, 0.11, 0.2 * force, 'noise')
       this.tone(bus, now + 0.018, 480, 1150, 0.13, 0.13 * force, 'noise')
+    } else if (name === 'land' && attack) {
+      // Body contact, fabric dragging, then the softer second tap of the heels.
+      this.tone(bus, now, 116, 35, 0.21, 0.54 * force, 'sine')
+      this.tone(bus, now, 580, 94, 0.16, 0.63 * force, 'noise')
+      this.tone(bus, now + 0.018, 1450, 330, attack === 'heavy' ? 0.26 : 0.16, 0.18 * force, 'noise')
+      const heels = now + (attack === 'upper' ? 0.104 : 0.084)
+      this.tone(bus, heels, 146, 60, 0.09, 0.19 * force, 'triangle')
+      this.tone(bus, heels, 960, 270, 0.08, 0.24 * force, 'noise')
     } else if (name === 'land') {
       // Toe contact, heel thump and a short scrape as the weight settles.
       const heel = now + 0.022

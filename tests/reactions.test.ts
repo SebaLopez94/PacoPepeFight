@@ -4,6 +4,9 @@ import { Match } from '../src/combat.ts'
 import { defaults, input, rules } from '../src/content.ts'
 import type { Button } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
+import { fallStyle, flightProgress } from '../src/falls.ts'
+import { riseTicks } from '../src/gaits.ts'
+import { Rollback, encode } from '../src/rollback.ts'
 
 const idle = [input(), input()]
 
@@ -90,4 +93,60 @@ test('The idle get-up ends, while a finishing hit leaves the opponent down', () 
     assert.equal(p.reaction !== undefined, ko)
     if (ko) assert.ok(p.reaction!.grounded! > 12)
   }
+})
+
+test('Launch, sweep, drive and throw travel forward through one ground contact, including slow KO', () => {
+  const cases: [Button[], string][] = [
+    [['down', 'special'], 'upper'],
+    [['heavy'], 'drive'],
+    [['down', 'heavy'], 'sweep'],
+    [['jab', 'kick'], 'throw'],
+  ]
+  for (const [keys, style] of cases)
+    for (const ko of [false, true]) {
+      const { m, p } = contact(keys, false, ko)
+      const r = p.reaction!
+      assert.equal(fallStyle(r), style)
+      let progress = 0,
+        contacts = 0
+      for (let i = 0; i < 100; i++) {
+        m.step(idle)
+        if (p.reaction && !m.freeze) {
+          for (const f of [0.25, 0.5, 0.75, 1]) {
+            const next = flightProgress(p, f)
+            assert.ok(next >= progress - 1e-6 && next <= 1)
+            progress = next
+          }
+        }
+        for (const event of m.events)
+          if (event.kind === 'land' && event.player === p.id) {
+            assert.equal(event.attack, r.attack)
+            assert.equal(p.height, 0)
+            assert.equal(event.y, rules.ground)
+            contacts++
+          }
+      }
+      assert.equal(progress, 1)
+      assert.equal(contacts, 1)
+      if (!ko) assert.equal(r.grounded, riseTicks[p.profile.id])
+      else assert.equal(p.down, true)
+    }
+})
+
+test('Rollback confirms the knockdown sound once, even with a late sweep', () => {
+  const game = new Match('versus', defaults())
+  game.phase = 'playing'
+  game.players[0].x = 240
+  game.players[1].x = 306
+  const net = new Rollback(game, 0)
+  const sweep = encode(input(['down', 'heavy'], ['heavy']))
+  const sounds = []
+  for (let i = 0; i < 90; i++) {
+    assert.ok(net.advance(0))
+    if (i >= 6) assert.ok(net.receive(i - 6, i === 6 ? sweep : 0))
+    sounds.push(...net.drain().filter((e) => e.kind === 'land'))
+  }
+  assert.equal(sounds.length, 1)
+  assert.equal(sounds[0].attack, 'heavy')
+  assert.equal(net.match.players[0].reaction, undefined)
 })

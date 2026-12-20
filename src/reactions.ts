@@ -1,5 +1,6 @@
 import type { Fighter } from './combat.ts'
-import { clamp, poses, rules as R } from './content.ts'
+import { clamp } from './content.ts'
+import { drawFlight, drawRecovery } from './falls.ts'
 import { gaits } from './gaits.ts'
 import { drawCel } from './sprites.ts'
 import { drawGuard, drawRecoil, drawStance, skinFor } from './stance.ts'
@@ -55,7 +56,7 @@ function footing(c: Pen, img: HTMLImageElement, p: Fighter, size: number, t: num
 export function drawReaction(
   c: Pen,
   img: HTMLImageElement,
-  sheet: HTMLImageElement,
+  art: Record<string, HTMLImageElement>,
   p: Fighter,
   size: number,
   fraction: number,
@@ -63,45 +64,15 @@ export function drawReaction(
 ) {
   const r = p.reaction!
   const row = recoveryRow(p.profile.id, alternate)
+  const sheet = art.reactions
   const extra = (frame: number) => drawCel(c, sheet, row * 3 + frame, -size / 2, -size, size)
-  const prone = () => drawCel(c, img, poses.ko, -size / 2, -size, size)
   const age = Math.max(0, r.duration - (p.guard || p.stun) - 1 + fraction)
   if (r.response === 'guard') return drawGuard(c, img, size, p, age)
-
-  if (r.grounded !== undefined) {
-    const floor = Math.max(0, r.grounded - 1 + fraction)
-    // One small bounce, entirely visual. A KO stays down.
-    if (!p.hp || floor < 4) {
-      const bounce = Math.sin(Math.PI * Math.min(1, floor / 4))
-      c.translate(0, -(2 + r.force * 3) * bounce)
-      return prone()
-    }
-    const rise = floor / Math.max(12, r.grounded + p.stun)
-    if (rise < 0.54) return extra(1)
-    if (rise < 0.8) return extra(2)
-    return extra(0)
-  }
-
+  if (r.grounded !== undefined) return drawRecovery(c, img, art, p, row, size, fraction)
   if (r.launch) {
-    // Use vertical velocity so a slow-motion finish follows the same arc.
-    const fall = (R.gravity * (fraction - 1) - p.vy) / r.launch
-    if (fall >= 0.58) {
-      const drift = 1 - ease((fall - 0.58) / 0.46)
-      c.translate(0, -16 * drift)
-      c.rotate(0.18 * drift)
-      return prone()
-    }
-    const turn = ease((fall + 0.78) / 1.36)
-    // Pivot around the pelvis. Keep the trailing shoe above the floor
-    // even during a sweep, which barely lifts the fighter off the ground.
-    const angle = 1.04 * turn
-    const height = p.height + (1 - fraction) * (p.y - p.previousY)
-    const heel = 54 * Math.sin(angle) + 67 * Math.cos(angle)
-    c.translate(0, Math.min(-67 + 10 * turn * turn, height - heel))
-    c.rotate(-angle)
-    c.translate(0, 67)
-    if (r.response === 'leg' && fall < -0.48) return footing(c, img, p, size, 0)
-    if (r.response === 'body' && fall < -0.48) return extra(0)
+    if (drawFlight(c, art, p, row, size, fraction)) return
+    if (r.response === 'leg') return footing(c, img, p, size, 0)
+    if (r.response === 'body' && r.attack !== 'grab') return extra(0)
   } else {
     if (r.response === 'leg') return footing(c, img, p, size, age / r.duration)
     if (r.response === 'body') {

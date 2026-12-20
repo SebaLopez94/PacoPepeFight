@@ -1,7 +1,7 @@
 import { chamuyo } from './fede.ts'
 import { prototypes, patentBonus } from './paco.ts'
 import { Footwork } from './footwork.ts'
-import { gaits } from './gaits.ts'
+import { gaits, riseTicks } from './gaits.ts'
 import { hydraulicBonus } from './emilio.ts'
 import { patience, outbursts } from './juan.ts'
 import { pedometer } from './aj.ts'
@@ -117,6 +117,8 @@ export class Fighter {
     duration: number
     direction: number
     launch?: number
+    attack?: Attack
+    step?: number
     grounded?: number
   }
   hp = R.life
@@ -601,8 +603,12 @@ export class Match {
     // or invulnerability, and use the same slow-motion clock as a finishing KO.
     const r = p.reaction
     if (r?.launch) {
+      r.step = dt
       if (r.grounded !== undefined) r.grounded += dt
-      if (!p.stun && (p.action || p.vx || p.low || p.flight || (r.grounded ?? 0) >= 12))
+      if (
+        !p.stun &&
+        (p.action || p.vx || p.low || p.flight || (r.grounded ?? 0) >= riseTicks[p.profile.id])
+      )
         p.reaction = undefined
     }
     p.x = clamp(p.x + (p.vx + p.recoil) * dt, R.edge, R.width - R.edge)
@@ -624,7 +630,11 @@ export class Match {
           p.action = undefined
           if (p.pending?.link) p.pending = undefined
         }
-        this.emit('land', p, p.y, undefined, force)
+        // Keep a single confirmed ground contact, even when the art rebounds.
+        if (r?.launch) {
+          const weight = clamp(0.38 + force * 0.62 + r.force * 0.32, 0.6, 1.35)
+          this.emit('land', p, p.y, r.attack, weight)
+        } else this.emit('land', p, p.y, undefined, force)
       }
     }
   }
@@ -824,6 +834,7 @@ export class Match {
       duration: t.stun,
       direction: dir,
       launch: t.down ? t.vy : undefined,
+      attack: hit.key,
     }
     contact(force)
     if (hit.key === 'super' && (hit.last || !t.hp)) {

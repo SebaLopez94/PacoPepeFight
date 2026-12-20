@@ -72,6 +72,17 @@ export class ImpactFX {
         })
       }
     for (const e of m.events) {
+      if (e.kind === 'land' && e.attack) {
+        const weight = e.force ?? 1
+        if (this.shake < 2.7 * weight) {
+          this.shake = 2.7 * weight
+          this.axisX = 0
+          this.axisY = 1
+          this.impulseAge = 0
+          this.focus = e.x
+        }
+        continue
+      }
       if (e.kind !== 'hit' && e.kind !== 'block') continue
       const guard = e.kind === 'block',
         force = e.force ?? 0.5

@@ -175,6 +175,24 @@ function ease(value: number) {
   return t * t * (3 - 2 * t)
 }
 
+// The same loose fabric, hair and straps settle as the knees straighten
+// after a knockdown. Leave both feet planted until movement takes over.
+export function settleStance(
+  c: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  p: Fighter,
+  size: number,
+  t: number,
+) {
+  const id = p.profile.id
+  const style = styles[p.angry ? 'fedUp' : id]
+  drawStance(c, img, id, p.angry ? 'fedUp' : 'idle', size, t / 12, p.id, undefined, {
+    bend: Math.min(16, style.bend) * (1 - ease(t)),
+    details: style.ground,
+    settle: Math.sin(t * 5.5) * (1 - t),
+  })
+}
+
 // The simulation is already airborne during the short anticipation drawing.
 // Never consume an input tick, move a hitbox or wait for a landing animation.
 export function jumpFrame(p: Fighter, tick: number, fraction: number) {
@@ -263,13 +281,13 @@ const dustColors: Record<string, [string, string]> = {
   malpica: ['#745e8f', '#ccb5e5'],
 }
 
-export type Landing = { x: number; force: number; age: number }
+export type Landing = { x: number; force: number; age: number; body: boolean }
 
 // Two low pixel clouds part at the soles. Keep their origin at the contact
 // point even when the player starts walking on the next tick.
 export function drawDust(c: CanvasRenderingContext2D, arena: string, cloud: Landing) {
   const [shade, light] = dustColors[arena]
-  const { age, x, force } = cloud
+  const { age, x, force, body } = cloud
   c.save()
   for (const side of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
@@ -278,7 +296,8 @@ export function drawDust(c: CanvasRenderingContext2D, arena: string, cloud: Land
       const spread = 1 - (1 - t) ** 2
       const width = Math.max(3, Math.ceil((12 - i) * force * (1 - 0.6 * t)))
       const h = Math.ceil((4 + ((i * 3) % 5)) * force * Math.sin(Math.PI * t))
-      const cx = Math.round(x + side * (19 + i * 3 + spread * (51 - 8 * i) * force))
+      const origin = body ? 37 : 19
+      const cx = Math.round(x + side * (origin + i * 3 + spread * ((body ? 70 : 51) - 8 * i) * force))
       const y = R.ground - Math.round(t * (i % 2 ? 11 : 4) * force)
       c.globalAlpha = (1 - t * t) * 0.82
       c.fillStyle = shade

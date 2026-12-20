@@ -10,6 +10,20 @@ export type Gait = {
   bias: number
 }
 
+// Visual recovery only, in 60 Hz ticks. A fresh input always takes priority.
+export const riseTicks: Record<string, number> = {
+  churumbel: 25,
+  aj: 21,
+  coca: 26,
+  seba: 22,
+  pilar: 23,
+  lazaro: 20,
+  juan: 27,
+  emilio: 23,
+  paco: 26,
+  fede: 20,
+}
+
 // Bias favours one foot. Spread keeps narrow stances clear of the other shoe.
 export const gaits: Record<string, Gait> = {
   churumbel: { half: 10, spread: 0, lift: 8, roll: 0.18, retreat: 0.87, sprint: 14, bias: 0.15 },
