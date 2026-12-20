@@ -1,12 +1,28 @@
 import type { Button, Input } from './content.ts'
+import type { Effect } from './combat.ts'
 
 type Command = Button | 'pause'
-type Device = Pick<Gamepad, 'index' | 'id' | 'mapping' | 'connected' | 'buttons' | 'axes'>
+type Motor = {
+  playEffect: (
+    type: 'dual-rumble',
+    params: {
+      duration: number
+      weakMagnitude: number
+      strongMagnitude: number
+    },
+  ) => Promise<unknown>
+}
+type Device = Pick<Gamepad, 'index' | 'id' | 'mapping' | 'connected' | 'buttons' | 'axes'> & {
+  vibrationActuator?: Motor | null
+}
 type Pad = {
   index: number
   name: string
   held: Set<Command>
+  next: Set<Command>
   pending: Set<Button>
+  grabbing: boolean
+  motor?: Motor | null
 }
 export const padLabels = {
   play: {
@@ -61,16 +77,20 @@ function family(device: Device) {
   return 'Mando'
 }
 
-function readButtons(device: Device, previous: Set<Command>) {
-  const held = new Set<Command>()
+function isPressed(device: Device, index: number) {
+  const button = device.buttons[index]
+  return !!button && (button.pressed || button.value >= 0.55)
+}
+
+function readButtons(device: Device, previous: Set<Command>, held: Set<Command>) {
+  held.clear()
   // Some drivers expose the original Sony HID face order and a hat switch.
   const rawSony =
     device.mapping !== 'standard' && family(device) === 'PlayStation' && device.axes.length >= 10
   const rawFace = [1, 2, 0, 3]
   standard.forEach((action, i) => {
     if (!action || (rawSony && i >= 12)) return
-    const button = device.buttons[rawSony && i < 4 ? rawFace[i] : i]
-    if (!button || (!button.pressed && !(button.value >= 0.55))) return
+    if (!isPressed(device, rawSony && i < 4 ? rawFace[i] : i)) return
     if (action === 'grab') {
       held.add('jab')
       held.add('kick')
@@ -139,20 +159,54 @@ export class Controllers {
           index: device.index,
           name: family(device),
           held: new Set(),
+          next: new Set(),
           pending: new Set(),
+          grabbing: false,
         }
         joined.push(player)
       }
       const pad = this.slots[player]!
-      const next = readButtons(device, pad.held)
+      pad.motor = device.vibrationActuator
+      const next = readButtons(device, pad.held, pad.next)
+      // L2/LT must still send the chord if one face button is already down.
+      const grab = isPressed(device, standard.indexOf('grab'))
+      if (grab && !pad.grabbing) pad.pending.add('jab').add('kick')
+      pad.grabbing = grab
       for (const command of next) {
         if (pad.held.has(command)) continue
         edges.push({ player, command })
         if (command !== 'pause') pad.pending.add(command)
       }
+      pad.next = pad.held
       pad.held = next
     }
     return { edges, joined, lost }
+  }
+  // Only confirmed impacts arrive here. A trade or several packets arriving
+  // together should play one pulse per pad, with priority to the harder hit.
+  feedback(events: Effect[], localSeat?: number) {
+    for (let slot = 0; slot < (localSeat === undefined ? 2 : 1); slot++) {
+      const motor = this.slots[slot]?.motor
+      if (!motor?.playEffect) continue
+      let strength = 0
+      for (const e of events) {
+        if (e.kind !== 'hit' && e.kind !== 'block') continue
+        const receiving = e.player === (localSeat ?? slot)
+        strength = Math.max(strength, (e.force ?? 0.5) * (receiving ? 1 : 0.58))
+      }
+      if (!strength) continue
+      try {
+        void motor
+          .playEffect('dual-rumble', {
+            duration: Math.round(24 + strength * 68),
+            weakMagnitude: Math.min(1, 0.15 + strength * 0.65),
+            strongMagnitude: Math.min(1, strength ** 1.6 * 0.85),
+          })
+          .catch(() => {})
+      } catch {
+        // A driver may drop the actuator between polling and playback.
+      }
+    }
   }
   merge(player: number, keys: Input) {
     const pad = this.slots[player]

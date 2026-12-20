@@ -9,8 +9,13 @@ async function run() {
     await page.goto(pathToFileURL(path.resolve(process.argv[2] || 'PacoPepeFights.html')).href)
     const count = await page.evaluate(async () => {
       const { drawStance } = await import('game/stance.ts')
+      const { drawJump, jumpFrame } = await import('game/jump.ts')
       const { roster } = await import('game/roster.ts')
       const { tile } = await import('game/sprites.ts')
+      const { defaults, input, poses: cells } = await import('game/content.ts')
+      const { Match } = await import('game/combat.ts')
+      const { sprite } = await import('game/animation.ts')
+      const { Renderer } = await import('game/renderer.ts')
       const assets = JSON.parse(document.getElementById('assets').textContent)
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = tile
@@ -25,6 +30,46 @@ async function run() {
           const image = new Image()
           image.src = assets[key]
           await image.decode()
+          // Check actual renderer calls, including the mirrored costume. Even
+          // between ticks each body must come from exactly one complete cel.
+          const view = new Renderer(document.createElement('canvas'), { [key]: image }, defaults())
+          const draw = view.c.drawImage.bind(view.c)
+          const side = fighter.colors.indexOf(key)
+          let draws, expected
+          view.c.drawImage = (source, ...args) => {
+            if (source === image) {
+              draws++
+              const [x, y, w, h, , , dw, dh] = args
+              const t = view.c.getTransform()
+              if (
+                x !== (expected % 3) * tile ||
+                y !== Math.floor(expected / 3) * tile ||
+                w !== tile ||
+                h !== tile ||
+                dw !== 170 ||
+                dh !== 170 ||
+                t.a !== (side ? -2 : 2) ||
+                t.d !== 2 ||
+                t.b ||
+                t.c
+              )
+                throw Error(key + ' split or distorted strike drawing')
+            }
+            draw(source, ...args)
+          }
+          for (const attack of ['jab', 'punch', 'kick', 'heavy']) {
+            const m = new Match('versus', defaults(), [fighter, fighter])
+            m.phase = 'playing'
+            m.step([input([], [attack]), input([], [attack])])
+            const p = m.players[side]
+            for (let tick = 0; p.action && tick < 60; tick++) {
+              expected = cells[sprite(p, m)]
+              draws = 0
+              view.drawPlayer(p, m, 0.5)
+              if (draws !== 1) throw Error(key + ' ' + attack + ' expected a single complete drawing')
+              m.step([input(), input()])
+            }
+          }
           for (const pose of poses) {
             function render(t) {
               ctx.clearRect(-tile / 2, -tile, tile, tile)
@@ -32,6 +77,27 @@ async function run() {
               return new Uint32Array(ctx.getImageData(0, 0, tile, tile).data.buffer)
             }
             const start = render(0)
+            if (pose !== 'chair') {
+              const m = new Match('versus', defaults(), [fighter, fighter])
+              m.phase = 'playing'
+              const p = m.players[side]
+              if (pose === 'fedUp') p.temper = 100
+              for (let t = 1; t <= 51; t++) {
+                const keys = [input(), input()]
+                if (t === 1) keys[side] = input([], ['up'])
+                m.step(keys)
+                const frame = jumpFrame(p, m.tick, 1)
+                if (!frame || (frame.phase !== 'flex' && frame.phase !== 'land')) continue
+                ctx.clearRect(-tile / 2, -tile, tile, tile)
+                ctx.save()
+                ctx.translate(0, -p.height)
+                drawJump(ctx, image, p, frame, tile, m.tick, 1)
+                ctx.restore()
+                const soles = new Uint32Array(ctx.getImageData(0, tile - 10, tile, 10).data.buffer)
+                if (soles.some((pixel, i) => pixel !== start[start.length - soles.length + i]))
+                  throw Error(key + ' ' + pose + ' sliding shoes during ' + frame.phase)
+              }
+            }
             // Idle breathing must leave even the knees and the chair stationary.
             const floor = tile * (pose === 'chair' ? 148 : 156)
             if (start.slice(floor).filter((v) => v >>> 24 > 100).length < 100)
@@ -51,7 +117,10 @@ async function run() {
       }
       return checked
     })
-    console.log(count + ' stances checked for moving upper body and fixed ground contact')
+    console.log(
+      count +
+        ' stances checked for fixed ground contact, both costumes checked for intact attack sprites',
+    )
   } finally {
     await browser.close()
   }

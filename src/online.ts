@@ -5,6 +5,9 @@ import { Match } from './combat.ts'
 import { Peer } from './peer.ts'
 import { Rollback } from './rollback.ts'
 
+// Both peers must consume buffered inputs on the same simulation tick.
+const simulationVersion = 4
+
 type Navigation = {
   error: (reason: string) => void
   lobby: () => void
@@ -71,7 +74,7 @@ export class Session {
     const { seconds, wins } = this.settings
     this.peer.send({
       t,
-      version: 2,
+      version: simulationVersion,
       pick: this.draft.positions[this.peer.seat],
       map: this.stage,
       seconds,
@@ -154,8 +157,11 @@ export class Session {
       return
     }
     if (this.state !== 'room' || !['hello', 'lock', 'pick'].includes(String(m.t))) return
-    if (this.draft.ready[rival] || m.version !== 2 || !index(m.pick, this.draft.fighters.length))
-      return this.fail()
+    if (m.version !== simulationVersion) {
+      this.peer.close()
+      return this.nav.error('Versiones de juego distintas. Actualizad la página y cread otra sala.')
+    }
+    if (this.draft.ready[rival] || !index(m.pick, this.draft.fighters.length)) return this.fail()
     if (rival === 0) {
       if (
         !index(m.map, arenas.length) ||

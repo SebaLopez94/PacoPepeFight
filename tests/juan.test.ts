@@ -40,7 +40,7 @@ test('Juan stays silent until the third clean hit and calms down after seven sec
     if (i !== 3) wait(m, 35)
   }
   assert.equal(p.temper, patience.duration)
-  wait(m, rules.freezeHit + patience.duration - 1)
+  wait(m, rules.hitstop.jab + patience.duration - 1)
   assert.equal(sprite(p, m), 'fedUp')
   m.step([input(), input()])
   assert.equal(sprite(p, m), 'idle')

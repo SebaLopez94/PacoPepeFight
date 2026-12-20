@@ -1,4 +1,5 @@
 import { drawCel } from './sprites.ts'
+import { Camera } from './presentation.ts'
 import type { Fighter, Match } from './combat.ts'
 import { clamp, palette, poses, rules as R } from './content.ts'
 import type { Pose } from './content.ts'
@@ -11,57 +12,23 @@ type Burst = {
   face: number
   force: number
   guard: boolean
+  counter: boolean
+  angle: number
+  duration: number
   life: number
   arc?: 'upper' | 'heavy'
 }
 
 // All offsets are in local space, with the origin between the feet.
-export function weight(c: Pen, p: Fighter, m: Match, pose: Pose, fraction: number) {
+export function weight(c: Pen, p: Fighter, pose: Pose, fraction: number) {
   const a = p.action
   if (pose === 'ko' || pose === 'victory') return
-  if (p.reaction && p.stun) {
-    const r = p.reaction
-    const age = m.phase === 'outro' ? m.age * 0.45 : r.duration - p.stun + fraction
-    const hit = Math.max(0, 1 - age / Math.min(16, r.duration)) ** 2 * r.force
-    const launch = r.key === 'upper' || r.key === 'grab' || r.key === 'heavy'
-    const bend = r.low ? -0.12 : r.key === 'punch' ? 0.13 : 0.075
-    c.translate(-hit * 4, 0)
-    if (launch && p.height) {
-      c.translate(0, -65)
-      c.rotate(-(r.key === 'grab' ? 0.48 : 0.23) * Math.sin(Math.PI * clamp(p.height / 26, 0, 1)))
-      c.translate(0, 65)
-    }
-    c.transform(
-      1 + 0.045 * hit,
-      0,
-      bend * hit,
-      1 - (r.low ? 0.14 : r.key === 'upper' ? -0.06 : 0.055) * hit,
-      0,
-      0,
-    )
-    return
-  }
-  if (p.guard) {
-    const recoil = p.guard / 9
-    c.transform(1 + 0.04 * recoil, 0, 0.052 * recoil, 1 - 0.085 * recoil, 0, 0)
-    return
-  }
   if (!a || a.key === 'super' || a.key === 'taunt') return
-  const move = p.moves[a.key],
-    frame = a.age + fraction - move.start
-  const strength = clamp(move.power / 125, 0.36, 1.1)
-  const wind = Math.sin(Math.PI * clamp((a.age + fraction) / move.start, 0, 1)) * strength
-  const drive = frame < 0 ? 0 : Math.min(1, Math.max(0, 1 - (frame - move.active) / 8)) * strength
-  const rising = a.key === 'upper'
-  const lean = wind * 0.039 - drive * (rising ? 0.005 : 0.028)
-  c.transform(
-    1 + wind * 0.041 + drive * 0.023,
-    0,
-    lean,
-    1 - wind * (rising ? 0.09 : 0.055) + drive * (rising ? 0.045 : 0.009),
-    0,
-    0,
-  )
+  if (a.kickback) {
+    const elapsed = a.age - a.kickback.at + fraction
+    const recoil = a.kickback.strength * Math.max(0, 1 - elapsed / 7) ** 2
+    c.translate(-3.4 * recoil, 0)
+  }
 }
 
 function ageEffects(items: { life: number }[]) {
@@ -70,29 +37,31 @@ function ageEffects(items: { life: number }[]) {
   items.length = alive
 }
 export class ImpactFX {
+  readonly camera = new Camera()
   private ghosts: Echo[] = []
   private sparks: Burst[] = []
   private zoom = 0
   private shake = 0
+  private impulseAge = 0
+  private axisX = 0
+  private axisY = 0
   private focus = 320
-  tick(m: Match, poseOf: (p: Fighter, m: Match) => Pose) {
+  tick(m: Match, poseOf: (p: Fighter, m: Match) => Pose, shake: boolean) {
+    this.update(m, poseOf)
+    this.track(m, shake)
+  }
+  private update(m: Match, poseOf: (p: Fighter, m: Match) => Pose) {
     this.zoom *= 0.84
     this.shake *= 0.8
+    this.impulseAge++
     ageEffects(this.ghosts)
     ageEffects(this.sparks)
-    if (m.phase === 'intro' || m.finale) return
+    if (m.phase === 'intro' || (m.finale && m.finale.age > 0)) return
     if (m.phase === 'playing' && !m.freeze && m.tick % 2 === 0)
       for (const p of m.players) {
         const a = p.action
         const f = a ? a.age - p.moves[a.key].start : 0
-        if (
-          !p.dash &&
-          (!a ||
-            !['ram', 'upper', 'punch', 'heavy', 'kick'].includes(a.key) ||
-            f < -2 ||
-            f > p.moves[a.key].active)
-        )
-          continue
+        if (!a || a.key !== 'ram' || f < 0 || f > p.moves[a.key].active) continue
         this.ghosts.push({
           atlas: palette(m.fighters, p.id),
           index: poses[poseOf(p, m)],
@@ -106,59 +75,73 @@ export class ImpactFX {
       if (e.kind !== 'hit' && e.kind !== 'block') continue
       const guard = e.kind === 'block',
         force = e.force ?? 0.5
-      const face = m.players[1 - e.player].face
-      this.shake = Math.max(this.shake, force * 5.2)
-      this.zoom = Math.max(this.zoom, force * force * 0.046)
-      this.focus = e.x
-      const arc = !guard && (e.attack === 'upper' || e.attack === 'heavy') ? e.attack : undefined
-      // A slap connects with the cheek as the victim reels back.
-      const palm = !guard && m.fighters[1 - e.player].ability === 'patience'
-      this.sparks.push({ x: e.x + face * (palm ? 9 : -17), y: e.y, face, force, guard, life: 12, arc })
+      const face = e.direction ?? m.players[1 - e.player].face
+      const angle = e.low ? 0.34 : e.attack === 'upper' ? -1.32 : e.attack === 'heavy' ? -0.42 : -0.1
+      const strength = force ** 1.5 * (guard ? 2.4 : 4.5)
+      if (strength >= this.shake) {
+        this.shake = strength
+        this.impulseAge = 0
+        this.axisX = face * Math.cos(angle)
+        this.axisY = Math.sin(angle)
+        this.focus = e.x
+      }
+      this.zoom = Math.max(this.zoom, force * force * (guard ? 0.018 : 0.048))
+      const arc =
+        !guard && !e.low && (e.attack === 'upper' || e.attack === 'heavy') ? e.attack : undefined
+      const duration = Math.round(6 + force * 6)
+      this.sparks.push({
+        x: e.x,
+        y: e.y,
+        face,
+        force,
+        guard,
+        life: duration,
+        duration,
+        arc,
+        angle,
+        counter: !!e.counter,
+      })
     }
   }
-  camera(c: Pen, m: Match, fraction: number, shake: boolean) {
-    const superMove = m.players.find((p) => p.action?.key === 'super')
+  private track(m: Match, shake: boolean) {
+    const [a, b] = m.players
+    const superMove = a.action?.key === 'super' ? a : b.action?.key === 'super' ? b : undefined
     let zoom = shake ? this.zoom : 0
     let x = this.focus
     if (superMove) {
-      const range = Math.abs(m.players[1].x - m.players[0].x)
-      const a = superMove.action!,
-        move = superMove.moves.super
-      const t = a.age ? R.freezeSuper + a.age + fraction : R.freezeSuper - m.freeze
-      const amount = clamp(Math.min(t / 16, (move.start + move.active + 14 - a.age) / 16), 0, 1)
+      const action = superMove.action!
+      const move = superMove.moves.super
+      const range = Math.abs(b.x - a.x)
+      const t = action.age ? R.freezeSuper + action.age : R.freezeSuper - m.freeze
+      const amount = clamp(Math.min(t / 16, (move.start + move.active + 14 - action.age) / 16), 0, 1)
       zoom += amount * clamp((460 - range) / 200, 0, 1) * 0.118
-      x = (m.players[0].x + m.players[1].x) / 2
+      x = (a.x + b.x) / 2
     }
-    if (m.phase === 'outro' && m.players.some((p) => !p.hp) && !m.finale) {
-      zoom += 0.18 * clamp(Math.min((m.age + fraction) / 9, (51 - m.age) / 20), 0, 1)
-      x = (m.players[0].x + m.players[1].x) / 2
+    if (m.phase === 'outro' && (!a.hp || !b.hp) && !m.finale) {
+      zoom += 0.18 * clamp(Math.min(m.age / 9, (51 - m.age) / 20), 0, 1)
+      x = (a.x + b.x) / 2
     }
     const jitter = shake ? this.shake : 0
-    const t = m.tick + m.age - m.freeze + fraction
-    const s = 1 + zoom + jitter * 0.006
-    c.translate(
-      clamp(-x * zoom - jitter * 1.9 + jitter * Math.cos(t * 2.7), 640 * (1 - s), 0),
-      clamp(-217 * zoom - jitter + jitter * Math.sin(t * 2.1), 360 * (1 - s), 0),
-    )
-    c.scale(s, s)
+    const kick = jitter * Math.cos(this.impulseAge * 1.75)
+    this.camera.follow(x, zoom + jitter * 0.006, kick * this.axisX, kick * this.axisY)
   }
-  trails(c: Pen, art: Record<string, HTMLImageElement>) {
+  trails(c: Pen, art: Record<string, HTMLImageElement>, fraction: number) {
     for (const g of this.ghosts) {
       c.save()
-      c.globalAlpha = 0.037 * g.life
+      c.globalAlpha = 0.037 * (g.life - fraction)
       c.translate(g.x, g.y)
       c.scale(g.face, 1)
       drawCel(c, art[g.atlas], g.index, -85, -170, 170)
       c.restore()
     }
   }
-  draw(c: Pen, flashes: boolean) {
+  draw(c: Pen, flashes: boolean, fraction: number) {
     for (const s of this.sparks) {
       c.save()
       c.translate(s.x, s.y)
       c.scale(s.face, 1)
-      const t = 1 - s.life / 12,
-        r = 16 + s.force * 26
+      const t = 1 - (s.life - fraction) / s.duration,
+        r = 10 + s.force * 26
       c.globalAlpha = 1 - t * t
       if (s.arc) {
         // A tapered trail traces the striking limb, then retracts into the impact.
@@ -189,15 +172,27 @@ export class ImpactFX {
         c.lineWidth = 2 * (1 - t)
         c.stroke()
       } else {
-        for (let j = 0; j < 11; j++) {
-          c.rotate((2 * Math.PI) / 11)
-          const end = r * (0.7 + 0.3 * (j % 3)) * (0.75 + t)
+        c.rotate(s.angle)
+        if (s.force > 0.85 && t < 0.64) {
+          c.strokeStyle = s.counter ? '#ff6160' : '#ffe5a0'
+          c.lineWidth = 3.5 * (1 - t / 0.64)
           c.beginPath()
-          c.moveTo(t * r, -5 * (1 - t))
+          c.ellipse(r * t * 0.42, 0, r * (0.3 + t), r * (0.35 + t * 1.45), 0, -2.6, 2.6)
+          c.stroke()
+        }
+        const rays = s.force < 0.55 ? 7 : 11
+        for (let j = 0; j < rays; j++) {
+          const angle = (2 * Math.PI * j) / rays
+          c.save()
+          c.rotate(angle)
+          const end = r * (j % 3 ? 0.76 : 1.1) * (0.8 + t) * (1 + 0.45 * Math.cos(angle))
+          c.beginPath()
+          c.moveTo(t * end, -4 * (1 - t))
           c.lineTo(end, 0)
-          c.lineTo(t * r, 5 * (1 - t))
-          c.fillStyle = j % 2 ? '#ff8b20' : '#ffed56'
+          c.lineTo(t * end, 4 * (1 - t))
+          c.fillStyle = j % 2 ? (s.counter ? '#ff353e' : '#ff8b20') : '#ffed56'
           c.fill()
+          c.restore()
         }
         if (flashes && t < 0.45) {
           c.fillStyle = '#fffbe7'

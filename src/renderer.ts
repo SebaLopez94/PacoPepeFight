@@ -4,8 +4,12 @@ import { cab, machinery, rave, rings, bassWave } from './excavator.ts'
 import { toast } from './paco.ts'
 import { boom } from './boom.ts'
 import { sprite, visibleAction } from './animation.ts'
+import { chamberOffset } from './strikes.ts'
 import { drawCel, tile } from './sprites.ts'
 import { drawStance } from './stance.ts'
+import { drawReaction } from './reactions.ts'
+import { drawJump, jumpFrame, drawDust } from './jump.ts'
+import type { Landing } from './jump.ts'
 import { atmosphere, smokeWave } from './trip.ts'
 import { sneezeCel } from './aj.ts'
 import { drone } from './drone.ts'
@@ -18,6 +22,8 @@ import { colombinas } from './colombinas.ts'
 import { stamp } from './stickers.ts'
 import { finale, intro, revealAmount } from './cinema.ts'
 import { weight, ImpactFX } from './impact.ts'
+import { Presentation } from './presentation.ts'
+import { stepSample } from './footwork.ts'
 import { entrance } from './entrances.ts'
 import type { Settings, Pose } from './content.ts'
 import type { Fighter, Match, Box } from './combat.ts'
@@ -54,7 +60,6 @@ const poseOffsets: Partial<Record<Pose, number>> = {
   lowPunch: 13,
   sweep: 24,
   flying: 21,
-  knee: -9,
   cooler: 10,
   chair: 7,
   laptop: 7,
@@ -74,26 +79,26 @@ const poseOffsets: Partial<Record<Pose, number>> = {
   doubleShot: 14,
 }
 // Keep the movement of the drawing independent of reach and collision timing.
-function motion(p: Fighter) {
-  const action = p.action
+function motion(p: Fighter, action: Fighter['action'], fraction: number) {
   if (action) {
     const move = p.moves[action.key]
-    const f = action.age - move.start
+    const f = action.age - move.start + fraction
     const strike = action.key !== 'taunt' && action.key !== 'super'
     if (strike && f < 0) {
-      const windup = Math.sin((Math.PI * action.age) / move.start)
-      return { x: -4 * windup, y: 0 }
+      const windup = Math.sin((Math.PI * (action.age + fraction)) / move.start)
+      const reach = 1 - clamp(-f / 3, 0, 1)
+      return -4 * windup + 5 * reach * reach
     }
     if (strike) {
-      const drive = clamp((move.active + 7 - f) / 8, 0, 1)
-      return { x: 5 * drive, y: 0 }
+      const t = clamp((f - move.active) / 7, 0, 1)
+      return 5 * (1 - t * t * (3 - 2 * t))
     }
     if (move.beat && f >= 0 && f < move.active) {
       const beat = Math.sin((Math.PI * (f % move.beat)) / move.beat)
-      return { x: 4 * beat, y: 0 }
+      return 4 * beat
     }
   }
-  return { x: 0, y: 0 }
+  return 0
 }
 export class Renderer {
   arena: (typeof arenas)[number] = arenas[1]
@@ -101,6 +106,10 @@ export class Renderer {
   art: Art
   settings: Settings
   private particles: Particle[] = []
+  private spare: Particle[] = []
+  private step = stepSample()
+  presentation = new Presentation()
+  private landings: Landing[] = []
   debug = false
   private impact = new ImpactFX()
   private flash = 0
@@ -110,7 +119,10 @@ export class Renderer {
     this.hud = new FightHud()
     this.impact = new ImpactFX()
     this.life = [R.life, R.life]
-    this.particles = []
+    this.presentation = new Presentation()
+    this.spare.push(...this.particles)
+    this.particles.length = 0
+    this.landings = []
     this.flash = 0
     this.previous = 0
   }
@@ -205,12 +217,15 @@ export class Renderer {
     }
   }
   effects(m: Match) {
-    this.impact.tick(m, sprite)
+    this.impact.tick(m, sprite, this.settings.shake)
     for (const ev of m.events) {
-      const land = ev.kind === 'land'
-      if (!land && ev.kind !== 'hit' && ev.kind !== 'block' && ev.kind !== 'super') continue
+      if (ev.kind === 'land') {
+        this.landings.push({ x: ev.x, force: ev.force ?? 1, age: 0 })
+        continue
+      }
+      if (ev.kind !== 'hit' && ev.kind !== 'block' && ev.kind !== 'super') continue
       if (ev.kind === 'super') this.flash = 5
-      const owner = m.fighters[ev.kind === 'hit' ? 1 - ev.player : ev.player]
+      const owner = m.fighters[ev.kind === 'hit' || ev.kind === 'block' ? 1 - ev.player : ev.player]
       const accent = {
         chamuyo: '#78e1ff',
         diesel: '#ffc047',
@@ -224,27 +239,20 @@ export class Renderer {
         afk: '#63fa79',
       }[owner.ability]
       const force = ev.force ?? 1
-      for (let j = 0; j < (land ? 7 : 9 + 15 * force); j++) {
-        const angle = Math.random() * Math.PI * 2,
-          v = Math.random() * (3 + force * 3) + 1
-        this.particles.push({
-          x: ev.x,
-          y: ev.y,
-          vx: Math.cos(angle) * v,
-          vy: land ? -Math.random() * 1.7 : Math.sin(angle) * v,
-          ttl: Math.random() * 9 + 6,
-          color: land
-            ? this.arena.image === 'islantilla' && j % 2
-              ? '#c37532'
-              : '#ffdea6'
-            : ev.kind === 'block'
-              ? '#65ffff'
-              : j % 2
-                ? accent
-                : j % 4
-                  ? gold
-                  : '#fff',
-        })
+      for (let j = 0; j < 4 + 13 * force; j++) {
+        const directed = ev.direction && j % 3
+        const angle = directed
+          ? (ev.low ? 0.3 : ev.attack === 'upper' ? -1.32 : -0.3) + (Math.random() - 0.5) * 1.65
+          : Math.random() * Math.PI * 2
+        const v = Math.random() * (3 + force * 4) + 1
+        const spark = this.spare.pop() ?? { x: 0, y: 0, vx: 0, vy: 0, ttl: 0, color: '' }
+        spark.x = ev.x
+        spark.y = ev.y
+        spark.vx = Math.cos(angle) * v * (ev.direction ?? 1)
+        spark.vy = Math.sin(angle) * v
+        spark.ttl = Math.random() * 9 + 6
+        spark.color = ev.kind === 'block' ? '#65ffff' : j % 2 ? accent : j % 4 ? gold : '#fff'
+        this.particles.push(spark)
       }
     }
   }
@@ -281,13 +289,15 @@ export class Renderer {
     const color = palette(m.fighters, p.id)
     const action = visibleAction(p, m)
     const bed = p.profile.id === 'aj' && action?.key === 'slipper'
-    const age = action?.age ?? 0
-    const frame = age - p.moves.slipper.start
+    const progress = m.freeze || m.finale || this.debug ? 0 : fraction
+    const age = action ? action.age + progress : 0
+    const frame = (action?.age ?? 0) - p.moves.slipper.start
     const index = bed ? sneezeCel(frame) : poses[pose]
     const img = this.art[bed ? (color === 'aj' ? 'ajBed' : 'ajBedPurple') : color]
     const size = 170
-    const shift = bed ? { x: 0, y: 0 } : motion(p)
-    const offset = bed ? 0 : pose === 'levers' ? -18 : (poseOffsets[pose] ?? 0) + shift.x
+    const shift = bed ? 0 : motion(p, action, progress)
+    const base = pose === 'knee' ? chamberOffset(p.profile.id) : (poseOffsets[pose] ?? 0)
+    const offset = bed ? 0 : pose === 'levers' ? -18 : base + shift
     if (p.action && ['super', 'grab', 'upper'].includes(p.action.key) && p.profile.id === 'seba') {
       const big = p.action.key === 'super'
       const move = p.moves[p.action.key]
@@ -348,24 +358,41 @@ export class Renderer {
     }
     if (pose === 'mix' || pose === 'drop') rave(c, age - p.moves.super.start, false)
     if (pose === 'drag') stamp(c, 'leaf', 49, -126, 1.5)
-    if (!bed && !machine && !this.debug) weight(c, p, m, pose, m.freeze ? 0 : fraction)
-    if (!action && !p.dash && (pose === 'idle' || pose === 'fedUp' || pose === 'chair')) {
+    if (!bed && !machine && !this.debug) weight(c, p, pose, m.freeze ? 0 : fraction)
+    const jumpTime = m.freeze || m.finale ? 1 : fraction
+    const jump =
+      !this.debug &&
+      m.phase === 'playing' &&
+      (pose === 'jump' || pose === 'angryJump' || pose === 'idle' || pose === 'fedUp')
+        ? jumpFrame(p, m.tick, jumpTime)
+        : undefined
+    if (!this.debug && p.reaction && (m.phase === 'playing' || !p.hp)) {
+      c.save()
+      drawReaction(c, img, this.art.reactions, p, size, progress, color === p.profile.colors[1])
+      c.restore()
+    } else if (jump) {
+      drawJump(c, img, p, jump, size, m.tick, jumpTime)
+    } else if (!action && (pose === 'idle' || pose === 'fedUp' || pose === 'chair')) {
       const progress = m.freeze || this.debug || m.finale ? 1 : fraction
       const tick = m.phase === 'intro' ? m.age - R.intro : m.tick
+      const step = p.footwork.sample(progress, this.step)
       c.save()
       c.translate(offset, 0)
-      drawStance(
-        c,
-        img,
-        p.profile.id,
-        pose,
-        size,
-        (tick + progress) / R.hz,
-        p.id,
-        p.footwork.sample(progress),
-      )
+      // Short ground streaks leave the moving legs visible during a dash.
+      if (step.run && p.vx && !this.debug) {
+        const direction = Math.sign(p.vx * p.face)
+        c.save()
+        c.scale(direction, 1)
+        c.globalAlpha = 0.6 * step.run
+        for (let j = 0; j < 3; j++) {
+          const phase = ((tick + progress + j * 2) % 6) / 6
+          this.rect(-39 - 29 * phase, -5 - j * 5, 6 + 17 * phase, 1.5, '#fff3ce')
+        }
+        c.restore()
+      }
+      drawStance(c, img, p.profile.id, pose, size, (tick + progress) / R.hz, p.id, step)
       c.restore()
-    } else drawCel(c, img, index, -size / 2 + offset, -size + shift.y, size, size, pose === 'fail')
+    } else drawCel(c, img, index, -size / 2 + offset, -size, size, size, pose === 'fail')
     if (pose === 'springOut' || pose === 'springBox') {
       this.glow(pose === 'springOut' ? 32 : 58, -61, 24, '#ffe43c88')
     }
@@ -376,7 +403,7 @@ export class Renderer {
     if (pose === 'asado') {
       for (let j = 0; j < 8; j++) {
         const rise = (age * 2 + j * 7) % 33
-        this.rect(48 + (j * 17) % 32 - rise / 3, -96 - rise, 3, 4, j % 2 ? gold : '#ff6530')
+        this.rect(48 + ((j * 17) % 32) - rise / 3, -96 - rise, 3, 4, j % 2 ? gold : '#ff6530')
       }
     }
     if (pose === 'levers') c.restore()
@@ -400,7 +427,7 @@ export class Renderer {
     c.restore()
     if (pose === 'tablet' && p.action?.key === 'ram')
       stamp(c, 'grade', clamp(p.x + p.face * 65, 18, 622), p.y - 140 - 5 * Math.sin(age / 3), 2.5)
-    this.signature(p, pose)
+    this.signature(p, pose, progress)
     if (m.phase === 'playing' && p.condition) {
       const state = p.condition,
         top = Math.max(102, p.y - (p.low ? 102 : 151))
@@ -456,11 +483,11 @@ export class Renderer {
       )
     }
   }
-  private signature(p: Fighter, pose: Pose) {
+  private signature(p: Fighter, pose: Pose, progress: number) {
     const action = p.action
     if (!action) return
     const move = p.moves[action.key],
-      frame = action.age - move.start
+      frame = action.age - move.start + progress
     if (move.pose === 'finger' && frame >= 0 && frame < 24) {
       const pop = Math.min(1, (frame + 1) / 3, (24 - frame) / 5)
       boom(this.c, clamp(p.x + p.face * 42, 81, 559), p.y - 181, 0.77 * pop)
@@ -602,7 +629,9 @@ export class Renderer {
   pauseHint = 'ESC'
   private hud = new FightHud()
   fight(m: Match, time: number, fraction: number) {
-    const dt = clamp(((time - this.previous) * R.hz) / 1000, 0, 3)
+    const elapsed = Math.max(0, time - this.previous)
+    this.presentation.sample(m, fraction, elapsed, this.debug)
+    const dt = clamp((elapsed * R.hz) / 1000, 0, 3)
     this.previous = time
     for (const p of m.players) this.life[p.id] = Math.max(this.life[p.id] - dt * 7, p.hp)
     const flashing = this.flash > 0 && this.settings.flashes
@@ -610,13 +639,21 @@ export class Renderer {
     let alive = 0
     for (const p of this.particles) {
       p.ttl -= dt
-      if (p.ttl <= 0) continue
+      if (p.ttl <= 0) {
+        this.spare.push(p)
+        continue
+      }
       p.x += p.vx * dt
-      p.y += p.vy * dt
+      p.y += (p.vy + 0.09 * dt) * dt
       p.vy += 0.18 * dt
       this.particles[alive++] = p
     }
     this.particles.length = alive
+    if (this.landings.length) {
+      let count = 0
+      for (const cloud of this.landings) if ((cloud.age += dt) < 18) this.landings[count++] = cloud
+      this.landings.length = count
+    }
     const c = this.c
     // Keep counters moving during the wipe, but skip the fully obscured fight.
     if (!this.debug && m.finale && revealAmount(m.finale.age + fraction, m.finale.length) === 1) {
@@ -624,7 +661,7 @@ export class Renderer {
       return
     }
     c.save()
-    if (!this.debug) this.impact.camera(c, m, fraction, this.settings.shake)
+    if (!this.debug) this.impact.camera.apply(c, fraction)
     this.backdrop(time, true)
     if (this.arena.image === 'malpica') {
       // Separate the fighters from the crowd without dimming the dance floor.
@@ -646,23 +683,19 @@ export class Renderer {
       return
     }
     if (!this.debug) atmosphere(c, m, time * 0.06, this.settings.shake)
-    const casting = m.players.some(isCasting) ? m.players.filter(isCasting) : undefined
+    const casting = Number(isCasting(m.players[0])) + Number(isCasting(m.players[1]))
     if (casting) this.rect(0, 0, 640, 360, '#140433ab')
     for (const p of m.players) {
+      const visual = this.presentation.players[p.id]
       c.fillStyle = '#160f2799'
       c.beginPath()
-      c.ellipse(
-        m.freeze || this.debug ? p.x : p.previousX + fraction * (p.x - p.previousX),
-        R.ground,
-        54 - p.height / 6,
-        7,
-        0,
-        0,
-        Math.PI * 2,
-      )
+      c.ellipse(visual.x, R.ground, 54 - (R.ground - visual.y) / 6, 7, 0, 0, Math.PI * 2)
       c.fill()
     }
-    if (!this.debug) this.impact.trails(c, this.art)
+    if (!this.debug) {
+      for (const cloud of this.landings) drawDust(c, this.arena.image, cloud)
+      this.impact.trails(c, this.art, fraction)
+    }
     // Keep the attacking hand or bucket visible at contact.
     const lead = m.players[0]
     const front =
@@ -675,14 +708,15 @@ export class Renderer {
       const p = m.players[front ? 1 - i : i]
       c.save()
       // Interpolate drawing only. Debug boxes stay at the simulated coordinates.
-      if (!this.debug && !m.freeze)
-        c.translate((1 - fraction) * (p.previousX - p.x), (1 - fraction) * (p.previousY - p.y))
+      const visual = this.presentation.players[p.id]
+      c.translate(visual.x - p.x, visual.y - p.y)
       this.drawPlayer(p, m, fraction)
       c.restore()
     }
     for (const s of m.shots) {
       c.save()
       const lag = m.freeze || this.debug ? 0 : 1 - fraction
+      const life = s.life + lag
       // The seated AJ launches from lower down. The tissue rises to its normal
       // flight path over the first few ticks, without changing collision timing.
       const projectile = m.players[s.owner].moves.slipper.pose
@@ -711,7 +745,7 @@ export class Renderer {
       }
       if (projectile === 'smokeRing') {
         c.scale(Math.sign(s.dx), 1)
-        rings(c, s.life)
+        rings(c, life)
         c.restore()
         continue
       }
@@ -729,17 +763,15 @@ export class Renderer {
       if (projectile === 'launch') {
         c.scale(Math.sign(s.dx), 1)
         this.glow(0, 0, 23, '#4efdebaa')
-        for (let i = 0; i < 3; i++)
-          this.rect(-35 - ((s.life + i * 3) % 11), -6 + i * 5, 14, 1, '#eefffc')
-        drone(c, s.life)
+        for (let i = 0; i < 3; i++) this.rect(-35 - ((life + i * 3) % 11), -6 + i * 5, 14, 1, '#eefffc')
+        drone(c, life)
         c.restore()
         continue
       }
       if (projectile === 'paperPlane') {
         c.scale(Math.sign(s.dx), 1)
         this.glow(0, 0, 25, '#68ecff88')
-        for (let i = 0; i < 3; i++)
-          this.rect(-32 - ((s.life + 3 * i) % 9), -6 + i * 6, 12, 1.5, '#fff7de')
+        for (let i = 0; i < 3; i++) this.rect(-32 - ((life + 3 * i) % 9), -6 + i * 6, 12, 1.5, '#fff7de')
         c.beginPath()
         c.moveTo(-16, -7)
         c.lineTo(17, -3)
@@ -764,7 +796,7 @@ export class Renderer {
       }
       if (projectile === 'kanji') {
         this.glow(0, 0, 32, '#ffb522cf')
-        drawYen(c, s.life, Math.sign(s.dx))
+        drawYen(c, life, Math.sign(s.dx))
         c.restore()
         continue
       }
@@ -773,7 +805,7 @@ export class Renderer {
         this.glow(0, 0, 23, '#6dff9dc9')
         for (let j = 5; j >= 0; j--) {
           const x = 4 - 6 * j
-          const y = Math.round(Math.sin(s.life / 4 + j) * 4)
+          const y = Math.round(Math.sin(life / 4 + j) * 4)
           const r = 9 - j
           c.globalAlpha = 1 - j * 0.15
           this.rect(x - r, y - r + 3, r * 2, r * 2 - 6, '#154636')
@@ -783,11 +815,11 @@ export class Renderer {
           this.rect(x, y - r + 2, 3, 3, '#fff')
         }
         c.globalAlpha = 1
-        stamp(c, 'leaf', 2, Math.sin(s.life / 4) * 2, 1.5)
+        stamp(c, 'leaf', 2, Math.sin(life / 4) * 2, 1.5)
         c.restore()
         continue
       }
-      c.rotate(s.life * 0.42)
+      c.rotate(life * 0.42)
       if (sneeze) {
         this.glow(0, 0, 20, '#a8fffbc4')
         this.rect(-10, -8, 20, 16, ink)
@@ -802,7 +834,7 @@ export class Renderer {
       c.restore()
     }
     for (const p of this.particles) this.rect(p.x, p.y, Math.max(1, p.ttl / 3), 2, p.color)
-    this.impact.draw(c, this.settings.flashes)
+    this.impact.draw(c, this.settings.flashes, fraction)
     if (flashing) this.rect(0, 0, 640, 360, '#fff6')
     c.restore()
     this.hud.draw(
@@ -817,16 +849,17 @@ export class Renderer {
       !!casting && !this.debug,
     )
     if (!this.debug && casting)
-      for (const p of casting) {
+      for (const p of m.players) {
+        if (!isCasting(p)) continue
         c.save()
-        if (casting.length === 2) {
+        if (casting === 2) {
           c.translate(p.face === 1 ? 0 : 160, p.id * 159 - 32)
           c.scale(0.75, 0.68)
         }
         intro(c, this.art, p, R.freezeSuper - m.freeze + fraction)
         c.restore()
       }
-    if (!this.debug && m.finale)
+    if (!this.debug && m.finale && !m.freeze)
       finale(c, this.art, m, m.finale, fraction, this.settings.shake, this.settings.flashes)
   }
 }

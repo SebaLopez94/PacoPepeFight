@@ -1,6 +1,7 @@
 import { chamuyo } from './fede.ts'
 import { prototypes, patentBonus } from './paco.ts'
 import { Footwork } from './footwork.ts'
+import { gaits } from './gaits.ts'
 import { hydraulicBonus } from './emilio.ts'
 import { patience, outbursts } from './juan.ts'
 import { pedometer } from './aj.ts'
@@ -15,8 +16,16 @@ import { report } from './pilar.ts'
 import { rules as R, clamp, input, churumbel } from './content.ts'
 import type { Attack, Button, Input, Mode, Settings, Profile, Pose } from './content.ts'
 
-type Pending = { key: Attack; expires: number }
-type Action = { key: Attack; age: number; lastHit: number; low: boolean; air: boolean }
+type Command = { key: Attack; low: boolean }
+type Pending = Command & { expires: number; link: boolean; next?: Command }
+type Action = {
+  key: Attack
+  age: number
+  lastHit: number
+  low: boolean
+  air: boolean
+  kickback?: { at: number; strength: number }
+}
 export type Box = { x: number; y: number; w: number; h: number }
 export type Effect = {
   kind:
@@ -24,6 +33,7 @@ export type Effect = {
     | 'block'
     | 'throw'
     | 'swing'
+    | 'takeoff'
     | 'land'
     | 'super'
     | 'finish'
@@ -51,13 +61,22 @@ export type Effect = {
     | 'pour'
     | 'voiceNote'
   force?: number
+  direction?: number
+  low?: boolean
+  counter?: boolean
   attack?: Attack
   x: number
   y: number
   player: number
 }
 type Projectile = { owner: number; x: number; y: number; dx: number; life: number }
+type ResponsePose = 'face' | 'body' | 'leg' | 'upper' | 'stagger' | 'guard'
 type Impact = {
+  response: ResponsePose
+  x: number
+  y: number
+  direction: number
+  projectile: boolean
   owner: number
   key: Attack
   last: boolean
@@ -91,7 +110,15 @@ export class Fighter {
   vy = 0
   vx = 0
   recoil = 0
-  reaction?: { key: Attack; low: boolean; force: number; duration: number }
+  reaction?: {
+    response: ResponsePose
+    low: boolean
+    force: number
+    duration: number
+    direction: number
+    launch?: number
+    grounded?: number
+  }
   hp = R.life
   energy = 0
   stun = 0
@@ -105,6 +132,8 @@ export class Fighter {
   action?: Action
   finishingAction?: Action
   pending?: Pending
+  jumpUntil = -1
+  dashUntil = -1
   combo = 0
   progress = 0
   condition?: Condition
@@ -131,6 +160,8 @@ export class Fighter {
   speech = ''
   profile: Profile
   takeoffSide = 0
+  // Visual timing runs on the match clock, so replay and hitstop preserve the pose.
+  flight?: { start: number; landed?: number; force: number }
   trips = 0
   steps = 0
   readonly footwork = new Footwork()
@@ -222,23 +253,46 @@ function selectAttack(p: Fighter, keys: Input): Attack | undefined {
     if (held.has('down')) return 'upper'
     return held.has(p.face > 0 ? 'right' : 'left') ? 'ram' : 'slipper'
   }
-  // Allow the two light buttons to overlap during AJ and Coca's confirmed links.
-  if (p.progress && p.action && p.action.lastHit >= 0) {
-    const next = p.style.route[p.progress]
-    if (
-      (next === 'jab' || next === 'kick') &&
-      pressed.has(next) &&
-      !pressed.has(next === 'jab' ? 'kick' : 'jab')
-    )
-      return next
-  }
+  // During an attack the previous light button may still be held. Only
+  // two fresh edges (including the pad trigger) are an intentional grab.
   if (
     !p.height &&
-    ((pressed.has('jab') && held.has('kick')) || (pressed.has('kick') && held.has('jab')))
+    ((pressed.has('jab') && pressed.has('kick')) ||
+      (!p.action &&
+        !p.pending &&
+        ((pressed.has('jab') && held.has('kick')) || (pressed.has('kick') && held.has('jab')))))
   )
     return 'grab'
   for (const key of ['punch', 'heavy', 'jab', 'kick', 'taunt'] as const)
     if (pressed.has(key) && !(key === 'punch' && p.condition?.kind === 'detention')) return key
+}
+
+function progressAfter(route: Attack[], progress: number, key: Attack) {
+  return route[progress] === key ? progress + 1 : route[0] === key ? 1 : 0
+}
+
+function canLink(p: Fighter, from: Attack, to: Attack, progress: number) {
+  return !!p.moves[from].chain?.includes(to) || (progress > 0 && p.style.route[progress] === to)
+}
+
+// A link belongs to a particular strike. Even an early press can wait for
+// its final active frame, but cannot leak out as a new attack after a miss.
+function queueAttack(p: Fighter, command: Command, tick: number) {
+  const a = p.action
+  const route = p.style.route
+  const progress = a && a.lastHit < 0 ? progressAfter(route, p.progress, a.key) : p.progress
+  const first = p.pending
+  if (first && (first.link || !a) && first.expires > tick) {
+    if (first.next) return
+    const after = progressAfter(route, progress, first.key)
+    if (canLink(p, first.key, command.key, after)) {
+      first.next = command
+      return
+    }
+  }
+  const remaining = a ? p.moves[a.key].start + p.moves[a.key].active - a.age : 0
+  const link = !!a && (a.lastHit >= 0 || remaining > 0) && canLink(p, a.key, command.key, progress)
+  p.pending = { ...command, link, expires: tick + (link ? Math.max(R.buffer, remaining) : R.buffer) }
 }
 
 export class Match {
@@ -354,13 +408,15 @@ export class Match {
     const offset = p.profile.id === rival.profile.id && p.id === 1 ? Math.floor(lines.length / 2) : 0
     p.say(lines[(turn - (pair ? 1 : 0) + offset) % lines.length])
   }
-  private begin(p: Fighter, key: Attack) {
+  private begin(p: Fighter, pending: Pending) {
+    const { key, low, next } = pending
+    const air = p.height > 0 || p.vy > 0
     p.action = {
       key,
       age: 0,
       lastHit: -1,
-      low: p.low && !specialKeys.includes(key) && key !== 'grab' && key !== 'taunt',
-      air: p.height > 0 || p.vy > 0,
+      low: low && !air && !specialKeys.includes(key) && key !== 'grab' && key !== 'taunt',
+      air,
     }
     if (key === 'jab' && p.riposte) {
       p.action.age = p.moves.jab.start - 1
@@ -369,6 +425,8 @@ export class Match {
     }
     p.low = p.action.low
     p.pending = undefined
+    if (next) queueAttack(p, next, this.tick)
+    p.jumpUntil = p.dashUntil = -1
     p.backing = false
     p.dash = 0
     if (!p.action.air) p.vx = 0
@@ -398,6 +456,7 @@ export class Match {
       )
   }
   private control(p: Fighter, other: Fighter, keys: Input) {
+    if (p.flight?.landed !== undefined && this.tick - p.flight.landed >= 10) p.flight = undefined
     if (p.temper && !--p.temper) p.speechTime = 0
     if (p.signatureTime) p.signatureTime--
     if (p.riposte) p.riposte--
@@ -416,12 +475,12 @@ export class Match {
     if (!p.action && !p.stun && !p.guard && p.x !== other.x) p.face = Math.sign(other.x - p.x)
     if (p.stun || p.guard) {
       if (p.stun && --p.stun === 0) {
-        p.reaction = undefined
+        if (!p.reaction?.launch) p.reaction = undefined
         p.down = false
         other.combo = 0
         other.progress = 0
       }
-      if (p.guard) p.guard--
+      if (p.guard && --p.guard === 0) p.reaction = undefined
       p.vx = 0
       return
     }
@@ -430,7 +489,11 @@ export class Match {
         m = p.moves[a.key]
       a.age++
       if (a.age >= m.start + m.active + m.recovery) {
-        if (p.profile.ability === 'chamuyo' && a.key === 'taunt' && Math.abs(p.x - other.x) <= chamuyo.reach) {
+        if (
+          p.profile.ability === 'chamuyo' &&
+          a.key === 'taunt' &&
+          Math.abs(p.x - other.x) <= chamuyo.reach
+        ) {
           const before = p.energy
           p.gain(chamuyo.energy)
           if (p.energy > before) {
@@ -441,20 +504,21 @@ export class Match {
         p.action = undefined
       }
     }
-    if (p.pending && p.pending.expires < this.tick) p.pending = undefined
+    if (
+      p.pending?.link &&
+      (!p.action ||
+        (p.action.lastHit < 0 &&
+          p.action.age >= p.moves[p.action.key].start + p.moves[p.action.key].active))
+    ) {
+      p.pending = undefined
+    }
     const direction = Number(keys.held.has('right')) - Number(keys.held.has('left'))
     if (!p.action && !p.height) {
       p.low = keys.held.has('down')
       p.backing = direction === -p.face
-      if (direction && keys.pressed.has(direction > 0 ? 'right' : 'left')) {
-        if (
-          this.tick - p.lastTap <= R.dashWindow &&
-          p.lastDir === direction &&
-          p.condition?.kind !== 'spam'
-        )
-          p.dash = R.dashTicks
-        p.lastTap = this.tick
-        p.lastDir = direction
+      if (p.dashUntil >= this.tick) {
+        if (direction === p.lastDir && p.condition?.kind !== 'spam') p.dash = R.dashTicks
+        p.dashUntil = -1
       }
       const inCloud = other.cloud && Math.abs(other.cloud.x - p.x) < 65
       const speed =
@@ -473,24 +537,23 @@ export class Match {
       if (p.dash) p.dash--
       // Ground-only moves and jumps cannot start on the same tick.
       const groundMove = p.pending && (specialKeys.includes(p.pending.key) || p.pending.key === 'grab')
-      if (keys.pressed.has('up') && !groundMove) {
+      if (p.jumpUntil >= this.tick && !groundMove) {
+        p.jumpUntil = -1
         p.dash = 0
         if (p.profile.ability === 'travel' && direction === p.face) p.takeoffSide = p.face
         p.vy = R.jump * (p.condition?.kind === 'rubble' ? Math.sqrt(0.75) : 1)
+        p.flight = { start: this.tick, force: p.vy / R.jump }
         p.low = false
         p.backing = false
         p.vx = direction * (p.takeoffSide ? 4.25 : R.walk)
-        this.emit('land', p, p.y)
+        this.emit('takeoff', p, p.y, undefined, p.flight.force)
       }
     }
     const pending = p.pending
     if (pending && !(pending.key === 'punch' && p.condition?.kind === 'detention')) {
       const cancel =
-        p.action &&
-        p.action.lastHit >= 0 &&
-        (p.moves[p.action.key].chain?.includes(pending.key) ||
-          (p.progress > 0 && p.style.route[p.progress] === pending.key))
-      if (!p.action || cancel) this.begin(p, pending.key)
+        p.action && p.action.lastHit >= 0 && canLink(p, p.action.key, pending.key, p.progress)
+      if (!p.action || cancel) this.begin(p, pending)
     }
     if (!p.action) return
     const a = p.action,
@@ -534,16 +597,34 @@ export class Match {
     }
   }
   private move(p: Fighter, dt = 1) {
+    // The last get-up drawings are interruptible. They grant no extra stun
+    // or invulnerability, and use the same slow-motion clock as a finishing KO.
+    const r = p.reaction
+    if (r?.launch) {
+      if (r.grounded !== undefined) r.grounded += dt
+      if (!p.stun && (p.action || p.vx || p.low || p.flight || (r.grounded ?? 0) >= 12))
+        p.reaction = undefined
+    }
     p.x = clamp(p.x + (p.vx + p.recoil) * dt, R.edge, R.width - R.edge)
     p.recoil *= R.friction ** dt
     if (p.vy || p.height) {
-      p.height += p.vy * dt
+      const verticalSpeed = p.vy
+      p.height += verticalSpeed * dt
       p.vy -= R.gravity * dt
       if (p.height <= 0) {
+        if (p.reaction?.launch) p.reaction.grounded = 0
+        const force = clamp(-verticalSpeed / R.jump, 0.25, 1.3)
+        if (p.flight) {
+          p.flight.landed = this.tick
+          p.flight.force = force
+        }
         p.height = 0
         p.vy = 0
-        if (p.action?.air) p.action = undefined
-        this.emit('land', p, p.y)
+        if (p.action?.air) {
+          p.action = undefined
+          if (p.pending?.link) p.pending = undefined
+        }
+        this.emit('land', p, p.y, undefined, force)
       }
     }
   }
@@ -559,14 +640,42 @@ export class Match {
   // Collect both players' contacts before applying damage, including double KOs.
   private contacts() {
     const hits: Impact[] = []
-    const record = (p: Fighter, t: Fighter, key: Attack, last = false) => {
+    const record = (p: Fighter, t: Fighter, key: Attack, box: Box, last = false, shot?: Projectile) => {
       const blocked = key !== 'grab' && !t.height && !t.action && !t.stun && (t.backing || t.guard > 0)
+      const hurt = t.hurtbox
+      const direction = shot ? Math.sign(shot.dx) : p.face
+      // Capture the overlap now. By the time a remote input is confirmed both
+      // fighters may have moved or turned, and the projectile may be gone.
+      const left = Math.max(box.x, hurt.x),
+        right = Math.min(box.x + box.w, hurt.x + hurt.w)
+      const top = Math.max(box.y, hurt.y),
+        bottom = Math.min(box.y + box.h, hurt.y + hurt.h)
+      const low = !shot && !!p.action?.low
+      let height = (top + bottom) / 2
+      if (shot) height = shot.y
+      else if (key === 'upper') height = t.y - 111
+      else if (low && (key === 'jab' || key === 'punch')) height = top
+      else if (!low && p.profile.ability === 'patience') height = t.y - 108
+      else if (!low && (key === 'kick' || key === 'heavy')) height = top + (bottom - top) * 0.1
+      // Resolve before either fighter changes stance in a simultaneous hit.
+      const y = clamp(height, top, bottom)
+      let response: ResponsePose = 'face'
+      if (blocked) response = 'guard'
+      else if (key === 'upper') response = 'upper'
+      else if (low && (key === 'kick' || key === 'heavy')) response = 'leg'
+      else if (low || key === 'ram' || key === 'grab' || t.y - y < hurt.h * 0.6) response = 'body'
+      else if (key === 'punch' || (!p.moves[key].down && p.moves[key].push >= 4)) response = 'stagger'
       hits.push({
+        response,
+        x: direction > 0 ? left + (right - left) * 0.28 : right - (right - left) * 0.28,
+        y,
+        direction,
+        projectile: !!shot,
         owner: p.id,
         key,
         last,
         blocked,
-        low: key !== 'slipper' && !!p.action?.low,
+        low,
         rage: p.rage,
         counter: !!t.action && t.action.age < t.moves[t.action.key].start,
       })
@@ -581,14 +690,15 @@ export class Match {
       const segment = move.beat ? Math.floor(frame / move.beat) : 0
       if (segment === a.lastHit || !overlaps(box, t.hurtbox)) continue
       a.lastHit = segment
-      record(p, t, a.key, !!move.beat && (segment + 1) * move.beat >= move.active)
+      record(p, t, a.key, box, !!move.beat && (segment + 1) * move.beat >= move.active)
     }
     if (this.shots.length)
       this.shots = this.shots.filter((s) => {
         s.x += s.dx
         const target = this.players[1 - s.owner]
-        if (!target.down && overlaps({ x: s.x - 11, y: s.y - 6, w: 22, h: 12 }, target.hurtbox)) {
-          record(this.players[s.owner], target, 'slipper')
+        const box = { x: s.x - 11, y: s.y - 6, w: 22, h: 12 }
+        if (!target.down && overlaps(box, target.hurtbox)) {
+          record(this.players[s.owner], target, 'slipper', box, false, s)
           return false
         }
         return --s.life > 0 && s.x > -15 && s.x < R.width + 15
@@ -599,12 +709,40 @@ export class Match {
     const p = this.players[hit.owner],
       t = this.players[1 - hit.owner],
       m = p.moves[hit.key]
-    const dir = Math.sign(t.x - p.x) || p.face
-    this.freeze = Math.max(this.freeze, hit.blocked ? R.freezeBlock : R.freezeHit)
-    t.recoil = dir * (hit.blocked ? 2.7 : hit.last ? 10 : m.push)
+    const dir = hit.direction
+    const stop = m.hitstop ?? R.hitstop[hit.key]
+    const pause = hit.blocked
+      ? clamp(Math.round(stop / 2), 1, 4)
+      : hit.last
+        ? R.finisherStop
+        : hit.counter && !m.beat
+          ? R.counterStop
+          : stop
+    this.freeze = Math.max(this.freeze, pause)
+    const contact = (force: number) => {
+      const { x, y, low, counter, direction } = hit
+      this.events.push({
+        kind: hit.blocked ? 'block' : 'hit',
+        player: t.id,
+        attack: hit.key,
+        force,
+        x,
+        y,
+        direction,
+        low,
+        counter,
+      })
+      // Rebound the striking limb without pulling the fighter out of combo range.
+      if (!hit.projectile && p.action && stop >= 5)
+        p.action.kickback = { at: p.action.age, strength: hit.blocked ? 0.85 : force }
+    }
     if (hit.blocked) {
+      if (!hit.projectile && p.pending?.link) p.pending = undefined
+      t.recoil = dir * (1.3 + stop * 0.32)
       t.guard = 9
-      this.emit('block', t, t.y - (hit.low ? 42 : 86), hit.key, 0.26)
+      const force = 0.13 + stop * 0.038
+      t.reaction = { response: hit.response, low: hit.low, force, duration: t.guard, direction: dir }
+      contact(force)
       if (t.profile.ability === 'discipline') t.riposte = 32
       else if (!t.labelTime && !t.speechTime) t.announce(blockLine(t), 65)
       if (t.profile.ability === 'discipline' && ++t.warnings === report.warnings) {
@@ -620,7 +758,7 @@ export class Match {
     const bonus = p.profile.ability === 'interest' ? interest(p.combo) : 1
     const style = p.style
     const route = style.route
-    p.progress = route[p.progress] === hit.key ? p.progress + 1 : route[0] === hit.key ? 1 : 0
+    p.progress = progressAfter(route, p.progress, hit.key)
     const complete = p.progress === route.length
     if (complete) {
       p.progress = 0
@@ -652,6 +790,7 @@ export class Match {
     }
     t.gain(Math.ceil(damage / 7))
     t.stun = m.stun
+    t.recoil = dir * (hit.last ? 10 : m.push * (hit.counter ? 1.15 : 1))
     // Keep the intended follow-up in range. Only confirmed hits can open a route.
     if (p.progress) {
       t.recoil = dir * Math.min(m.push, 1.3)
@@ -664,33 +803,28 @@ export class Match {
     }
     t.guard = 0
     t.takeoffSide = 0
+    t.flight = undefined
     t.action = undefined
+    t.pending = undefined
+    t.jumpUntil = t.dashUntil = t.lastTap = -Infinity
     t.dash = 0
     t.backing = false
     t.low = false
     t.vx = 0
     t.down = !!m.down || hit.last || !t.hp
-    if (t.down) t.vy = 4.2
-    const force = !t.hp || hit.last ? 1.35 : clamp(damage / 135, 0.35, 1.15)
-    const low = hit.low
-    t.reaction = { key: hit.key, low, force, duration: t.stun }
-    this.emit(
-      'hit',
-      t,
-      t.y -
-        (low
-          ? 40
-          : p.profile.ability === 'patience'
-            ? 108
-            : hit.key === 'upper'
-              ? 110
-              : hit.key === 'grab'
-                ? 70
-                : 93),
-      hit.key,
+    if (t.down) t.vy = hit.key === 'upper' ? 5.6 : hit.low ? 2.8 : hit.last ? 5.1 : 4.2
+    const force = !t.hp || hit.last ? 1.35 : clamp(damage / 135, hit.counter ? 1 : 0.32, 1.15)
+    t.reaction = {
+      response: hit.response,
+      low: hit.low,
       force,
-    )
+      duration: t.stun,
+      direction: dir,
+      launch: t.down ? t.vy : undefined,
+    }
+    contact(force)
     if (hit.key === 'super' && (hit.last || !t.hp)) {
+      this.freeze = Math.max(this.freeze, R.finisherStop)
       const ko = !t.hp && this.mode !== 'training'
       this.finale = { owner: p.id, ko, age: 0, length: ko ? R.finisherKO : R.finisher }
     }
@@ -710,7 +844,7 @@ export class Match {
       p.vx = 0
       p.pending = undefined
     })
-    this.freeze = 0
+    if (a.hp && b.hp) this.freeze = 0
     if (!this.finale) this.emit('finish', a)
   }
   step(keys: Input[]) {
@@ -720,6 +854,13 @@ export class Match {
       p.previousY = p.y
     }
     if (this.phase === 'finished') return
+    // Let the hit read before the wipe. KO hitstop is part of the existing
+    // outro budget, so a finishing blow doesn't postpone the next round.
+    if (this.freeze && (this.finale || this.phase === 'outro')) {
+      if (this.phase === 'outro') this.age++
+      this.freeze--
+      return
+    }
     if (this.finale) {
       const scene = this.finale
       if (++scene.age === 15) this.emit('climax', this.players[scene.owner])
@@ -756,8 +897,19 @@ export class Match {
     }
     const inputs = this.mode === 'cpu' ? [keys[0], this.cpu()] : keys
     for (const p of this.players) {
-      const key = selectAttack(p, inputs[p.id])
-      if (key) p.pending = { key, expires: this.tick + R.buffer }
+      const keys = inputs[p.id]
+      if (p.pending && p.pending.expires <= this.tick) p.pending = undefined
+      if (!keys.pressed.size) continue
+      if (keys.pressed.has('up')) p.jumpUntil = this.tick + R.jumpBuffer
+      const dir = Number(keys.pressed.has('right')) - Number(keys.pressed.has('left'))
+      if (dir && !p.height && p.condition?.kind !== 'spam') {
+        const double = p.lastDir === dir && this.tick - p.lastTap <= R.dashWindow
+        p.dashUntil = double ? this.tick + R.jumpBuffer : -1
+        p.lastDir = dir
+        p.lastTap = this.tick
+      }
+      const key = selectAttack(p, keys)
+      if (key) queueAttack(p, { key, low: keys.held.has('down') }, this.tick)
     }
     if (this.freeze) {
       this.freeze--
@@ -800,13 +952,11 @@ export class Match {
     }
     for (const hit of this.contacts()) this.apply(hit)
     for (const p of this.players) {
-      if (p.action || p.stun || p.guard || p.height || p.dash || p.low) p.footwork.reset()
+      if (p.action || p.stun || p.guard || p.height || p.low) p.footwork.reset()
       else {
         const distance = p.vx ? (p.x - p.previousX) * p.face : 0
-        // Narrow stances open out when walking so the shoes never cross.
-        if (p.profile.id === 'juan') p.footwork.update(distance, 8, 7)
-        else if (p.profile.id === 'lazaro') p.footwork.update(distance, 9, 3)
-        else p.footwork.update(distance)
+        const gait = gaits[p.angry ? 'fedUp' : p.profile.id]
+        p.footwork.travel(distance, gait, p.dash > 0)
       }
       if (p.profile.ability !== 'afk') continue
       const keys = inputs[p.id]

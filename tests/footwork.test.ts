@@ -3,9 +3,67 @@ import assert from 'node:assert/strict'
 import { Match } from '../src/combat.ts'
 import { defaults, input, rules } from '../src/content.ts'
 import { Footwork } from '../src/footwork.ts'
+import { gaits } from '../src/gaits.ts'
+import { sprite } from '../src/animation.ts'
 import { roster } from '../src/roster.ts'
 
 const flat = new Footwork().sample(1)
+
+test('Each gait has a distinct forward and retreat cycle with continuous support', () => {
+  for (const dir of [-1, 1]) {
+    const cycles = new Set<string>()
+    for (const gait of Object.values(gaits)) {
+      const feet = new Footwork()
+      const cycle = []
+      for (let i = 0; i < 38; i++) {
+        const dash = i >= 13 && i < 22
+        const dx = dir * (dash ? rules.dashSpeed : dir > 0 ? rules.walk : rules.retreat)
+        const before = feet.sample(1)
+        feet.travel(dx, gait, dash)
+        assert.deepEqual(feet.sample(0), before)
+        for (const t of [0.2, 0.5, 0.75, 1]) {
+          const { front, rear } = feet.sample(t)
+          assert.ok(!front.lift || !rear.lift)
+          for (const foot of [front, rear]) {
+            assert.ok(Number.isFinite(foot.x) && foot.lift >= 0)
+            assert.ok(Math.abs(foot.x) < 20 && foot.lift < 16)
+          }
+          cycle.push([front.x, rear.lift])
+        }
+      }
+      cycles.add(JSON.stringify(cycle))
+    }
+    assert.equal(cycles.size, roster.length + 1) // Juan has a second, angry gait.
+  }
+})
+
+test('Double tap keeps the moving stance, brakes in place and never delays a strike', () => {
+  for (const f of roster) {
+    for (const dir of ['left', 'right'] as const) {
+      const m = new Match('versus', defaults(), [f, f])
+      m.phase = 'playing'
+      const p = m.players[0]
+      const tap = input([dir], [dir])
+      m.step([tap, input()])
+      m.step([input(), input()])
+      const start = p.x
+      for (let i = 0; i < rules.dashTicks; i++) {
+        m.step([i ? input([dir]) : tap, input()])
+        assert.equal(sprite(p, m), 'idle')
+        assert.ok(p.footwork.sample(1).run > 0)
+      }
+      assert.ok(Math.abs(Math.abs(p.x - start) - rules.dashSpeed * rules.dashTicks) < 1e-8)
+      const end = p.x
+      m.step([input(), input()])
+      assert.ok(p.footwork.sample(1).brake > 0)
+      assert.equal(p.x, end)
+      m.step([input([], ['jab']), input()])
+      assert.equal(p.action?.key, 'jab')
+      assert.equal(p.action?.age, 0)
+    }
+  }
+})
+
 test('Forward and retreat start on opposite feet, with a stationary support through interpolation', () => {
   for (const dir of [-1, 1]) {
     const gait = new Footwork()

@@ -303,10 +303,26 @@ function energy(c: Pen, p: Fighter, m: Match, key: string, route?: string[]) {
   if (practice && route) {
     const x = i ? 359 : 163,
       step = 118 / route.length
+    // Count only consecutive commands that actually match the displayed route.
+    // A buffered command isn't a hit until the combat simulation confirms it.
+    let accepted = p.progress
+    const sequence = p.style.route
+    if (
+      p.action &&
+      p.action.age < p.moves[p.action.key].start + p.moves[p.action.key].active &&
+      p.action.lastHit < 0 &&
+      p.action.key === sequence[accepted]
+    )
+      accepted++
+    if (p.pending && p.pending.key === sequence[accepted]) {
+      accepted++
+      if (p.pending.next && p.pending.next.key === sequence[accepted]) accepted++
+    }
     route.forEach((v, k) => {
-      const next = p.progress === k
-      ribbon(c, x + step * k, 325, step - 1, 24, next ? gold : k < p.progress ? '#167d67' : ink, 2)
-      type(c, v, x + step * (k + 0.5), 341, 12, next ? ink : paper, step - 7)
+      const done = k < p.progress || (p.signatureTime > 48 && !p.progress && !accepted)
+      const color = done ? '#167d67' : k < accepted ? '#58e6ff' : k === accepted ? gold : ink
+      ribbon(c, x + step * k, 325, step - 1, 24, color, 2)
+      type(c, v, x + step * (k + 0.5), 341, 12, !done && k <= accepted ? ink : paper, step - 7)
     })
   }
   if (m.phase !== 'playing' || !p.condition) return

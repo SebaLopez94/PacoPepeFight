@@ -52,6 +52,7 @@ export const emilio: Profile = {
       ...moves.super,
       name: '¡Máquina a 180 BPM!',
       pose: 'mix',
+      hitstop: 20 - beat,
       start: 12,
       beat,
       active: 4 * beat,

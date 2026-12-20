@@ -73,7 +73,6 @@ export function palmPose(p: Fighter, a: Fighter['action']): Pose {
   if (!a) {
     if (p.height) return jump
     if (p.low) return low
-    if (p.vx && p.dash) return p.angry ? 'stalk' : 'walk'
     return rest
   }
   const move = p.moves[a.key]
@@ -87,7 +86,7 @@ export function palmPose(p: Fighter, a: Fighter['action']): Pose {
     if (a.key === 'ram' && frame < -4) return p.angry ? 'stalk' : 'walk'
     return wind
   }
-  if (frame >= move.active + 2) {
+  if (frame >= move.active + 4) {
     if (p.height) return jump
     if (a.low) return low
     if (frame < move.active + 7) return p.angry ? 'stalk' : 'guard'

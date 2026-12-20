@@ -140,7 +140,8 @@ export class Sound {
     }
     if (name === 'pour') {
       this.tone(bus, now, 2300, 820, 0.22, 0.15, 'noise')
-      for (let i = 0; i < 4; i++) this.tone(bus, now + 0.043 * i, 350 + i * 87, 870 + i * 95, 0.066, 0.19, 'sine')
+      for (let i = 0; i < 4; i++)
+        this.tone(bus, now + 0.043 * i, 350 + i * 87, 870 + i * 95, 0.066, 0.19, 'sine')
       return
     }
     if (name === 'voiceNote') {
@@ -240,6 +241,25 @@ export class Sound {
       this.tone(bus, now + 0.07, 3400, 1, 0.28, 0.75, 'noise')
       this.tone(bus, now, 470, 104, 0.25, 0.25, 'triangle')
     } else if (name === 'hit') {
+      // Separate the short crack from the low thump. Long bass tails are
+      // reserved for heavy blows so fast chains stay articulate.
+      const foot = attack === 'kick' || attack === 'heavy'
+      const pitch = (0.94 + Math.random() * 0.12) * (foot ? 0.8 : 1)
+      const weight = Math.min(1.35, force)
+      const body = attack === 'ram' || attack === 'grab'
+      this.tone(
+        bus,
+        now,
+        (body ? 128 : 184) * pitch,
+        46,
+        0.075 + weight * 0.14,
+        0.14 + weight * 0.37,
+        'sine',
+      )
+      if (weight > 0.68) {
+        this.tone(bus, now + 0.018, 91 * pitch, 38, 0.16 + weight * 0.12, 0.28 * weight, 'sine')
+        this.tone(bus, now + 0.036, 540 * pitch, 105, 0.19, 0.29 * weight, 'noise')
+      }
       if (fighter === 'paco') {
         // A spring releases and bounces once before the ordinary impact fades.
         this.tone(bus, now, 680, 98, 0.15, 0.19, 'triangle')
@@ -251,26 +271,39 @@ export class Sound {
         this.tone(bus, now, 320, 68, 0.09 + 0.07 * force, 0.26 + 0.24 * force, 'sine')
         return
       }
-      const foot = attack === 'kick' || attack === 'heavy'
-      const pitch = (0.92 + Math.random() * 0.16) * (foot ? 0.78 : 1)
       this.tone(
         bus,
         now,
-        (255 - force * 78) * pitch,
-        39,
-        0.1 + 0.17 * force,
-        0.26 + force * 0.31,
-        'sine',
+        (body ? 1750 : 3900) * pitch,
+        650,
+        0.04 + 0.025 * weight,
+        0.28 + weight * 0.19,
+        'noise',
       )
-      this.tone(bus, now, 3500 * pitch, 670, 0.064, 0.42, 'noise')
-      this.tone(bus, now + 0.012, 880 * pitch, 180, 0.08 + 0.11 * force, 0.27 + force * 0.25, 'noise')
-      if (force > 0.69) this.tone(bus, now + 0.03, 115 * pitch, 37, 0.28, 0.26, 'triangle')
+      this.tone(
+        bus,
+        now + 0.009,
+        (foot ? 820 : 1200) * pitch,
+        180,
+        0.07 + 0.1 * weight,
+        0.29 + weight * 0.24,
+        'noise',
+      )
+      if (attack === 'upper') this.tone(bus, now + 0.012, 600, 2400, 0.13, 0.18, 'noise')
     } else if (name === 'block') {
-      this.tone(bus, now, 2880, 1200, 0.11, 0.45, 'noise')
-      this.tone(bus, now, 520, 380, 0.095, 0.15, 'triangle')
+      this.tone(bus, now, 2600 + 420 * Math.random(), 1200, 0.09, 0.25 + force * 0.4, 'noise')
+      this.tone(bus, now, 520, 380, 0.075, 0.11, 'triangle')
+      this.tone(bus, now + 0.01, 164, 79, 0.085, 0.09 + force * 0.37, 'sine')
+    } else if (name === 'takeoff') {
+      this.tone(bus, now, 780, 2900, 0.11, 0.2 * force, 'noise')
+      this.tone(bus, now + 0.018, 480, 1150, 0.13, 0.13 * force, 'noise')
     } else if (name === 'land') {
-      this.tone(bus, now, 98, 39, 0.17, 0.34, 'sine')
-      this.tone(bus, now, 640, 220, 0.13, 0.32, 'noise')
+      // Toe contact, heel thump and a short scrape as the weight settles.
+      const heel = now + 0.022
+      this.tone(bus, now, 2400, 580, 0.074, 0.29 * force, 'noise')
+      this.tone(bus, heel, 135, 42, 0.12 + force * 0.1, 0.36 * force, 'sine')
+      this.tone(bus, heel, 550, 170, 0.19, 0.55 * force, 'noise')
+      this.tone(bus, heel + 0.035, 1620, 370, 0.16, 0.18 * force, 'noise')
     } else if (name === 'swing' || name === 'throw') {
       this.tone(bus, now, 2000 - force * 670, 280, 0.08 + 0.1 * force, 0.17 + 0.14 * force, 'noise')
       if (name === 'throw') this.tone(bus, now, 670, 140, 0.27, 0.13, 'triangle')

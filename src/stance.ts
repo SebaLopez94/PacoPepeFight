@@ -1,6 +1,9 @@
 import { clamp, poses } from './content.ts'
 import { tile } from './sprites.ts'
 import { Skin } from './skin.ts'
+import type { Detail } from './skin.ts'
+import { gaits } from './gaits.ts'
+import type { Fighter } from './combat.ts'
 import type { Foot, Footwork } from './footwork.ts'
 
 type Leg = [hipX: number, kneeX: number, kneeY: number, ankleX: number, ankleY: number, bend: number]
@@ -129,13 +132,13 @@ const rigs: Record<string, Rig> = {
 }
 
 const skins = new WeakMap<HTMLImageElement, Map<number, Skin>>()
-function skinFor(image: HTMLImageElement, index: number, id: string) {
+export function skinFor(image: HTMLImageElement, index: number, id: string) {
   let atlas = skins.get(image)
   if (!atlas) skins.set(image, (atlas = new Map()))
   let skin = atlas.get(index)
   if (!skin) {
     const split =
-      id !== 'juan'
+      id !== 'juan' || (index !== poses.idle && index !== poses.fedUp)
         ? undefined
         : index === poses.fedUp
           ? (v: number) => (v < 160 ? 0 : v < 180 ? 104 : 96)
@@ -160,6 +163,57 @@ const smooth = (t: number) => {
 const influence = (x: number, y: number) => 1 - smooth((x * x + y * y - 36) / 540)
 const unit = tile / 170
 
+// Turn the head around the neck and carry the shoulders with it. Dissipate
+// the motion through the waist so both soles keep their original contact.
+export function drawRecoil(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  size: number,
+  fighter: Fighter,
+  age: number,
+) {
+  const { direction, force, response } = fighter.reaction!
+  const id = fighter.profile.id
+  const skin = skinFor(image, poses.hurt, id)
+  const neck = rigs[id].neck
+  const upper = response === 'upper'
+  const impulse = (0.6 + force * 0.4) * (1 - smooth(age / 10))
+  const snap = impulse * direction * fighter.face
+  const angle = snap * (upper ? 0.16 : 0.12) * (1 + 0.3 * Math.sin(age * 0.8))
+  const cos = Math.cos(angle) - 1,
+    sin = Math.sin(angle)
+  for (const p of skin.joints) {
+    const head = smooth((neck + 18 - p.v) / 30)
+    const spine = smooth((192 - p.v) / (180 - neck))
+    const dx = p.u - 82,
+      dy = p.v - neck
+    p.x = p.u + snap * (6 * spine + 4 * head) + head * (dx * cos - dy * sin)
+    p.y = p.v + impulse * (upper ? -6 : 3) * spine + head * (dx * sin + dy * cos)
+  }
+  skin.paint(ctx, size)
+}
+
+export function drawGuard(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  size: number,
+  fighter: Fighter,
+  age: number,
+) {
+  const { low, angry, profile } = fighter
+  const pose = low ? (angry ? 'angryLow' : 'low') : angry ? 'angryGuard' : 'guard'
+  const skin = skinFor(image, poses[pose], profile.id)
+  const neck = low ? 138 : rigs[profile.id].neck
+  const pressure = (0.65 + fighter.reaction!.force) * (1 - smooth(age / 9)) * Math.cos(age * 0.34)
+  for (const p of skin.joints) {
+    const torso = smooth((201 - p.v) / (191 - neck))
+    const arms = smooth((p.u - 109) / 37) * smooth((neck + 62 - p.v) / 42)
+    p.x = p.u - (3 * torso + 6 * arms) * pressure
+    p.y = p.v + (3 * torso - 2 * arms) * pressure
+  }
+  skin.paint(ctx, size)
+}
+
 // Two-link inverse kinematics. Preserve the thigh/shin proportions and soften
 // full extension for characters drawn with nearly straight knees.
 function solve(leg: Leg, h: number, dx: number, dy: number, foot?: Foot) {
@@ -174,7 +228,7 @@ function solve(leg: Leg, h: number, dx: number, dy: number, foot?: Foot) {
   const along = (thigh - shin + d * d) / (2 * d)
   const rest = Math.abs((kx - hip) * (ay - h) - (ky - h) * (ax - hip)) / Math.hypot(ax - hip, ay - h)
   const flex = Math.sqrt(16 + Math.max(0, thigh - along * along))
-  const out = bend * (rest + clamp(flex - Math.hypot(rest, 4), -6, 9) * 0.68)
+  const out = bend * (rest + clamp(flex - Math.hypot(rest, 4), -6, 9) * 0.52)
   const kneeX = hip + dx + (tx * along + ty * out) / d - kx
   const kneeY = h + dy + (ty * along - tx * out) / d - ky
   const roll = foot?.roll ?? 0
@@ -220,6 +274,7 @@ export function drawStance(
   seconds: number,
   player: number,
   step?: ReturnType<Footwork['sample']>,
+  load?: { bend: number; details: Detail[]; settle: number },
 ) {
   const skin = skinFor(image, poses[pose], id)
   const t = seconds + player * 0.81
@@ -235,6 +290,8 @@ export function drawStance(
     ? smooth(
         Math.max(
           Math.abs(step.lean) / 0.7,
+          step.brake,
+          step.run,
           Math.abs(step.front.x) / 10,
           Math.abs(step.rear.x) / 10,
           step.front.lift / 6,
@@ -242,9 +299,132 @@ export function drawStance(
         ),
       )
     : 0
-  if (moving) drawStep(skin, rig, id, pose, t, step)
+  if (step && moving) drawStep(skin, rig, id, pose, t, step)
   if (moving < 1) breatheAtRest(skin, rig, t, 1 - moving)
+  if (load) {
+    const { bend, details, settle } = load
+    // Load both knees together. Carry the torso rigidly and leave the soles
+    // where the stance (or the next walking step) already put them.
+    const ankle = Math.min(rig.front[4], rig.rear[4]) - 4
+    const centre = (rig.front[0] + rig.rear[0]) / 2
+    for (const p of skin.joints) {
+      const weight = clamp((ankle - p.v) / (ankle - rig.hip), 0, 1)
+      const knee = 4 * weight * (1 - weight)
+      p.y += bend * weight
+      p.x += bend * (0.18 * weight + 0.32 * knee * clamp((p.u - centre) / 22, -1, 1))
+    }
+    if (settle) skin.flutter(details, 0, settle)
+  }
   skin.paint(ctx, size)
+}
+
+// The feet drive the beat, so slowing against an opponent or changing direction
+// also slows the shoulders. Positive Y is down in the source artwork.
+function carriage(id: string, step: ReturnType<Footwork['sample']>) {
+  const gait = gaits[id]
+  const { front, rear, lean, run, brake } = step
+  const retreat = Math.max(0, -lean)
+  const drive = Math.abs(lean)
+  const travel = (front.x - rear.x - 2 * gait.spread * drive) / (2 * gait.half)
+  const lift = (front.lift + rear.lift) / (gait.lift + run * 3.5)
+  const swing = (front.lift - rear.lift) / (gait.lift + run * 3.5)
+  const stride = clamp(travel, -1, 1)
+  const pump = stride * (1 - 0.45 * retreat)
+  let sway = 0,
+    dip = 0,
+    nod = 0,
+    tilt = 0,
+    hands = 0,
+    shoulder = 0
+  switch (id) {
+    case 'churumbel': // Bouncy boxer, leading with the rings.
+      dip = 3 * drive - 4.7 * lift
+      sway = 2.4 * swing
+      hands = 3.7 * pump
+      shoulder = -1.6 * swing
+      break
+    case 'aj': // Slightly hunched, one shoulder trailing on the return step.
+      tilt = 4 * drive
+      nod = 1.9 * swing + 1.4 * drive
+      dip = 3.6 * drive - 2 * lift
+      shoulder = 2.4 * swing
+      hands = 1.3 * pump
+      break
+    case 'coca': // Loose, heel-dragging shuffle in flip-flops.
+      sway = 3.4 * stride
+      tilt = -3.2 * drive
+      nod = 1.6 * swing
+      dip = 1.4 * drive - 1.1 * lift
+      shoulder = 2.2 * stride
+      hands = 1.4 * swing
+      break
+    case 'seba': // Short gliding steps, eyes level, compact high guard.
+      return {
+        sway: 0.8 * swing + 0.5 * lean,
+        dip: 2 * drive - 0.95 * lift + 1.5 * (brake + run),
+        tilt: 0,
+        nod: 0,
+        hands: 0,
+        shoulder: 0,
+        guardY: 0,
+      }
+    case 'pilar': // Keep the tablet tucked in, mark the step with the raised finger.
+      dip = 1.3 * drive - 2.4 * lift
+      tilt = -2.6 * lean
+      nod = -0.8 * drive
+      shoulder = 0.85 * swing
+      hands = 1.9 * pump
+      break
+    case 'lazaro': // Spring off the toes under the weight of the pack.
+      tilt = 3.6 * lean
+      dip = 2 * drive - 4.2 * lift
+      nod = 1.5 * lift
+      hands = 3.2 * pump
+      shoulder = -2 * stride
+      break
+    case 'juan':
+    case 'fedUp': {
+      // Stomp, then let the weight settle over the planted leg.
+      const angry = id === 'fedUp'
+      sway = 2.8 * stride
+      tilt = (angry ? 5 : 2) * lean
+      dip = (angry ? 5 : 3.5) * drive - 3.8 * lift
+      nod = (angry ? 2.5 : 1.7) * (drive - lift)
+      shoulder = 1.3 * swing
+      break
+    }
+    case 'emilio': // Head nod on the downbeat, shoulders on the offbeat.
+      dip = 3.9 * drive - 5.2 * lift
+      nod = 2.4 * stride
+      sway = 2.2 * swing
+      shoulder = 2.8 * swing
+      hands = 2.6 * pump
+      break
+    case 'paco': // Uneven, forward-pitched steps. Protect the remote.
+      dip = 3 * drive - 2.7 * lift + 1.3 * swing
+      tilt = 4.2 * drive + 2.1 * stride
+      sway = -1.9 * swing
+      nod = 1.8 * swing
+      hands = 2.3 * pump
+      break
+    case 'fede': // Football feint, counter-rotate the chest against the hips.
+      dip = 2 * drive - 3.4 * lift
+      sway = 3.3 * swing
+      shoulder = -3 * stride
+      tilt = -2 * drive - 2.6 * swing
+      nod = -1.2 * drive
+      hands = 3.6 * pump
+      break
+  }
+  return {
+    sway,
+    nod,
+    shoulder,
+    dip: dip + 3.5 * brake + run * (3 - 1.5 * lift) + 1.2 * retreat,
+    tilt: tilt + lean * (2.6 + run * 4.5) - sway * 0.5,
+    hands: hands * 0.8 + 1.8 * run * pump,
+    guardY: -2.6 * retreat - 0.6 * drive,
+  }
 }
 
 function drawStep(
@@ -253,22 +433,21 @@ function drawStep(
   id: string,
   pose: 'idle' | 'fedUp',
   t: number,
-  step?: ReturnType<Footwork['sample']>,
+  step: ReturnType<Footwork['sample']>,
 ) {
   const { hip, neck, hands, shift, guard } = rig
   const phase = (t * 2 * Math.PI) / rig.breath
   const breath = Math.sin(phase) + 0.13 * Math.sin(2 * phase - 0.5)
   const balance = Math.sin(phase * 1.55 + 0.8) + 0.22 * Math.sin(phase * 0.6)
-  const lead = step?.lean ?? 0
+  const body = carriage(pose === 'fedUp' ? pose : id, step)
+  const lead = step.lean
   const drive = Math.abs(lead)
-  const rise = ((step?.front.lift ?? 0) + (step?.rear.lift ?? 0)) / 7
-  const swing = ((step?.front.lift ?? 0) - (step?.rear.lift ?? 0)) / 7
-  const hipX = shift * balance * (0.62 - 0.37 * drive) + 1.2 * lead
-  const hipY = 0.8 - 0.85 * breath + 0.6 * Math.sin(phase * 3.1) + 3.3 * drive - 2.5 * rise
-  const chestX = hipX + shift * 0.56 * Math.sin(phase * 1.55 + 0.35) + 3.7 * lead - 1.6 * swing
-  const chestY = hipY - 1.85 * breath
-  const rear = solve(rig.rear, hip, hipX, hipY, step?.rear)
-  const front = solve(rig.front, hip, hipX, hipY, step?.front)
+  const hipX = shift * balance * (0.42 - 0.28 * drive) + 1.2 * lead + body.sway
+  const hipY = 0.6 - 0.5 * breath + body.dip
+  const chestX = hipX + shift * 0.32 * Math.sin(phase * 1.55 + 0.35) + body.tilt
+  const chestY = hipY - 1.1 * breath
+  const rear = solve(rig.rear, hip, hipX, hipY, step.rear)
+  const front = solve(rig.front, hip, hipX, hipY, step.front)
   const split = (rig.rear[0] + rig.front[0]) / 2
   const fork = id === 'juan' ? (pose === 'fedUp' ? 160 : 164) : id === 'paco' ? 180 : hip + 12
   const beat = phase * 2.35 + 0.3
@@ -277,16 +456,28 @@ function drawStep(
 
   for (const p of skin.joints) {
     const { u, v } = p
+    // Seba's wide sleeves overlap his belt. Carry the entire jacket as one piece.
+    if (id === 'seba' && v <= hip) {
+      p.x = u + hipX
+      p.y = v + hipY
+      continue
+    }
     if (v <= hip) {
       const spine = smooth((hip - v) / (hip - neck))
       const head = smooth((neck + 9 - v) / 18)
       p.x = u + hipX + (chestX - hipX) * spine + head * 0.65 * Math.sin(phase - 0.45)
-      p.y = v + hipY + (chestY - hipY) * spine + head * 0.52 * Math.cos(phase)
+      const roll = clamp((u - 119) / 36, -1, 1) * spine * (1 - head)
+      p.y =
+        v +
+        hipY +
+        (chestY - hipY) * spine +
+        head * (0.52 * Math.cos(phase) + body.nod) +
+        roll * body.shoulder
       if (hands) {
-        const left = influence(u - hands[0], v - hands[1])
-        const right = influence(u - hands[2], v - hands[3])
-        p.x += left * (0.54 * leadHand + swing) + right * (0.75 * backHand - 2 * swing)
-        p.y += left * (backHand - 0.8 * breath) + right * (leadHand - breath - 1.4 * drive)
+        const left = influence(u - hands[0], v - hands[1]) * (id === 'pilar' ? 0.12 : 1)
+        const right = influence(u - hands[2], v - hands[3]) * (id === 'paco' ? 0.15 : 1)
+        p.x += left * (0.46 * leadHand + body.hands) + right * (0.52 * backHand - body.hands)
+        p.y += left * (0.7 * backHand + body.guardY) + right * (0.7 * leadHand + body.guardY)
       }
       continue
     }
@@ -302,15 +493,21 @@ function drawStep(
     const shin = clamp((v - ky) / (ay - ky), 0, 1)
     const shoe = smooth((v - ay + 7) / 8)
     const center = kx + (ax - kx) * shin
-    const turn = ((hipX - kneeX) / (ky - hip)) * (1 - shin) + ((kneeX - fx) / (ay - ky)) * shin
+    const turn = clamp(
+      ((hipX - kneeX) / (ky - hip)) * (1 - shin) + ((kneeX - fx) / (ay - ky)) * shin,
+      -0.3,
+      0.3,
+    )
     const legX = hipX + (kneeX - hipX) * thigh + (fx - kneeX) * shin
     const legY =
       hipY +
       (kneeY - hipY) * thigh +
       (fy - kneeY) * shin +
-      turn * clamp(u - center, -12, 12) * thigh * (1 - shoe)
+      turn * clamp(u - center, -12, 12) * thigh * (1 - shoe) * (id === 'seba' ? 0.4 : 0.8)
     // Keep the pelvis continuous across the inseam and the inventor's coat.
-    const bind = smooth(Math.max(Math.abs(u - side) / 15, (v - fork) / 12))
+    const bind =
+      smooth(Math.max(Math.abs(u - side) / 15, (v - fork) / 12)) *
+      (id === 'seba' ? smooth((v - hip - 6) / 18) : 1)
     p.x = u + hipX + bind * (legX + (fx + cos * (u - ax) - sin * (v - ay) - legX) * shoe - hipX)
     p.y = v + hipY + bind * (legY + (fy + sin * (u - ax) + cos * (v - ay) - legY) * shoe - hipY)
   }

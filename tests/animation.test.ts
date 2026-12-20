@@ -107,6 +107,61 @@ const commands: Record<Attack, Button[]> = {
   taunt: ['taunt'],
   super: ['super'],
 }
+test('Every strike starts on its original contact frame and holds it for the full hit window', () => {
+  for (const f of roster) {
+    for (const key of ['jab', 'punch', 'kick', 'heavy', 'upper', 'grab'] as const) {
+      const m = duel(f, 420)
+      const move = f.moves[key]
+      const expected = f.id !== 'juan' && key === 'punch' ? 'cross' : move.pose
+      const press = input(commands[key], commands[key])
+      m.step([press, press])
+      for (let age = 0; age < move.start + move.active; age++) {
+        for (const p of m.players) {
+          assert.equal(p.action?.age, age)
+          const pose = sprite(p, m)
+          assert.equal(Boolean(p.hitbox), age >= move.start)
+          if (age < move.start) continue
+          assert.equal(pose, expected, f.id + ' ' + key)
+        }
+        m.step(idle)
+      }
+    }
+  }
+})
+
+test('Attacks use one continuous extension without a second punch during recovery', () => {
+  for (const f of roster) {
+    for (const key of ['jab', 'punch', 'kick', 'heavy'] as const) {
+      for (const variant of ['standing', 'low', 'air']) {
+        const m = duel(f, 420)
+        const p = m.players[0]
+        const pressed: Button[] = variant === 'air' ? ['up', key] : [key]
+        m.step([input(variant === 'low' ? ['down'] : [], pressed), input()])
+        const frames = []
+        while (p.action && frames.length < 60) {
+          frames.push(sprite(p, m))
+          m.step(idle)
+        }
+        const { start, active } = f.moves[key]
+        const contact = frames[start]
+        const label = [f.id, key, variant].join(' ')
+        assert.ok(contact, label)
+        assert.equal(frames.indexOf(contact), start, label)
+        assert.ok(
+          frames.slice(start, start + active).every((pose) => pose === contact),
+          label,
+        )
+        const end = frames.lastIndexOf(contact)
+        assert.ok(
+          frames.slice(start, end + 1).every((pose) => pose === contact),
+          label,
+        )
+        if (key === 'punch' && f.id !== 'juan') assert.ok(!frames.includes('punch'), label)
+      }
+    }
+  }
+})
+
 for (const f of roster) {
   test(f.name + ' • every action uses a valid atlas cell and returns to idle', () => {
     for (const [key, buttons] of Object.entries(commands)) {

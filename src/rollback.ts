@@ -17,13 +17,13 @@ export function encode(keys: Input) {
   }
   return mask
 }
-function decode(mask: number) {
-  const keys = input()
+function decode(mask: number, keys: Input) {
+  keys.held.clear()
+  keys.pressed.clear()
   for (let i = 0; i < bits; i++) {
     if (mask & (1 << i)) keys.held.add(actions[i])
     if (mask & (1 << (i + bits))) keys.pressed.add(actions[i])
   }
-  return keys
 }
 
 // Profiles and rules are immutable during play. Preserve Set, Infinity, nested
@@ -58,6 +58,7 @@ export class Rollback {
   private pending = new Map<number, PendingFrame>()
   private future = new Map<number, number>()
   private confirmed: Effect[] = []
+  private keys = [input(), input()]
 
   constructor(match: Match, seat: number) {
     this.match = match
@@ -71,9 +72,10 @@ export class Rollback {
     return this.match.phase === 'finished' && !this.pending.size
   }
   private simulate(local: number, remote: number) {
-    const keys = [decode(local), decode(remote)]
-    this.match.step(this.seat === 0 ? keys : keys.reverse())
-    return this.match.events.slice()
+    decode(local, this.keys[this.seat])
+    decode(remote, this.keys[1 - this.seat])
+    this.match.step(this.keys)
+    return this.match.events
   }
   // The relay restores packet order after reconnecting. Only a contiguous prefix is
   // authoritative. Predict held directions/buttons, never a new button edge.
@@ -98,7 +100,9 @@ export class Rollback {
       for (const [i, entry] of this.pending) {
         if (i !== frame) entry.before = snapshot(this.match)
         entry.remote = i === frame ? mask : this.lastRemote
-        entry.events = this.simulate(entry.local, entry.remote)
+        const events = this.simulate(entry.local, entry.remote)
+        entry.events.length = 0
+        if (events.length) entry.events.push(...events)
       }
     }
     this.confirmed.push(...first.events)
@@ -111,7 +115,7 @@ export class Rollback {
     const remote = this.future.get(frame)
     if (remote === undefined) {
       const before = snapshot(this.match)
-      const events = this.simulate(local, this.lastRemote)
+      const events = this.simulate(local, this.lastRemote).slice()
       this.pending.set(frame, { before, local, remote: this.lastRemote, events })
     } else {
       this.future.delete(frame)
@@ -121,9 +125,10 @@ export class Rollback {
     return true
   }
   // Never replay speculative sound, particles or camera shake.
-  drain() {
+  drain(recycle: Effect[] = []) {
     const events = this.confirmed
-    this.confirmed = []
+    recycle.length = 0
+    this.confirmed = recycle
     return events
   }
 }

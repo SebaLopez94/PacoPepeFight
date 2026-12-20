@@ -1,4 +1,5 @@
 import { palmPose } from './juan.ts'
+import { strikePose } from './strikes.ts'
 import type { Fighter, Match } from './combat.ts'
 import type { Pose } from './content.ts'
 
@@ -25,7 +26,15 @@ export function sprite(p: Fighter, m: Match): Pose {
   if (a) {
     const move = p.moves[a.key],
       frame = a.age - move.start
-    const leg = a.key === 'heavy' || a.key === 'kick'
+    const strike = strikePose(p, a)
+    if (strike) return strike
+    if (a.key === 'grab' && move.pose === 'ram') {
+      if (frame < -3) return 'guard'
+      if (frame < 0) return 'low'
+      if (frame < move.active + 1) return 'ram'
+      if (frame < move.active + 4) return 'low'
+      return frame < move.active + 8 ? 'guard' : 'idle'
+    }
     if (move.pose === 'mate') {
       if (frame < 0) return frame < -9 ? 'guard' : 'windup'
       return frame < 8 ? 'mate' : frame < 15 ? 'chat' : 'idle'
@@ -46,14 +55,7 @@ export function sprite(p: Fighter, m: Match): Pose {
       if (frame >= move.active) return frame < move.active + 12 ? 'springBox' : 'idle'
       return frame % move.beat! < 7 ? 'springOut' : 'springBox'
     }
-    if (
-      p.profile.id === 'paco' &&
-      frame < 0 &&
-      !a.air &&
-      !a.low &&
-      (a.key === 'punch' || a.key === 'grab')
-    )
-      return 'windup'
+    if (p.profile.id === 'paco' && frame < 0 && a.key === 'grab') return 'windup'
     if (move.pose === 'smokeRing') {
       if (frame < 0) return 'cigarette'
       return frame < 12 ? 'smokeRing' : frame < 18 ? 'peace' : 'idle'
@@ -96,7 +98,6 @@ export function sprite(p: Fighter, m: Match): Pose {
       if (frame >= move.active - move.beat!) return frame < move.active + 15 ? 'fail' : 'idle'
       return frame % move.beat! < 10 ? 'order' : 'marking'
     }
-    if (p.profile.id === 'pilar' && a.key === 'punch' && frame < 0 && !a.air && !a.low) return 'windup'
     if (move.pose === 'kanji' && frame < 0) return 'charge'
     if (move.pose === 'portfolio' && frame < move.active) return 'portfolio'
     if (move.pose === 'trade') {
@@ -120,36 +121,23 @@ export function sprite(p: Fighter, m: Match): Pose {
     if (move.pose === 'stride' && frame >= 0 && frame < move.active)
       return frame % 8 < 5 ? 'stride' : 'walk'
     if (frame < 0) {
-      if (a.air) return 'jump'
-      if (a.low) return 'low'
-      if (a.key === 'ram' || a.key === 'upper') return frame < -5 ? 'guard' : 'low'
+      if (a.key === 'ram') return frame < -5 ? 'guard' : 'low'
       if (a.key === 'slipper') return 'windup'
-      if (leg) return frame < -9 ? 'guard' : frame < -6 ? 'walk' : 'knee'
-      if (a.key === 'punch') return frame < -6 ? 'walk' : frame < -2 ? 'guard' : 'punch'
       return 'guard'
     }
     if (frame >= move.active + 2) {
       if (p.height) return 'jump'
-      if (a.low) return 'low'
       if (frame < move.active + 6) {
-        if (leg) return 'knee'
-        if (a.key === 'punch') return 'punch'
-        if (a.key === 'upper' || a.key === 'grab') return 'low'
+        if (a.key === 'grab') return 'low'
         if (a.key === 'ram') return 'walk'
       }
       if (frame < move.active + 10) return 'guard'
-      if (frame < move.active + 13 && a.key === 'heavy') return 'walk'
       return 'idle'
     }
-    if (a.low) return leg ? 'sweep' : 'lowPunch'
-    if (a.air && leg) return 'flying'
-    if (a.key === 'punch') return 'cross'
     return move.pose
   }
   if (p.height) return 'jump'
   if (p.low) return 'low'
   if (p.resting) return 'chair'
-  if (p.dash && p.vx)
-    return ['lazaro', 'emilio', 'fede'].includes(p.profile.id) ? 'ram' : p.moves.ram.pose
   return 'idle'
 }

@@ -4,6 +4,7 @@ import { drawCel, tile } from './sprites.ts'
 // tile so that adjacent bones share edges even at fractional coordinates.
 const grid = 4
 type Vertex = { u: number; v: number; x: number; y: number; side: number }
+export type Detail = [x: number, y: number, radius: number, travel: number]
 
 function blend(a: number, b: number, t: number) {
   const mask = 0x00ff00ff
@@ -20,6 +21,26 @@ export class Skin {
   private target: Uint32Array
   private faces: Vertex[] = []
   readonly joints: Vertex[] = []
+  private loose?: { details: Detail[]; weights: Float32Array }
+
+  // Compute the falloff once per drawing, never by sampling the posed image.
+  flutter(details: Detail[], dx: number, dy: number) {
+    if (this.loose?.details !== details) {
+      const weights = new Float32Array(this.joints.length)
+      this.joints.forEach(({ u, v }, i) => {
+        for (const [x, y, radius, travel] of details) {
+          const w = Math.max(0, 1 - ((u - x) ** 2 + (v - y) ** 2) / (radius * radius))
+          weights[i] += travel * w * w
+        }
+      })
+      this.loose = { details, weights }
+    }
+    for (let i = 0; i < this.joints.length; i++) {
+      const w = this.loose.weights[i]
+      this.joints[i].x += dx * w
+      this.joints[i].y += dy * w
+    }
+  }
 
   constructor(image: HTMLImageElement, frame: number, split?: (y: number) => number) {
     this.surface.width = this.surface.height = tile

@@ -17,7 +17,7 @@ export function readSettings() {
       const [lo, hi] = ranges[key]
       if (Number.isInteger(data[key])) s[key] = clamp(data[key], lo, hi)
     }
-    for (const key of ['mute', 'shake', 'flashes', 'crt'] as const) {
+    for (const key of ['mute', 'shake', 'rumble', 'flashes', 'crt'] as const) {
       if (typeof data[key] === 'boolean') s[key] = data[key]
     }
     const codes = [0, 1].flatMap((i) => actions.map((a) => data.keys?.[i]?.[a]))

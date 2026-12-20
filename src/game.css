@@ -29,6 +29,24 @@ body {
   transform: translate(-50%, -50%) scale(var(--scale, 1));
   isolation: isolate;
 }
+#frame-stats {
+  position: absolute;
+  top: 146px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 8;
+  white-space: pre;
+  text-align: center;
+  color: #ceffea;
+  background: #080c22eb;
+  border-left: 4px solid #54f3b2;
+  padding: 6px 12px;
+  font: bold 15px/1.35 Consolas, monospace;
+}
+#frame-stats:empty {
+  display: none;
+}
 #world,
 #screen,
 #screen:after {
@@ -453,6 +471,9 @@ h1:after {
 .settings {
   padding: 10px 12px;
   width: 760px;
+}
+.settings .row {
+  height: 38px;
 }
 .settings .row:last-child {
   justify-content: center;

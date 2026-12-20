@@ -14,6 +14,7 @@ import { pixel, logo, icon } from './lettering.ts'
 import { Session } from './online.ts'
 import { cleanCode, entrance, meter, room, roomCode } from './lobby.ts'
 import { encode } from './rollback.ts'
+import { FixedClock, FrameMeter } from './timing.ts'
 
 const pads = new Controllers()
 const el = (id: string) => document.getElementById(id)!
@@ -45,6 +46,9 @@ await Promise.all(
   }),
 )
 const view = new Renderer(el('world') as HTMLCanvasElement, images, settings)
+const frameMeter = new FrameMeter()
+const stats = el('frame-stats')
+let showStats = false
 const resize = () =>
   game.style.setProperty('--scale', String(Math.min(innerWidth / 1280, innerHeight / 720)))
 window.addEventListener('resize', resize)
@@ -148,10 +152,15 @@ tools.onclick = async (e) => {
   }
 }
 function go(next: Page, index = 0) {
+  stats.hidden = next !== 'fight' || !showStats
+  if (next === 'fight') {
+    frameMeter.reset()
+    stats.textContent = ''
+  }
   hoveredSlot = undefined
   if (next === 'select') {
-    if (page === 'stage') draft.resetReady()
-    else draft.reset(mode)
+    if (page === 'modes') draft.reset(mode)
+    else draft.resetReady()
     if (mode === 'cpu') pads.preferFirst()
   }
   pads.clear()
@@ -259,6 +268,7 @@ function run(dir = 1) {
   choices[cursor]?.run(dir)
 }
 const option = (label: string, run: Choice['run'], icon?: string) => ({ label, run, icon })
+const changeFighters = option('Cambiar personajes', () => go('select'))
 function choiceButton(o: Choice, i: number, height = 19) {
   return `<button class="option" data-id="${i}" aria-label="${o.label}">
     <span class="pointer">${icon('play')}</span>${o.icon ? icon(o.icon) : ''}${pixel(o.label, height)}</button>`
@@ -316,6 +326,7 @@ const settingNames = {
   wins: 'Victorias necesarias',
   difficulty: 'Dificultad de CPU',
   shake: 'Sacudida de cámara',
+  rumble: 'Vibración del mando',
   flashes: 'Destellos',
   crt: 'Filtro CRT',
 }
@@ -506,7 +517,8 @@ function pollPads() {
 function options() {
   choices = (Object.keys(settingNames) as (keyof typeof settingNames)[]).map((key) =>
     option(settingNames[key], (dir) => {
-      if (key === 'crt' || key === 'flashes' || key === 'shake') settings[key] = !settings[key]
+      if (key === 'crt' || key === 'flashes' || key === 'shake' || key === 'rumble')
+        settings[key] = !settings[key]
       else {
         const [lo, hi, step] = ranges[key]
         if (key === 'seconds') {
@@ -544,7 +556,7 @@ function options() {
     settings.seconds,
     settings.wins,
     ['Fácil', 'Normal', 'Difícil'][settings.difficulty],
-    ...[settings.shake, settings.flashes, settings.crt].map((b) => (b ? 'Sí' : 'No')),
+    ...[settings.shake, settings.rumble, settings.flashes, settings.crt].map((b) => (b ? 'Sí' : 'No')),
   ]
   return layer(
     'Ajustes',
@@ -728,7 +740,9 @@ function guide() {
       line('Provocar', 'taunt') +
       '</section><p class="small">Mantén la dirección contraria al rival para bloquear. Doble toque para correr.<br>' +
       (paused
-        ? 'Pulsa cada botón al conectar el golpe anterior. Usa + para pulsar a la vez.'
+        ? mode === 'training'
+          ? 'Amarillo · siguiente botón. Azul · pulsado. Verde · golpe conectado. El + indica pulsación simultánea.'
+          : 'Puedes adelantar dos golpes del combo. El + indica que debes pulsar los botones a la vez.'
         : 'Pausa durante la partida para ver los combos y efectos de ambos luchadores.') +
       '</p>' +
       (paused ? '<aside>' + tips + '</aside>' : '') +
@@ -809,11 +823,7 @@ function resultScreen() {
         ...(session.voted ? [] : [option('Volver a la sala', () => session?.lobby())]),
         option('Salir de la sala', () => leave()),
       ])
-    : menu([
-        option('Revancha', start),
-        option('Selección', () => go('select')),
-        option('Menú principal', () => go('home')),
-      ])
+    : menu([option('Revancha', start), changeFighters, option('Menú principal', () => go('home'))])
   return `<div class="layer result" style="--champ:var(--${w ? 'blue' : 'red'})">
     <div class="champion">
       <div class="winner-art" style="background-image:var(--art-${winner.portrait})"></div>
@@ -1025,6 +1035,7 @@ function pageHtml() {
             option('Cómo jugar', showGuide),
             option('Ajustes', showSettings),
             option('Reiniciar', start),
+            changeFighters,
             option('Menú principal', () => go('home')),
           ]),
         hints(
@@ -1175,6 +1186,11 @@ window.addEventListener('keydown', (e) => {
   }
   if (page === 'fight') {
     if (e.code === 'F2' && !e.repeat) view.debug = !view.debug
+    if (e.code === 'F3' && !e.repeat) {
+      showStats = !showStats
+      stats.hidden = !showStats
+      if (showStats) stats.textContent = frameMeter.label()
+    }
     return
   }
   highlight()
@@ -1245,9 +1261,8 @@ function inputs() {
   }
   return controls
 }
-let last = performance.now(),
-  carry = 0
-const stepMs = 1000 / R.hz
+let last = performance.now()
+const clock = new FixedClock()
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 function previewStances(now: number) {
   const picks = draft.picks
@@ -1262,6 +1277,9 @@ function previewStances(now: number) {
 }
 function onlineTick(s: Session, now: number) {
   const net = s.game!
+  // A replay replaces the match. Compare positions at the same tick before
+  // advancing, so ordinary movement is never mistaken for a correction.
+  if (match !== net.match) view.presentation.reconcile(match, net.match, net.seat)
   if (!net.stalled) {
     const mask = encode(inputs()[0])
     s.peer.input(net.frame, mask)
@@ -1270,7 +1288,7 @@ function onlineTick(s: Session, now: number) {
     stalledSince = 0
   } else if (!stalledSince) stalledSince = now
   match = net.match
-  match.events = net.drain()
+  match.events = net.drain(match.events)
   if (net.finished) s.finish()
 }
 function networkStatus(s: Session, now: number) {
@@ -1299,10 +1317,10 @@ function networkStatus(s: Session, now: number) {
 function frame(now: number) {
   pollPads()
   if (session) networkStatus(session, now)
-  carry += Math.max(0, Math.min(100, now - last))
+  const steps = clock.advance(now - last)
   last = now
   if (page === 'versus' && now - versusTime >= 3000) start()
-  while (carry >= stepMs) {
+  for (let i = 0; i < steps; i++) {
     if (page === 'fight') {
       if (session) onlineTick(session, now)
       else {
@@ -1310,6 +1328,8 @@ function frame(now: number) {
         pressed.clear()
       }
       view.effects(match)
+      if (settings.rumble && match.events.length && !document.hidden && document.hasFocus())
+        pads.feedback(match.events, session?.peer.seat ?? (mode === 'cpu' ? 0 : undefined))
       for (const event of match.events)
         audio.play(
           event.kind,
@@ -1319,7 +1339,6 @@ function frame(now: number) {
         )
       if (!session && match.phase === 'finished') go('results')
     }
-    carry -= stepMs
   }
   if (page === 'fight') {
     if (match.mode === 'training') {
@@ -1329,7 +1348,10 @@ function frame(now: number) {
         hintFaces[p.id] = p.face
       }
     }
-    view.fight(match, now, carry / stepMs)
+    const startDraw = performance.now()
+    view.fight(match, now, session && stalledSince ? 1 : clock.fraction)
+    if (frameMeter.sample(now, performance.now() - startDraw) && showStats)
+      stats.textContent = frameMeter.label()
   } else if (
     page !== 'pause' &&
     page !== 'results' &&

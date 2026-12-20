@@ -7,6 +7,7 @@ async function run() {
   let checked = 0
   const sheets = roster.map((f) => [f.colors, f.rows])
   sheets.push([['ajBed', 'ajBedPurple'], 4])
+  sheets.push([['reactions'], roster.length * 2])
   for (const [colors, rows] of sheets) {
     let reference
     for (const name of colors) {
@@ -16,6 +17,10 @@ async function run() {
         .toBuffer({ resolveWithObject: true })
       assert.equal(info.width, tile * 3, name)
       assert.equal(info.height, tile * rows, name)
+      if (name === 'reactions') {
+        const half = data.length / 2
+        assert.ok(data.subarray(0, half).equals(data.subarray(half)), 'recovery palettes differ in shape')
+      }
       if (name === 'paco' || name === 'pacoPlum') {
         // The idle sleeve, chest and coat lining must survive the magenta key.
         const patches = [[69, 103, 84, 119], [90, 93, 135, 135], [104, 170, 116, 178]]

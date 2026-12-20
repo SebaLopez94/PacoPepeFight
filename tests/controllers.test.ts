@@ -49,6 +49,18 @@ test('standard buttons, grab shortcut and coexisting keyboard input', () => {
     pads.poll([device])
   })
 })
+test('Grab trigger still sends both edges while a light button is held', () => {
+  const pads = new Controllers()
+  const device = controller()
+  device.buttons[2].pressed = true
+  pads.poll([device])
+  assert.deepEqual([...pads.merge(0, input()).pressed], ['jab'])
+  device.buttons[6].pressed = true
+  pads.poll([device])
+  assert.deepEqual([...pads.merge(0, input()).pressed], ['jab', 'kick'])
+  pads.poll([device])
+  assert.equal(pads.merge(0, input()).pressed.size, 0)
+})
 test('stick diagonals, jitter hysteresis and center dead zone', () => {
   const pads = new Controllers(),
     device = controller()

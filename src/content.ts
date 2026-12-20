@@ -4,7 +4,8 @@ export const rules = {
   ground: 313,
   edge: 35,
   hz: 60,
-  buffer: 6,
+  buffer: 8,
+  jumpBuffer: 5,
   pushDistance: 49,
   jump: 9.1,
   gravity: 0.44,
@@ -20,8 +21,20 @@ export const rules = {
   rageFactor: 1.15,
   intro: 126,
   outro: 132,
-  freezeHit: 5,
-  freezeBlock: 3,
+  hitstop: {
+    jab: 2,
+    kick: 3,
+    punch: 5,
+    heavy: 7,
+    grab: 6,
+    upper: 8,
+    ram: 6,
+    slipper: 4,
+    super: 3,
+    taunt: 0,
+  },
+  counterStop: 9,
+  finisherStop: 12,
   freezeSuper: 40,
   finisher: 48,
   finisherKO: 78,
@@ -156,6 +169,7 @@ export type Move = {
   down?: boolean
   chain?: Attack[]
   beat?: number
+  hitstop?: number
   finisher?: number
   speed?: number
 }
@@ -369,6 +383,7 @@ export function defaults() {
     effects: 80,
     mute: false,
     shake: true,
+    rumble: true,
     flashes: true,
     crt: false,
     seconds: 99,
