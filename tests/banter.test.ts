@@ -17,19 +17,19 @@ test('every pairing has distinct dialogue, followed by six personal lines per fi
     for (const second of roster) {
       const pair = exchange(first.id, second.id)!
       assert.ok(pair)
-      for (const text of pair) texts.add(text)
+      for (const text of Object.values(pair)) texts.add(text)
       const m = new Match('training', defaults(), [first, second])
       // Juan only joins a conversation when he has lost his patience.
       for (const p of m.players) if (p.profile.id === 'juan') p.temper = 2000
       m.step([taunt, input()])
       const [a, b] = m.players
-      assert.equal(a.speech, pair[0])
+      assert.equal(a.speech, pair.opening)
       assert.equal(b.speechTime, 0)
       frames(m, Math.round(rules.hz * 1.35))
-      assert.equal(b.speech, pair[1])
+      assert.equal(b.speech, pair.reply)
       assert.ok(a.speechTime > 0 && b.speechTime > 0)
       assert.equal(b.action, undefined)
-      for (const line of [...first.taunts, pair[0]]) {
+      for (const line of [...first.taunts, pair.opening]) {
         frames(m, 180)
         m.step([taunt, input()])
         assert.equal(a.speech, line)
@@ -44,19 +44,19 @@ test('either side can open, a manual reply consumes the pending comeback', () =>
   m.step([input(), taunt])
   frames(m, 20)
   m.step([taunt, input()])
-  assert.equal(m.players[0].speech, exchange('seba', 'pilar')![1])
+  assert.equal(m.players[0].speech, exchange('seba', 'pilar')!.reply)
   const duration = m.players[0].speechTime
   frames(m, 75)
   assert.equal(m.players[0].speechTime, duration - 75)
   m.step([taunt, input()])
-  assert.equal(m.players[0].speech, exchange('pilar', 'seba')![0])
+  assert.equal(m.players[0].speech, exchange('pilar', 'seba')!.opening)
 })
 test('an automatic reply never interrupts an attack or consumes input', () => {
   const m = new Match('training', defaults(), [seba, pilar])
   m.step([taunt, input()])
   frames(m, 80)
   m.step([input(), input([], ['punch'])])
-  assert.equal(m.players[1].speech, exchange('seba', 'pilar')![1])
+  assert.equal(m.players[1].speech, exchange('seba', 'pilar')!.reply)
   assert.equal(m.players[1].action?.key, 'punch')
 })
 test('a new taunt cancels an unanswered setup, and replies cannot spill into a new round', () => {

@@ -8,24 +8,35 @@ import { styles } from '../src/styles.ts'
 import { Match } from '../src/combat.ts'
 import { Selection, roster } from '../src/roster.ts'
 import { defaults, input, moves } from '../src/content.ts'
+import schema from '../contracts/game.schema.json' with { type: 'json' }
+import kits from '../contracts/kits.json' with { type: 'json' }
 
 const raw = () => JSON.parse(readFileSync('content/liga/game.json', 'utf8'))
 test('packs reject unsafe markup, file paths, unsupported mechanics and broken references', () => {
-  const changes = [
+  const changes: ((g: ReturnType<typeof raw>) => unknown)[] = [
+    (g) => (g.schemaVersion = 1),
+    (g) => (g.fighters[0].short = 'Voltio'),
+    (g) => (g.fighters[0].attackNames.slipper = 'Descarga'),
+    (g) => (g.fighters[0].dialogue.rivals['bot-2'] = ['a', 'b']),
+    (g) => delete g.fighters[0].dialogue.rivals['bot-2'].reply,
+    (g) => (g.fighters[0].combat.power = 999),
+    (g) => (g.layouts.metal = { arcadeRows: 8 }),
+    (g) => (g.layouts.metal.super = g.layouts.metal.ultimate),
+    (g) => (g.layouts.metal.jab.contactFrame = 3),
     (g) => (g.gameId = 'current'),
     (g) => (g.fighters[0].id = 'constructor'),
-    (g) => (g.fighters[0].name = '"><img>'),
+    (g) => (g.fighters[0].identity.name = '"><img>'),
     (g) => (g.title = '</script>'),
-    (g) => (g.fighters[0].art.atlas = '../outside.webp'),
-    (g) => (g.fighters[0].art.portrait = 'https://example.org/a.png'),
-    (g) => (g.fighters[0].art.projectile = 'bad\\file.webp'),
+    (g) => (g.fighters[0].appearance.atlas = '../outside.webp'),
+    (g) => (g.fighters[0].appearance.portrait = 'https://example.org/a.png'),
+    (g) => (g.fighters[0].appearance.projectile = 'bad\\file.webp'),
     (g) => (g.fighters[0].id = g.fighters[1].id),
-    (g) => (g.fighters[0].ability = 'none'),
-    (g) => (g.fighters[0].attacks.power = 999),
-    (g) => (g.fighters[0].rivals.missing = ['a', 'b']),
-    (g) => (g.fighters[0].layout = 'constructor'),
-    (g) => (g.fighters[0].taunts = []),
-    (g) => (g.fighters[0].effects[0].action = 'eval'),
+    (g) => (g.fighters[0].combat.ability = 'none'),
+    (g) => (g.fighters[0].attackNames.power = 999),
+    (g) => (g.fighters[0].dialogue.rivals.missing = { opening: 'a', reply: 'b' }),
+    (g) => (g.fighters[0].appearance.layout = 'constructor'),
+    (g) => (g.fighters[0].dialogue.taunts = []),
+    (g) => (g.fighters[0].appearance.effects[0].action = 'eval'),
     (g) => delete g.layouts.metal.ko,
     (g) => (g.layouts.metal.punch.contactFrame = 55),
     (g) => (g.layouts.metal.punch.frames = [-1]),
@@ -40,6 +51,41 @@ test('packs reject unsafe markup, file paths, unsupported mechanics and broken r
     assert.throws(() => parsePack(game), /Contenido no válido/, String(change))
   }
 })
+
+test('both rosters use the same schema and only the built-in game can load arcade sheets', () => {
+  const original = JSON.parse(readFileSync('content/paco/game.json', 'utf8'))
+  assert.throws(() => parsePack(original), /gameId/)
+  assert.throws(() => parsePack(raw(), 'builtin'), /gameId/)
+  const game = parsePack(original, 'builtin')
+  assert.equal(game.schemaVersion, 2)
+  assert.equal(parsePack(raw()).schemaVersion, game.schemaVersion)
+  assert.deepEqual(compilePack(game).fighters, roster)
+  assert.deepEqual(new Set(schema.$defs.combat.properties.ability.enum), new Set(Object.keys(kits)))
+  original.fighters[0].dialogue.rivals.aj.reply = ''
+  assert.throws(() => parsePack(original, 'builtin'), /dialogue\.rivals\.aj\.reply/)
+})
+
+test('public move names select both the text and animation without mutating the manifest', () => {
+  const data = raw()
+  const fighter = data.fighters[0]
+  fighter.identity.name = '123456789🚀X'
+  fighter.attackNames.dashAttack = 'Carga'
+  fighter.attackNames.uppercut = 'Gancho'
+  const before = structuredClone(data)
+  const { fighters } = compilePack(parsePack(data))
+  assert.equal(fighters[0].short, '123456789🚀')
+  assert.equal(fighters.find((f) => f.name === 'Trinquete')?.short, 'Trinqui')
+  for (const [action, label] of [
+    ['ram', 'dashAttack'],
+    ['upper', 'uppercut'],
+    ['super', 'ultimate'],
+    ['slipper', 'special'],
+  ] as const) {
+    assert.equal(fighters[0].moves[action].name, fighter.attackNames[label])
+    assert.deepEqual(fighters[0].sprites!.clips[action], data.layouts.metal[label])
+  }
+  assert.deepEqual(data, before)
+})
 test('new identities never mutate the original fighters or inherit their dialogue', () => {
   const game = parsePack(raw())
   const { fighters, sources } = compilePack(game)
@@ -49,14 +95,16 @@ test('new identities never mutate the original fighters or inherit their dialogu
     assert.ok(!roster.some((r) => r.id === f.id))
     assert.ok(f.colors.every((k) => sources[k]))
     assert.ok(sources[f.portrait])
-    assert.equal(f.style.kind, styles[roster.find((r) => r.ability === f.ability).id].kind)
+    const original = roster.find((r) => r.ability === f.ability)
+    assert.ok(original && f.style)
+    assert.equal(f.style.kind, styles[original.id].kind)
   }
   const match = new Match('training', defaults(), fighters.slice(0, 2))
   match.step([input([], ['taunt']), input()])
   assert.match(match.players[0].speech, /Tuerca/)
   assert.equal(roster[0].name, 'Churumbel')
   assert.notEqual(fighters[0].moves.super.name, roster[0].moves.super.name)
-  assert.notEqual(packScope(game), packScope({ ...game, contentVersion: 2 }))
+  assert.notEqual(packScope(game), packScope({ ...game, contentVersion: game.contentVersion + 1 }))
 })
 test('contact cell is pinned through the full active window', () => {
   const clip = { frames: [3, 7, 9, 10, 12], contactFrame: 2 }
@@ -71,7 +119,7 @@ test('partial rows always navigate to a playable fighter, even with two or twent
   for (let length = 2; length <= 20; length++) {
     const sel = new Selection(fighters.slice(0, length))
     for (let i = 0; i < length; i++)
-      for (const dir of ['left', 'right', 'up', 'down']) {
+      for (const dir of ['left', 'right', 'up', 'down'] as const) {
         sel.positions[0] = i
         sel.move(0, dir)
         assert.ok(sel.available)

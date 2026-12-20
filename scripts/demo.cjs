@@ -87,10 +87,10 @@ const layout = {
   kick: strike(1, 14, 15, 14),
   heavy: strike(2, 11, 14, 16, 15, 14),
   grab: strike(1, 11, 17, 7, 0),
-  slipper: strike(2, 11, 18, 19, 18, 0),
-  ram: strike(1, 4, 20, 11),
-  upper: strike(2, 4, 11, 21, 5, 0),
-  super: strike(2, 4, 18, 22, 19, 11, 0),
+  special: strike(2, 11, 18, 19, 18, 0),
+  dashAttack: strike(1, 4, 20, 11),
+  uppercut: strike(2, 4, 11, 21, 5, 0),
+  ultimate: strike(2, 4, 18, 22, 19, 11, 0),
   taunt: strike(1, 0, 23, 0),
 }
 const ink = '#100e29',
@@ -305,6 +305,8 @@ async function factory() {
 }
 
 async function main() {
+  const { formatManifest } = await import('./manifest.mjs')
+  const { parsePack } = await import('../src/pack-schema.ts')
   await factory()
   const fighters = []
   for (const [i, name] of names.entries()) {
@@ -331,55 +333,64 @@ async function main() {
       40,
       art.portrait,
     )
+    const next = (i + 1) % names.length
     fighters.push({
       id,
-      name,
-      short: name === 'Trinquete' ? 'Trinqui' : name,
-      combo: 'Serie ' + (i + 1),
-      effects: [
-        { action: ['spark', 'rain', 'ring'][i % 3], at: 0, duration: 25 },
-        { action: 'ring', at: 10, duration: 20, color: '#fdf3be' },
-      ],
-      title: 'Serie ' + String(i + 1).padStart(2, '0') + ' · ' + supers[i],
-      ability: abilities[i % 10],
-      layout: 'metal',
-      art,
-      intro: 'Soy ' + name + '. ¿Has traído la garantía?',
-      win: 'Al desguace con ese cacharro.',
-      lose: 'Era el cable. Seguro.',
-      taunts: ['Te falta un tornillo.', '¿Te has quedado sin pilas?'],
-      attacks: { super: supers[i], slipper: 'Descarga ' + (i + 1) },
-      ultimate: ['rush', 'wave', 'barrage'][i % 3],
-      rivals: {
-        ['bot-' + (((i + 1) % 20) + 1)]: [
-          '¿Otra vez tú, ' + names[(i + 1) % 20] + '?',
-          'Te voy a dejar para piezas.',
+      identity: {
+        name,
+        ...(name === 'Trinquete' ? { shortName: 'Trinqui' } : {}),
+        title: 'Serie ' + String(i + 1).padStart(2, '0') + ' · ' + supers[i],
+      },
+      appearance: {
+        portrait: art.portrait,
+        atlas: art.atlas,
+        layout: 'metal',
+        accent: art.accent,
+        effects: [
+          { action: ['spark', 'rain', 'ring'][i % 3], at: 0, duration: 25 },
+          { action: 'ring', at: 10, duration: 20, color: '#fdf3be' },
         ],
       },
+      combat: {
+        ability: abilities[i % abilities.length],
+        ultimate: ['rush', 'wave', 'barrage'][i % 3],
+        combo: 'Serie ' + (i + 1),
+      },
+      dialogue: {
+        intro: 'Soy ' + name + '. ¿Has traído la garantía?',
+        victory: 'Al desguace con ese cacharro.',
+        defeat: 'Era el cable. Seguro.',
+        taunts: ['Te falta un tornillo.', '¿Te has quedado sin pilas?'],
+        rivals: {
+          ['bot-' + (next + 1)]: {
+            opening: '¿Otra vez tú, ' + names[next] + '?',
+            reply: 'Te voy a dejar para piezas.',
+          },
+        },
+      },
+      attackNames: { special: 'Descarga ' + (i + 1), ultimate: supers[i] },
     })
   }
   const game = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    gameId: 'liga',
+    contentVersion: 2,
     engineVersion: '1',
     balanceVersion: 1,
-    gameId: 'liga',
-    contentVersion: 1,
     title: 'Liga de Chatarra',
     accent: '#7fffe3',
     online: true,
-    layouts: { metal: layout },
-    fighters,
     stages: [
       {
         image: 'malpica',
-        background: 'yard.webp',
-        wide: 'yard-wide.webp',
-        ambient: false,
-        event: { sprite: 'taxi.webp', width: 48, height: 44, period: 19 },
         name: 'Circuito neón',
         place: 'La nave',
         time: '03:00',
         line: 'A ver quién aguanta hasta que salten los plomos.',
+        background: 'yard.webp',
+        wide: 'yard-wide.webp',
+        ambient: false,
+        event: { sprite: 'taxi.webp', width: 48, height: 44, period: 19 },
       },
       {
         image: 'islantilla',
@@ -389,8 +400,10 @@ async function main() {
         line: 'Salitre, arena y tres años sin pasar la ITV.',
       },
     ],
+    layouts: { metal: layout },
+    fighters,
   }
-  writeFileSync(folder + 'game.json', JSON.stringify(game, null, 2) + '\n')
+  writeFileSync(folder + 'game.json', formatManifest(parsePack(game)))
 }
 main().catch((e) => {
   console.error(e)

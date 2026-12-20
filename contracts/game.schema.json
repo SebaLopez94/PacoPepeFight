@@ -1,25 +1,35 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Fight pack v1",
+  "title": "Game manifest v2",
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "const": 1
-    },
-    "engineVersion": {
-      "const": "1"
-    },
-    "balanceVersion": {
-      "const": 1
+      "const": 2
     },
     "gameId": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{0,35}$"
+      "pattern": "^[a-z][a-z0-9-]{0,35}$",
+      "description": "Identificador estable del juego. paco se reserva para el original y current para la ruta del servidor.",
+      "examples": [
+        "liga"
+      ]
     },
     "contentVersion": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 99999
+      "maximum": 99999,
+      "description": "Aumenta al cambiar el manifiesto o sus recursos.",
+      "examples": [
+        2
+      ]
+    },
+    "engineVersion": {
+      "const": "1",
+      "description": "Versión compatible del motor."
+    },
+    "balanceVersion": {
+      "const": 1,
+      "description": "Versión del catálogo de mecánicas."
     },
     "title": {
       "type": "string",
@@ -28,40 +38,19 @@
       "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
     },
     "accent": {
-      "type": "string",
-      "pattern": "^#[a-fA-F0-9]{6}$"
+      "$ref": "#/$defs/color"
     },
     "online": {
       "type": "boolean"
     },
+    "logo": {
+      "$ref": "#/$defs/imageFile"
+    },
     "cover": {
-      "type": "string",
-      "maxLength": 128,
-      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+      "$ref": "#/$defs/imageFile"
     },
     "coverWide": {
-      "type": "string",
-      "maxLength": 128,
-      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
-    },
-    "logo": {
-      "type": "string",
-      "maxLength": 128,
-      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
-    },
-    "layouts": {
-      "type": "object",
-      "additionalProperties": {
-        "$ref": "#/$defs/layout"
-      }
-    },
-    "fighters": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/fighter"
-      },
-      "minItems": 2,
-      "maxItems": 20
+      "$ref": "#/$defs/imageFile"
     },
     "stages": {
       "type": "array",
@@ -70,244 +59,181 @@
       },
       "minItems": 1,
       "maxItems": 4
+    },
+    "layouts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/layout"
+          },
+          {
+            "$ref": "#/$defs/arcadeLayout"
+          }
+        ]
+      },
+      "description": "Conjuntos de animaciones compartidos. Cada luchador referencia uno por su nombre."
+    },
+    "fighters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fighter"
+      },
+      "minItems": 2,
+      "maxItems": 20
     }
   },
   "required": [
     "schemaVersion",
-    "engineVersion",
-    "balanceVersion",
     "gameId",
     "contentVersion",
+    "engineVersion",
+    "balanceVersion",
     "title",
     "accent",
     "online",
+    "stages",
     "layouts",
-    "fighters",
-    "stages"
+    "fighters"
   ],
   "additionalProperties": false,
   "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,35}$"
+    },
+    "imageFile": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$",
+      "description": "Ruta relativa al juego, sin segmentos de navegación.",
+      "examples": [
+        "bot-1.webp"
+      ]
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[a-fA-F0-9]{6}$",
+      "description": "Color RGB hexadecimal.",
+      "examples": [
+        "#ff5244"
+      ]
+    },
+    "phrase": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90,
+      "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 85,
+      "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+    },
+    "attackName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 35,
+      "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+    },
     "fighter": {
       "type": "object",
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]{0,35}$"
+          "$ref": "#/$defs/id"
         },
+        "identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "appearance": {
+          "$ref": "#/$defs/appearance"
+        },
+        "combat": {
+          "$ref": "#/$defs/combat"
+        },
+        "dialogue": {
+          "$ref": "#/$defs/dialogue"
+        },
+        "attackNames": {
+          "$ref": "#/$defs/attackNames"
+        }
+      },
+      "required": [
+        "id",
+        "identity",
+        "appearance",
+        "combat",
+        "dialogue",
+        "attackNames"
+      ],
+      "additionalProperties": false
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
         "name": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 18,
+          "maxLength": 24,
           "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
         },
-        "short": {
+        "shortName": {
           "type": "string",
           "minLength": 1,
           "maxLength": 10,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$",
+          "description": "Nombre en la cuadrícula. Se deduce de los diez primeros caracteres de name.",
+          "examples": [
+            "Trinqui"
+          ]
         },
         "title": {
           "type": "string",
           "minLength": 1,
           "maxLength": 38,
           "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        }
+      },
+      "required": [
+        "name",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "portrait": {
+          "$ref": "#/$defs/imageFile"
         },
-        "intro": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 90,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        "atlas": {
+          "$ref": "#/$defs/imageFile"
         },
-        "win": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 90,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        "alternate": {
+          "$ref": "#/$defs/imageFile"
         },
-        "lose": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 90,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-        },
-        "taunts": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 85,
-            "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-          },
-          "minItems": 1,
-          "maxItems": 16
-        },
-        "ability": {
-          "enum": [
-            "rage",
-            "steps",
-            "afk",
-            "interest",
-            "discipline",
-            "travel",
-            "patience",
-            "diesel",
-            "patent",
-            "chamuyo"
-          ]
-        },
-        "ultimate": {
-          "enum": [
-            "rush",
-            "wave",
-            "barrage"
-          ]
-        },
-        "attacks": {
-          "type": "object",
-          "properties": {
-            "jab": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "punch": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "kick": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "heavy": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "grab": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "slipper": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "ram": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "upper": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "super": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "taunt": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 35,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            }
-          },
-          "required": [
-            "super",
-            "slipper"
-          ],
-          "additionalProperties": false
-        },
-        "art": {
-          "type": "object",
-          "properties": {
-            "portrait": {
-              "type": "string",
-              "maxLength": 128,
-              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
-            },
-            "atlas": {
-              "type": "string",
-              "maxLength": 128,
-              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
-            },
-            "alternate": {
-              "type": "string",
-              "maxLength": 128,
-              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
-            },
-            "projectile": {
-              "type": "string",
-              "maxLength": 128,
-              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
-            },
-            "accent": {
-              "type": "string",
-              "pattern": "^#[a-fA-F0-9]{6}$"
-            }
-          },
-          "required": [
-            "portrait",
-            "atlas",
-            "accent"
-          ],
-          "additionalProperties": false
+        "projectile": {
+          "$ref": "#/$defs/imageFile"
         },
         "layout": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]{0,35}$"
+          "$ref": "#/$defs/id",
+          "description": "Clave de layouts que define las animaciones.",
+          "examples": [
+            "metal"
+          ]
         },
-        "rivals": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 85,
-              "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-            },
-            "minItems": 2,
-            "maxItems": 2
-          }
-        },
-        "passive": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 24,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-        },
-        "combo": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 24,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-        },
-        "payoff": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 24,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
-        },
-        "block": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 24,
-          "pattern": "^[^<>\"\\u0000-\\u0009\\u000b-\\u001f]+$"
+        "accent": {
+          "$ref": "#/$defs/color"
         },
         "effects": {
           "type": "array",
@@ -340,26 +266,178 @@
                 "maximum": 60
               },
               "color": {
-                "type": "string",
-                "pattern": "^#[a-fA-F0-9]{6}$"
+                "$ref": "#/$defs/color"
               }
             }
           }
         }
       },
       "required": [
-        "id",
-        "name",
-        "title",
-        "intro",
-        "win",
-        "taunts",
-        "ability",
-        "attacks",
-        "art",
-        "layout"
+        "portrait",
+        "atlas",
+        "layout",
+        "accent"
       ],
       "additionalProperties": false
+    },
+    "combat": {
+      "type": "object",
+      "properties": {
+        "ability": {
+          "enum": [
+            "rage",
+            "steps",
+            "afk",
+            "interest",
+            "discipline",
+            "travel",
+            "patience",
+            "diesel",
+            "patent",
+            "chamuyo"
+          ],
+          "description": "Habilidad del catálogo de kits.",
+          "examples": [
+            "rage"
+          ]
+        },
+        "ultimate": {
+          "enum": [
+            "rush",
+            "wave",
+            "barrage"
+          ],
+          "description": "Patrón de definitiva. Al omitirlo se conserva el del kit.",
+          "examples": [
+            "wave"
+          ]
+        },
+        "passive": {
+          "$ref": "#/$defs/label"
+        },
+        "combo": {
+          "$ref": "#/$defs/label"
+        },
+        "payoff": {
+          "$ref": "#/$defs/label"
+        },
+        "block": {
+          "$ref": "#/$defs/label"
+        }
+      },
+      "required": [
+        "ability"
+      ],
+      "additionalProperties": false,
+      "description": "Selección de mecánicas y etiquetas. Los valores numéricos pertenecen al motor."
+    },
+    "dialogue": {
+      "type": "object",
+      "properties": {
+        "intro": {
+          "$ref": "#/$defs/phrase"
+        },
+        "victory": {
+          "$ref": "#/$defs/phrase"
+        },
+        "defeat": {
+          "$ref": "#/$defs/phrase"
+        },
+        "taunts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "rivals": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/exchange"
+          },
+          "description": "Conversaciones por identificador del rival."
+        }
+      },
+      "required": [
+        "intro",
+        "victory",
+        "taunts"
+      ],
+      "additionalProperties": false
+    },
+    "exchange": {
+      "type": "object",
+      "properties": {
+        "opening": {
+          "$ref": "#/$defs/line"
+        },
+        "reply": {
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "opening",
+        "reply"
+      ],
+      "additionalProperties": false,
+      "description": "El luchador inicia el diálogo y su rival responde.",
+      "examples": [
+        {
+          "opening": "¿Otra vez tú?",
+          "reply": "¿Me echabas de menos?"
+        }
+      ]
+    },
+    "attackNames": {
+      "type": "object",
+      "properties": {
+        "jab": {
+          "$ref": "#/$defs/attackName"
+        },
+        "punch": {
+          "$ref": "#/$defs/attackName"
+        },
+        "kick": {
+          "$ref": "#/$defs/attackName"
+        },
+        "heavy": {
+          "$ref": "#/$defs/attackName"
+        },
+        "grab": {
+          "$ref": "#/$defs/attackName"
+        },
+        "special": {
+          "$ref": "#/$defs/attackName"
+        },
+        "dashAttack": {
+          "$ref": "#/$defs/attackName"
+        },
+        "uppercut": {
+          "$ref": "#/$defs/attackName"
+        },
+        "ultimate": {
+          "$ref": "#/$defs/attackName"
+        },
+        "taunt": {
+          "$ref": "#/$defs/attackName"
+        }
+      },
+      "required": [
+        "special",
+        "ultimate"
+      ],
+      "additionalProperties": false,
+      "description": "Nombres visibles de los ataques.",
+      "examples": [
+        {
+          "special": "Descarga",
+          "ultimate": "Cortocircuito"
+        }
+      ]
     },
     "stage": {
       "type": "object",
@@ -405,24 +483,16 @@
           ]
         },
         "background": {
-          "type": "string",
-          "maxLength": 128,
-          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+          "$ref": "#/$defs/imageFile"
         },
         "wide": {
-          "type": "string",
-          "maxLength": 128,
-          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+          "$ref": "#/$defs/imageFile"
         },
         "late": {
-          "type": "string",
-          "maxLength": 128,
-          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+          "$ref": "#/$defs/imageFile"
         },
         "wideLate": {
-          "type": "string",
-          "maxLength": 128,
-          "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+          "$ref": "#/$defs/imageFile"
         },
         "ambient": {
           "type": "boolean"
@@ -438,9 +508,7 @@
           ],
           "properties": {
             "sprite": {
-              "type": "string",
-              "maxLength": 128,
-              "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](?:webp|png)$"
+              "$ref": "#/$defs/imageFile"
             },
             "height": {
               "type": "integer",
@@ -480,17 +548,33 @@
             "maximum": 95
           },
           "minItems": 1,
-          "maxItems": 32
+          "maxItems": 32,
+          "description": "Celdas del atlas en orden de reproducción, numeradas desde cero.",
+          "examples": [
+            [
+              11,
+              12,
+              11
+            ]
+          ]
         },
         "fps": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 60
+          "maximum": 60,
+          "description": "Fotogramas por segundo fuera de los ataques. Por defecto se usan 8.",
+          "examples": [
+            8
+          ]
         },
         "contactFrame": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 31
+          "maximum": 31,
+          "description": "Posición en frames durante la ventana activa. Por defecto se usa la posición central.",
+          "examples": [
+            1
+          ]
         },
         "x": {
           "type": "integer",
@@ -562,16 +646,16 @@
         "grab": {
           "$ref": "#/$defs/clip"
         },
-        "slipper": {
+        "special": {
           "$ref": "#/$defs/clip"
         },
-        "ram": {
+        "dashAttack": {
           "$ref": "#/$defs/clip"
         },
-        "upper": {
+        "uppercut": {
           "$ref": "#/$defs/clip"
         },
-        "super": {
+        "ultimate": {
           "$ref": "#/$defs/clip"
         },
         "taunt": {
@@ -592,13 +676,31 @@
         "kick",
         "heavy",
         "grab",
-        "slipper",
-        "ram",
-        "upper",
-        "super",
+        "special",
+        "dashAttack",
+        "uppercut",
+        "ultimate",
         "taunt"
       ],
       "additionalProperties": false
+    },
+    "arcadeLayout": {
+      "type": "object",
+      "properties": {
+        "arcadeRows": {
+          "type": "integer",
+          "enum": [
+            8,
+            10
+          ]
+        }
+      },
+      "required": [
+        "arcadeRows"
+      ],
+      "additionalProperties": false,
+      "description": "Extensión exclusiva del juego original. El motor controla la secuencia de poses."
     }
-  }
+  },
+  "description": "Contrato de los juegos de lucha. Los tiempos, el daño y las colisiones pertenecen al motor."
 }

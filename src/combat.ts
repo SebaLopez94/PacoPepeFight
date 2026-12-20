@@ -70,8 +70,8 @@ export class Match {
     const lines = p.profile.taunts
     const turn = this.tauntCounts[p.id]++ % (lines.length + (pair ? 1 : 0))
     if (pair && turn === 0) {
-      p.say(pair[0])
-      this.comeback = { speaker: rival.id, line: pair[1], at: this.tick + Math.round(1.35 * R.hz) }
+      p.say(pair.opening)
+      this.comeback = { speaker: rival.id, line: pair.reply, at: this.tick + Math.round(1.35 * R.hz) }
       return
     }
     const offset = p.profile.id === rival.profile.id && p.id === 1 ? Math.floor(lines.length / 2) : 0

@@ -58,12 +58,6 @@ export function fighters(draft: Selection, mode: Mode) {
   )
   return '<div class="fighters">' + cards.join('<div class="versus">VS</div>') + '</div>'
 }
-export const stageLines = {
-  bar: 'De noche salen los vecinos. El que palme paga hasta sus copas.',
-  islantilla: 'Se pone el sol. El cabrón de la toalla sigue guardando sitio.',
-  colombinas: 'Traca final. El que salga volando se lleva el peluche.',
-  malpica: 'Dos temas y pa casa, dijeron. Está amaneciendo, cabrones.',
-}
 export function stageScreen(arenas: GameStage[], sources: Record<string, string>, footer: string) {
   const cards = arenas
     .map(

@@ -1,7 +1,9 @@
 import type { Style } from './styles.ts'
 import original from '../content/paco/game.json' with { type: 'json' }
 import kits from '../contracts/kits.json' with { type: 'json' }
-import type { SpriteSpec, GameStage } from './pack-schema.ts'
+import { compileFighters } from './profiles.ts'
+import { parsePack } from './pack-schema.ts'
+import type { SpriteSpec, GameStage, Exchange } from './pack-schema.ts'
 
 export const rules = {
   width: 640,
@@ -330,31 +332,18 @@ export type Profile = {
   rig: string
   short?: string
   lose?: string
-  rivals?: Record<string, readonly [string, string]>
+  rivals?: Record<string, Exchange>
   sprites?: SpriteSpec
   style?: Style
 }
 
 export type Ability = Profile['ability']
 export const abilities = Object.keys(kits) as Ability[]
-export type Definition = Omit<Profile, 'moves' | 'rig' | 'passive' | 'description'> & {
-  attacks: Partial<Record<Attack, string>>
-}
-
-// Only engine-owned kits supply timings, hitboxes, special behaviours and combo chains.
-export function createProfile(definition: Definition): Profile {
-  const { attacks, ...identity } = definition
-  const { rig, passive, description, overrides } = kits[definition.ability]
-  const set = {} as Record<Attack, Move>
-  for (const key of Object.keys(moves) as Attack[]) {
-    const override = (overrides as Partial<Record<Attack, Partial<Move>>>)[key]
-    set[key] = { ...moves[key], ...override, name: attacks[key] ?? moves[key].name }
-  }
-  return { ...identity, rig, passive, description, moves: set }
-}
-export const classicRoster = (original.fighters as unknown as Definition[]).map(createProfile)
+// The portable HTML omits the original fighters and uses the selected pack instead.
+export const classicRoster =
+  original.fighters === null ? [] : compileFighters(parsePack(original, 'builtin'), moves).fighters
 export function classicFighter(id: string) {
-  const profile = classicRoster.find(f => f.id === id)
+  const profile = classicRoster.find((f) => f.id === id)
   // The hosted build leaves these compatibility exports unused. It has no default fighters.
   if (!profile && classicRoster.length) throw new Error('Missing built-in profile: ' + id)
   return profile ?? classicRoster[0]

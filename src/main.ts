@@ -20,14 +20,7 @@ import type { Choice, Page } from './menu.ts'
 import { option, menuButtons, layer as menuLayer, pageHints } from './menu.ts'
 import { settingsScreen, keyboardScreen, assignKey, keysIndex, settingNames } from './settings-menu.ts'
 import { padGuide, guideScreen, comboLabels } from './guide.ts'
-import {
-  stageLines,
-  selectScreen,
-  stageScreen,
-  fighters,
-  victoryScreen,
-  pauseQuip,
-} from './match-screens.ts'
+import { selectScreen, stageScreen, fighters, victoryScreen, pauseQuip } from './match-screens.ts'
 import { viewport } from './viewport.ts'
 
 const pads = new Controllers()
@@ -262,11 +255,7 @@ function select(index: number) {
   if (page === 'stage') {
     view.arena = arenas[cursor]
     const caption = screen.querySelector<HTMLElement>('.stage-caption')!
-    caption.innerHTML =
-      pixel(view.arena.name, 30) +
-      '<span>' +
-      escapeText(view.arena.line ?? stageLines[view.arena.image]) +
-      '</span>'
+    caption.innerHTML = pixel(view.arena.name, 30) + '<span>' + escapeText(view.arena.line) + '</span>'
     screen
       .querySelectorAll<HTMLElement>('.stage')
       .forEach((card, i) => card.setAttribute('aria-pressed', String(i === cursor)))

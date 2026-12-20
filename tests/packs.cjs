@@ -64,12 +64,12 @@ async function test() {
     data.stages = data.stages.slice(0, 1)
     data.title = 'Liga invitada'
     data.accent = '#000000'
-    data.fighters[0].name = '純 & Sol'
-    data.fighters[0].art.alternate = 'bot-19.webp'
+    data.fighters[0].identity.name = '純 & Sol'
+    data.fighters[0].appearance.alternate = 'bot-19.webp'
     const requestStart = paths.length
     data.online = false
     data.contentVersion++
-    delete data.fighters[1].rivals
+    delete data.fighters[1].dialogue.rivals
     await p.route('**/packs/liga/game.json', (route) => route.fulfill({ json: data }))
     await p.goto(url)
     await screen(p, 'home')

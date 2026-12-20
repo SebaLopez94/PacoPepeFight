@@ -1,1062 +1,19 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "gameId": "liga",
+  "contentVersion": 2,
   "engineVersion": "1",
   "balanceVersion": 1,
-  "gameId": "liga",
-  "contentVersion": 1,
   "title": "Liga de Chatarra",
   "accent": "#7fffe3",
   "online": true,
-  "layouts": {
-    "metal": {
-      "idle": {
-        "frames": [
-          0,
-          0,
-          1,
-          1
-        ]
-      },
-      "walk": {
-        "frames": [
-          2,
-          0,
-          3,
-          1
-        ]
-      },
-      "low": {
-        "frames": [
-          4
-        ]
-      },
-      "jump": {
-        "frames": [
-          5
-        ]
-      },
-      "guard": {
-        "frames": [
-          6
-        ]
-      },
-      "hurt": {
-        "frames": [
-          7
-        ]
-      },
-      "ko": {
-        "frames": [
-          8
-        ]
-      },
-      "victory": {
-        "frames": [
-          9,
-          9,
-          10,
-          10
-        ]
-      },
-      "jab": {
-        "frames": [
-          11,
-          12,
-          11
-        ],
-        "contactFrame": 1
-      },
-      "punch": {
-        "frames": [
-          11,
-          12,
-          13,
-          12,
-          11
-        ],
-        "contactFrame": 2
-      },
-      "kick": {
-        "frames": [
-          14,
-          15,
-          14
-        ],
-        "contactFrame": 1
-      },
-      "heavy": {
-        "frames": [
-          11,
-          14,
-          16,
-          15,
-          14
-        ],
-        "contactFrame": 2
-      },
-      "grab": {
-        "frames": [
-          11,
-          17,
-          7,
-          0
-        ],
-        "contactFrame": 1
-      },
-      "slipper": {
-        "frames": [
-          11,
-          18,
-          19,
-          18,
-          0
-        ],
-        "contactFrame": 2
-      },
-      "ram": {
-        "frames": [
-          4,
-          20,
-          11
-        ],
-        "contactFrame": 1
-      },
-      "upper": {
-        "frames": [
-          4,
-          11,
-          21,
-          5,
-          0
-        ],
-        "contactFrame": 2
-      },
-      "super": {
-        "frames": [
-          4,
-          18,
-          22,
-          19,
-          11,
-          0
-        ],
-        "contactFrame": 2
-      },
-      "taunt": {
-        "frames": [
-          0,
-          23,
-          0
-        ],
-        "contactFrame": 1
-      }
-    }
-  },
-  "fighters": [
-    {
-      "id": "bot-1",
-      "name": "Voltio",
-      "short": "Voltio",
-      "combo": "Serie 1",
-      "effects": [
-        {
-          "action": "spark",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 01 · Cortocircuito",
-      "ability": "rage",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-1-face.webp",
-        "atlas": "bot-1.webp",
-        "accent": "#ff5244"
-      },
-      "intro": "Soy Voltio. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Cortocircuito",
-        "slipper": "Descarga 1"
-      },
-      "ultimate": "rush",
-      "rivals": {
-        "bot-2": [
-          "¿Otra vez tú, Tuerca?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-2",
-      "name": "Tuerca",
-      "short": "Tuerca",
-      "combo": "Serie 2",
-      "effects": [
-        {
-          "action": "rain",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 02 · Rosca pasada",
-      "ability": "steps",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-2-face.webp",
-        "atlas": "bot-2.webp",
-        "accent": "#3ec7ff"
-      },
-      "intro": "Soy Tuerca. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Rosca pasada",
-        "slipper": "Descarga 2"
-      },
-      "ultimate": "wave",
-      "rivals": {
-        "bot-3": [
-          "¿Otra vez tú, Turbina?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-3",
-      "name": "Turbina",
-      "short": "Turbina",
-      "combo": "Serie 3",
-      "effects": [
-        {
-          "action": "ring",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 03 · Viento de cara",
-      "ability": "afk",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-3-face.webp",
-        "atlas": "bot-3.webp",
-        "accent": "#a5ee39"
-      },
-      "intro": "Soy Turbina. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Viento de cara",
-        "slipper": "Descarga 3"
-      },
-      "ultimate": "barrage",
-      "rivals": {
-        "bot-4": [
-          "¿Otra vez tú, Rayo?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-4",
-      "name": "Rayo",
-      "short": "Rayo",
-      "combo": "Serie 4",
-      "effects": [
-        {
-          "action": "spark",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 04 · Tormenta seca",
-      "ability": "interest",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-4-face.webp",
-        "atlas": "bot-4.webp",
-        "accent": "#fbbe28"
-      },
-      "intro": "Soy Rayo. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Tormenta seca",
-        "slipper": "Descarga 4"
-      },
-      "ultimate": "rush",
-      "rivals": {
-        "bot-5": [
-          "¿Otra vez tú, Cobre?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-5",
-      "name": "Cobre",
-      "short": "Cobre",
-      "combo": "Serie 5",
-      "effects": [
-        {
-          "action": "rain",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 05 · Cable pelado",
-      "ability": "discipline",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-5-face.webp",
-        "atlas": "bot-5.webp",
-        "accent": "#f478ba"
-      },
-      "intro": "Soy Cobre. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Cable pelado",
-        "slipper": "Descarga 5"
-      },
-      "ultimate": "wave",
-      "rivals": {
-        "bot-6": [
-          "¿Otra vez tú, Óxido?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-6",
-      "name": "Óxido",
-      "short": "Óxido",
-      "combo": "Serie 6",
-      "effects": [
-        {
-          "action": "ring",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 06 · Desguace exprés",
-      "ability": "travel",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-6-face.webp",
-        "atlas": "bot-6.webp",
-        "accent": "#ff8124"
-      },
-      "intro": "Soy Óxido. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Desguace exprés",
-        "slipper": "Descarga 6"
-      },
-      "ultimate": "barrage",
-      "rivals": {
-        "bot-7": [
-          "¿Otra vez tú, Chispa?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-7",
-      "name": "Chispa",
-      "short": "Chispa",
-      "combo": "Serie 7",
-      "effects": [
-        {
-          "action": "spark",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 07 · Arco voltaico",
-      "ability": "patience",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-7-face.webp",
-        "atlas": "bot-7.webp",
-        "accent": "#52ffd0"
-      },
-      "intro": "Soy Chispa. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Arco voltaico",
-        "slipper": "Descarga 7"
-      },
-      "ultimate": "rush",
-      "rivals": {
-        "bot-8": [
-          "¿Otra vez tú, Cromo?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-8",
-      "name": "Cromo",
-      "short": "Cromo",
-      "combo": "Serie 8",
-      "effects": [
-        {
-          "action": "rain",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 08 · Baño de metal",
-      "ability": "diesel",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-8-face.webp",
-        "atlas": "bot-8.webp",
-        "accent": "#bea4ff"
-      },
-      "intro": "Soy Cromo. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Baño de metal",
-        "slipper": "Descarga 8"
-      },
-      "ultimate": "wave",
-      "rivals": {
-        "bot-9": [
-          "¿Otra vez tú, Bujía?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-9",
-      "name": "Bujía",
-      "short": "Bujía",
-      "combo": "Serie 9",
-      "effects": [
-        {
-          "action": "ring",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 09 · Arranque en frío",
-      "ability": "patent",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-9-face.webp",
-        "atlas": "bot-9.webp",
-        "accent": "#ffda63"
-      },
-      "intro": "Soy Bujía. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Arranque en frío",
-        "slipper": "Descarga 9"
-      },
-      "ultimate": "barrage",
-      "rivals": {
-        "bot-10": [
-          "¿Otra vez tú, Níquel?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-10",
-      "name": "Níquel",
-      "short": "Níquel",
-      "combo": "Serie 10",
-      "effects": [
-        {
-          "action": "spark",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 10 · Cambio suelto",
-      "ability": "chamuyo",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-10-face.webp",
-        "atlas": "bot-10.webp",
-        "accent": "#6abbfd"
-      },
-      "intro": "Soy Níquel. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Cambio suelto",
-        "slipper": "Descarga 10"
-      },
-      "ultimate": "rush",
-      "rivals": {
-        "bot-11": [
-          "¿Otra vez tú, Bobina?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-11",
-      "name": "Bobina",
-      "short": "Bobina",
-      "combo": "Serie 11",
-      "effects": [
-        {
-          "action": "rain",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 11 · Campo magnético",
-      "ability": "rage",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-11-face.webp",
-        "atlas": "bot-11.webp",
-        "accent": "#fd807e"
-      },
-      "intro": "Soy Bobina. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Campo magnético",
-        "slipper": "Descarga 11"
-      },
-      "ultimate": "wave",
-      "rivals": {
-        "bot-12": [
-          "¿Otra vez tú, Fusible?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-12",
-      "name": "Fusible",
-      "short": "Fusible",
-      "combo": "Serie 12",
-      "effects": [
-        {
-          "action": "ring",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 12 · Sobrecarga",
-      "ability": "steps",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-12-face.webp",
-        "atlas": "bot-12.webp",
-        "accent": "#c3e545"
-      },
-      "intro": "Soy Fusible. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Sobrecarga",
-        "slipper": "Descarga 12"
-      },
-      "ultimate": "barrage",
-      "rivals": {
-        "bot-13": [
-          "¿Otra vez tú, Trinquete?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-13",
-      "name": "Trinquete",
-      "short": "Trinqui",
-      "combo": "Serie 13",
-      "effects": [
-        {
-          "action": "spark",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 13 · Llave maestra",
-      "ability": "afk",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-13-face.webp",
-        "atlas": "bot-13.webp",
-        "accent": "#41dee3"
-      },
-      "intro": "Soy Trinquete. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Llave maestra",
-        "slipper": "Descarga 13"
-      },
-      "ultimate": "rush",
-      "rivals": {
-        "bot-14": [
-          "¿Otra vez tú, Titanio?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-14",
-      "name": "Titanio",
-      "short": "Titanio",
-      "combo": "Serie 14",
-      "effects": [
-        {
-          "action": "rain",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 14 · Blindaje total",
-      "ability": "interest",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-14-face.webp",
-        "atlas": "bot-14.webp",
-        "accent": "#fa4d99"
-      },
-      "intro": "Soy Titanio. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Blindaje total",
-        "slipper": "Descarga 14"
-      },
-      "ultimate": "wave",
-      "rivals": {
-        "bot-15": [
-          "¿Otra vez tú, Pistón?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-15",
-      "name": "Pistón",
-      "short": "Pistón",
-      "combo": "Serie 15",
-      "effects": [
-        {
-          "action": "ring",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 15 · Punto muerto",
-      "ability": "discipline",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-15-face.webp",
-        "atlas": "bot-15.webp",
-        "accent": "#a5bada"
-      },
-      "intro": "Soy Pistón. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Punto muerto",
-        "slipper": "Descarga 15"
-      },
-      "ultimate": "barrage",
-      "rivals": {
-        "bot-16": [
-          "¿Otra vez tú, Dinamo?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-16",
-      "name": "Dinamo",
-      "short": "Dinamo",
-      "combo": "Serie 16",
-      "effects": [
-        {
-          "action": "spark",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 16 · Corriente alterna",
-      "ability": "travel",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-16-face.webp",
-        "atlas": "bot-16.webp",
-        "accent": "#f89733"
-      },
-      "intro": "Soy Dinamo. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Corriente alterna",
-        "slipper": "Descarga 16"
-      },
-      "ultimate": "rush",
-      "rivals": {
-        "bot-17": [
-          "¿Otra vez tú, Remache?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-17",
-      "name": "Remache",
-      "short": "Remache",
-      "combo": "Serie 17",
-      "effects": [
-        {
-          "action": "rain",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 17 · Prensa de choque",
-      "ability": "patience",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-17-face.webp",
-        "atlas": "bot-17.webp",
-        "accent": "#3cb5fc"
-      },
-      "intro": "Soy Remache. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Prensa de choque",
-        "slipper": "Descarga 17"
-      },
-      "ultimate": "wave",
-      "rivals": {
-        "bot-18": [
-          "¿Otra vez tú, Palanca?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-18",
-      "name": "Palanca",
-      "short": "Palanca",
-      "combo": "Serie 18",
-      "effects": [
-        {
-          "action": "ring",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 18 · Fuerza bruta",
-      "ability": "diesel",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-18-face.webp",
-        "atlas": "bot-18.webp",
-        "accent": "#d384ff"
-      },
-      "intro": "Soy Palanca. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Fuerza bruta",
-        "slipper": "Descarga 18"
-      },
-      "ultimate": "barrage",
-      "rivals": {
-        "bot-19": [
-          "¿Otra vez tú, Cobalto?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-19",
-      "name": "Cobalto",
-      "short": "Cobalto",
-      "combo": "Serie 19",
-      "effects": [
-        {
-          "action": "spark",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 19 · Núcleo azul",
-      "ability": "patent",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-19-face.webp",
-        "atlas": "bot-19.webp",
-        "accent": "#687bff"
-      },
-      "intro": "Soy Cobalto. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Núcleo azul",
-        "slipper": "Descarga 19"
-      },
-      "ultimate": "rush",
-      "rivals": {
-        "bot-20": [
-          "¿Otra vez tú, Nitro?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    },
-    {
-      "id": "bot-20",
-      "name": "Nitro",
-      "short": "Nitro",
-      "combo": "Serie 20",
-      "effects": [
-        {
-          "action": "rain",
-          "at": 0,
-          "duration": 25
-        },
-        {
-          "action": "ring",
-          "at": 10,
-          "duration": 20,
-          "color": "#fdf3be"
-        }
-      ],
-      "title": "Serie 20 · Última vuelta",
-      "ability": "chamuyo",
-      "layout": "metal",
-      "art": {
-        "portrait": "bot-20-face.webp",
-        "atlas": "bot-20.webp",
-        "accent": "#f35246"
-      },
-      "intro": "Soy Nitro. ¿Has traído la garantía?",
-      "win": "Al desguace con ese cacharro.",
-      "lose": "Era el cable. Seguro.",
-      "taunts": [
-        "Te falta un tornillo.",
-        "¿Te has quedado sin pilas?"
-      ],
-      "attacks": {
-        "super": "Última vuelta",
-        "slipper": "Descarga 20"
-      },
-      "ultimate": "wave",
-      "rivals": {
-        "bot-1": [
-          "¿Otra vez tú, Voltio?",
-          "Te voy a dejar para piezas."
-        ]
-      }
-    }
-  ],
   "stages": [
     {
       "image": "malpica",
+      "name": "Circuito neón",
+      "place": "La nave",
+      "time": "03:00",
+      "line": "A ver quién aguanta hasta que salten los plomos.",
       "background": "yard.webp",
       "wide": "yard-wide.webp",
       "ambient": false,
@@ -1065,11 +22,7 @@
         "width": 48,
         "height": 44,
         "period": 19
-      },
-      "name": "Circuito neón",
-      "place": "La nave",
-      "time": "03:00",
-      "line": "A ver quién aguanta hasta que salten los plomos."
+      }
     },
     {
       "image": "islantilla",
@@ -1077,6 +30,1077 @@
       "place": "El espigón",
       "time": "Ocaso",
       "line": "Salitre, arena y tres años sin pasar la ITV."
+    }
+  ],
+  "layouts": {
+    "metal": {
+      "idle": {
+        "frames": [0, 0, 1, 1]
+      },
+      "walk": {
+        "frames": [2, 0, 3, 1]
+      },
+      "low": {
+        "frames": [4]
+      },
+      "jump": {
+        "frames": [5]
+      },
+      "guard": {
+        "frames": [6]
+      },
+      "hurt": {
+        "frames": [7]
+      },
+      "ko": {
+        "frames": [8]
+      },
+      "victory": {
+        "frames": [9, 9, 10, 10]
+      },
+      "jab": {
+        "frames": [11, 12, 11],
+        "contactFrame": 1
+      },
+      "punch": {
+        "frames": [11, 12, 13, 12, 11],
+        "contactFrame": 2
+      },
+      "kick": {
+        "frames": [14, 15, 14],
+        "contactFrame": 1
+      },
+      "heavy": {
+        "frames": [11, 14, 16, 15, 14],
+        "contactFrame": 2
+      },
+      "grab": {
+        "frames": [11, 17, 7, 0],
+        "contactFrame": 1
+      },
+      "special": {
+        "frames": [11, 18, 19, 18, 0],
+        "contactFrame": 2
+      },
+      "dashAttack": {
+        "frames": [4, 20, 11],
+        "contactFrame": 1
+      },
+      "uppercut": {
+        "frames": [4, 11, 21, 5, 0],
+        "contactFrame": 2
+      },
+      "ultimate": {
+        "frames": [4, 18, 22, 19, 11, 0],
+        "contactFrame": 2
+      },
+      "taunt": {
+        "frames": [0, 23, 0],
+        "contactFrame": 1
+      }
+    }
+  },
+  "fighters": [
+    {
+      "id": "bot-1",
+      "identity": {
+        "name": "Voltio",
+        "title": "Serie 01 · Cortocircuito"
+      },
+      "appearance": {
+        "portrait": "bot-1-face.webp",
+        "atlas": "bot-1.webp",
+        "layout": "metal",
+        "accent": "#ff5244",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "rage",
+        "ultimate": "rush",
+        "combo": "Serie 1"
+      },
+      "dialogue": {
+        "intro": "Soy Voltio. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-2": {
+            "opening": "¿Otra vez tú, Tuerca?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 1",
+        "ultimate": "Cortocircuito"
+      }
+    },
+    {
+      "id": "bot-2",
+      "identity": {
+        "name": "Tuerca",
+        "title": "Serie 02 · Rosca pasada"
+      },
+      "appearance": {
+        "portrait": "bot-2-face.webp",
+        "atlas": "bot-2.webp",
+        "layout": "metal",
+        "accent": "#3ec7ff",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "steps",
+        "ultimate": "wave",
+        "combo": "Serie 2"
+      },
+      "dialogue": {
+        "intro": "Soy Tuerca. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-3": {
+            "opening": "¿Otra vez tú, Turbina?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 2",
+        "ultimate": "Rosca pasada"
+      }
+    },
+    {
+      "id": "bot-3",
+      "identity": {
+        "name": "Turbina",
+        "title": "Serie 03 · Viento de cara"
+      },
+      "appearance": {
+        "portrait": "bot-3-face.webp",
+        "atlas": "bot-3.webp",
+        "layout": "metal",
+        "accent": "#a5ee39",
+        "effects": [
+          {
+            "action": "ring",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "afk",
+        "ultimate": "barrage",
+        "combo": "Serie 3"
+      },
+      "dialogue": {
+        "intro": "Soy Turbina. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-4": {
+            "opening": "¿Otra vez tú, Rayo?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 3",
+        "ultimate": "Viento de cara"
+      }
+    },
+    {
+      "id": "bot-4",
+      "identity": {
+        "name": "Rayo",
+        "title": "Serie 04 · Tormenta seca"
+      },
+      "appearance": {
+        "portrait": "bot-4-face.webp",
+        "atlas": "bot-4.webp",
+        "layout": "metal",
+        "accent": "#fbbe28",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "interest",
+        "ultimate": "rush",
+        "combo": "Serie 4"
+      },
+      "dialogue": {
+        "intro": "Soy Rayo. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-5": {
+            "opening": "¿Otra vez tú, Cobre?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 4",
+        "ultimate": "Tormenta seca"
+      }
+    },
+    {
+      "id": "bot-5",
+      "identity": {
+        "name": "Cobre",
+        "title": "Serie 05 · Cable pelado"
+      },
+      "appearance": {
+        "portrait": "bot-5-face.webp",
+        "atlas": "bot-5.webp",
+        "layout": "metal",
+        "accent": "#f478ba",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "discipline",
+        "ultimate": "wave",
+        "combo": "Serie 5"
+      },
+      "dialogue": {
+        "intro": "Soy Cobre. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-6": {
+            "opening": "¿Otra vez tú, Óxido?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 5",
+        "ultimate": "Cable pelado"
+      }
+    },
+    {
+      "id": "bot-6",
+      "identity": {
+        "name": "Óxido",
+        "title": "Serie 06 · Desguace exprés"
+      },
+      "appearance": {
+        "portrait": "bot-6-face.webp",
+        "atlas": "bot-6.webp",
+        "layout": "metal",
+        "accent": "#ff8124",
+        "effects": [
+          {
+            "action": "ring",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "travel",
+        "ultimate": "barrage",
+        "combo": "Serie 6"
+      },
+      "dialogue": {
+        "intro": "Soy Óxido. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-7": {
+            "opening": "¿Otra vez tú, Chispa?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 6",
+        "ultimate": "Desguace exprés"
+      }
+    },
+    {
+      "id": "bot-7",
+      "identity": {
+        "name": "Chispa",
+        "title": "Serie 07 · Arco voltaico"
+      },
+      "appearance": {
+        "portrait": "bot-7-face.webp",
+        "atlas": "bot-7.webp",
+        "layout": "metal",
+        "accent": "#52ffd0",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "patience",
+        "ultimate": "rush",
+        "combo": "Serie 7"
+      },
+      "dialogue": {
+        "intro": "Soy Chispa. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-8": {
+            "opening": "¿Otra vez tú, Cromo?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 7",
+        "ultimate": "Arco voltaico"
+      }
+    },
+    {
+      "id": "bot-8",
+      "identity": {
+        "name": "Cromo",
+        "title": "Serie 08 · Baño de metal"
+      },
+      "appearance": {
+        "portrait": "bot-8-face.webp",
+        "atlas": "bot-8.webp",
+        "layout": "metal",
+        "accent": "#bea4ff",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "diesel",
+        "ultimate": "wave",
+        "combo": "Serie 8"
+      },
+      "dialogue": {
+        "intro": "Soy Cromo. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-9": {
+            "opening": "¿Otra vez tú, Bujía?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 8",
+        "ultimate": "Baño de metal"
+      }
+    },
+    {
+      "id": "bot-9",
+      "identity": {
+        "name": "Bujía",
+        "title": "Serie 09 · Arranque en frío"
+      },
+      "appearance": {
+        "portrait": "bot-9-face.webp",
+        "atlas": "bot-9.webp",
+        "layout": "metal",
+        "accent": "#ffda63",
+        "effects": [
+          {
+            "action": "ring",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "patent",
+        "ultimate": "barrage",
+        "combo": "Serie 9"
+      },
+      "dialogue": {
+        "intro": "Soy Bujía. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-10": {
+            "opening": "¿Otra vez tú, Níquel?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 9",
+        "ultimate": "Arranque en frío"
+      }
+    },
+    {
+      "id": "bot-10",
+      "identity": {
+        "name": "Níquel",
+        "title": "Serie 10 · Cambio suelto"
+      },
+      "appearance": {
+        "portrait": "bot-10-face.webp",
+        "atlas": "bot-10.webp",
+        "layout": "metal",
+        "accent": "#6abbfd",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "chamuyo",
+        "ultimate": "rush",
+        "combo": "Serie 10"
+      },
+      "dialogue": {
+        "intro": "Soy Níquel. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-11": {
+            "opening": "¿Otra vez tú, Bobina?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 10",
+        "ultimate": "Cambio suelto"
+      }
+    },
+    {
+      "id": "bot-11",
+      "identity": {
+        "name": "Bobina",
+        "title": "Serie 11 · Campo magnético"
+      },
+      "appearance": {
+        "portrait": "bot-11-face.webp",
+        "atlas": "bot-11.webp",
+        "layout": "metal",
+        "accent": "#fd807e",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "rage",
+        "ultimate": "wave",
+        "combo": "Serie 11"
+      },
+      "dialogue": {
+        "intro": "Soy Bobina. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-12": {
+            "opening": "¿Otra vez tú, Fusible?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 11",
+        "ultimate": "Campo magnético"
+      }
+    },
+    {
+      "id": "bot-12",
+      "identity": {
+        "name": "Fusible",
+        "title": "Serie 12 · Sobrecarga"
+      },
+      "appearance": {
+        "portrait": "bot-12-face.webp",
+        "atlas": "bot-12.webp",
+        "layout": "metal",
+        "accent": "#c3e545",
+        "effects": [
+          {
+            "action": "ring",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "steps",
+        "ultimate": "barrage",
+        "combo": "Serie 12"
+      },
+      "dialogue": {
+        "intro": "Soy Fusible. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-13": {
+            "opening": "¿Otra vez tú, Trinquete?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 12",
+        "ultimate": "Sobrecarga"
+      }
+    },
+    {
+      "id": "bot-13",
+      "identity": {
+        "name": "Trinquete",
+        "shortName": "Trinqui",
+        "title": "Serie 13 · Llave maestra"
+      },
+      "appearance": {
+        "portrait": "bot-13-face.webp",
+        "atlas": "bot-13.webp",
+        "layout": "metal",
+        "accent": "#41dee3",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "afk",
+        "ultimate": "rush",
+        "combo": "Serie 13"
+      },
+      "dialogue": {
+        "intro": "Soy Trinquete. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-14": {
+            "opening": "¿Otra vez tú, Titanio?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 13",
+        "ultimate": "Llave maestra"
+      }
+    },
+    {
+      "id": "bot-14",
+      "identity": {
+        "name": "Titanio",
+        "title": "Serie 14 · Blindaje total"
+      },
+      "appearance": {
+        "portrait": "bot-14-face.webp",
+        "atlas": "bot-14.webp",
+        "layout": "metal",
+        "accent": "#fa4d99",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "interest",
+        "ultimate": "wave",
+        "combo": "Serie 14"
+      },
+      "dialogue": {
+        "intro": "Soy Titanio. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-15": {
+            "opening": "¿Otra vez tú, Pistón?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 14",
+        "ultimate": "Blindaje total"
+      }
+    },
+    {
+      "id": "bot-15",
+      "identity": {
+        "name": "Pistón",
+        "title": "Serie 15 · Punto muerto"
+      },
+      "appearance": {
+        "portrait": "bot-15-face.webp",
+        "atlas": "bot-15.webp",
+        "layout": "metal",
+        "accent": "#a5bada",
+        "effects": [
+          {
+            "action": "ring",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "discipline",
+        "ultimate": "barrage",
+        "combo": "Serie 15"
+      },
+      "dialogue": {
+        "intro": "Soy Pistón. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-16": {
+            "opening": "¿Otra vez tú, Dinamo?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 15",
+        "ultimate": "Punto muerto"
+      }
+    },
+    {
+      "id": "bot-16",
+      "identity": {
+        "name": "Dinamo",
+        "title": "Serie 16 · Corriente alterna"
+      },
+      "appearance": {
+        "portrait": "bot-16-face.webp",
+        "atlas": "bot-16.webp",
+        "layout": "metal",
+        "accent": "#f89733",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "travel",
+        "ultimate": "rush",
+        "combo": "Serie 16"
+      },
+      "dialogue": {
+        "intro": "Soy Dinamo. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-17": {
+            "opening": "¿Otra vez tú, Remache?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 16",
+        "ultimate": "Corriente alterna"
+      }
+    },
+    {
+      "id": "bot-17",
+      "identity": {
+        "name": "Remache",
+        "title": "Serie 17 · Prensa de choque"
+      },
+      "appearance": {
+        "portrait": "bot-17-face.webp",
+        "atlas": "bot-17.webp",
+        "layout": "metal",
+        "accent": "#3cb5fc",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "patience",
+        "ultimate": "wave",
+        "combo": "Serie 17"
+      },
+      "dialogue": {
+        "intro": "Soy Remache. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-18": {
+            "opening": "¿Otra vez tú, Palanca?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 17",
+        "ultimate": "Prensa de choque"
+      }
+    },
+    {
+      "id": "bot-18",
+      "identity": {
+        "name": "Palanca",
+        "title": "Serie 18 · Fuerza bruta"
+      },
+      "appearance": {
+        "portrait": "bot-18-face.webp",
+        "atlas": "bot-18.webp",
+        "layout": "metal",
+        "accent": "#d384ff",
+        "effects": [
+          {
+            "action": "ring",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "diesel",
+        "ultimate": "barrage",
+        "combo": "Serie 18"
+      },
+      "dialogue": {
+        "intro": "Soy Palanca. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-19": {
+            "opening": "¿Otra vez tú, Cobalto?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 18",
+        "ultimate": "Fuerza bruta"
+      }
+    },
+    {
+      "id": "bot-19",
+      "identity": {
+        "name": "Cobalto",
+        "title": "Serie 19 · Núcleo azul"
+      },
+      "appearance": {
+        "portrait": "bot-19-face.webp",
+        "atlas": "bot-19.webp",
+        "layout": "metal",
+        "accent": "#687bff",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "patent",
+        "ultimate": "rush",
+        "combo": "Serie 19"
+      },
+      "dialogue": {
+        "intro": "Soy Cobalto. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-20": {
+            "opening": "¿Otra vez tú, Nitro?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 19",
+        "ultimate": "Núcleo azul"
+      }
+    },
+    {
+      "id": "bot-20",
+      "identity": {
+        "name": "Nitro",
+        "title": "Serie 20 · Última vuelta"
+      },
+      "appearance": {
+        "portrait": "bot-20-face.webp",
+        "atlas": "bot-20.webp",
+        "layout": "metal",
+        "accent": "#f35246",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 25
+          },
+          {
+            "action": "ring",
+            "at": 10,
+            "duration": 20,
+            "color": "#fdf3be"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "chamuyo",
+        "ultimate": "wave",
+        "combo": "Serie 20"
+      },
+      "dialogue": {
+        "intro": "Soy Nitro. ¿Has traído la garantía?",
+        "victory": "Al desguace con ese cacharro.",
+        "defeat": "Era el cable. Seguro.",
+        "taunts": [
+          "Te falta un tornillo.",
+          "¿Te has quedado sin pilas?"
+        ],
+        "rivals": {
+          "bot-1": {
+            "opening": "¿Otra vez tú, Voltio?",
+            "reply": "Te voy a dejar para piezas."
+          }
+        }
+      },
+      "attackNames": {
+        "special": "Descarga 20",
+        "ultimate": "Última vuelta"
+      }
     }
   ]
 }

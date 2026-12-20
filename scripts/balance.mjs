@@ -2,14 +2,14 @@
 // seeds, so the two fighters face the same mix of pressure, zoning and guard.
 import { Match } from '../src/combat.ts'
 import { defaults, input, rules } from '../src/content.ts'
-import { readFileSync } from 'node:fs'
-import { parsePack, compilePack } from '../src/packs.ts'
+import { readGameFile } from './manifest.mjs'
+import { compilePack } from '../src/packs.ts'
 import { roster as original } from '../src/roster.ts'
 import { comboButtons } from '../src/styles.ts'
 import { breakCost, cancelCost, chargeReady } from '../src/techniques.ts'
 
 const path = process.argv.find((arg) => arg.startsWith('--game='))?.slice(7)
-const roster = path ? compilePack(parsePack(JSON.parse(readFileSync(path, 'utf8')))).fighters : original
+const roster = path ? compilePack(readGameFile(path)).fighters : original
 const args = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
 const seeds = Number(args[0] ?? 36)
 const offset = Number(args[1] ?? 0)

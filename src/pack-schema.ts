@@ -1,5 +1,5 @@
 import schema from '../contracts/game.schema.json' with { type: 'json' }
-import type { Ability, Attack, Profile } from './content.ts'
+import type { Ability } from './content.ts'
 
 export const gameIdPattern = new RegExp(schema.properties.gameId.pattern)
 const patterns = new Map<string, RegExp>()
@@ -18,7 +18,7 @@ export type GameStage = {
   name: string
   place: string
   time: string
-  line?: string
+  line: string
   background?: string
   wide?: string
   late?: string
@@ -36,29 +36,54 @@ export type SpriteSpec = {
   accent: string
   projectile?: string
 }
-type PackFighter = {
+export type Exchange = { opening: string; reply: string }
+export type AttackName =
+  | 'jab'
+  | 'punch'
+  | 'kick'
+  | 'heavy'
+  | 'grab'
+  | 'special'
+  | 'dashAttack'
+  | 'uppercut'
+  | 'ultimate'
+  | 'taunt'
+export type PackFighter = {
   id: string
-  name: string
-  short?: string
-  title: string
-  intro: string
-  win: string
-  lose?: string
-  taunts: string[]
-  rivals?: Profile['rivals']
-  attacks: Partial<Record<Attack, string>>
-  ability: Ability
-  passive?: string
-  combo?: string
-  payoff?: string
-  block?: string
-  effects?: EffectCue[]
-  ultimate?: 'rush' | 'wave' | 'barrage'
-  art: { portrait: string; atlas: string; alternate?: string; projectile?: string; accent: string }
-  layout: string
+  identity: { name: string; shortName?: string; title: string }
+  appearance: {
+    portrait: string
+    atlas: string
+    alternate?: string
+    projectile?: string
+    layout: string
+    accent: string
+    effects?: EffectCue[]
+  }
+  combat: {
+    ability: Ability
+    ultimate?: 'rush' | 'wave' | 'barrage'
+    passive?: string
+    combo?: string
+    payoff?: string
+    block?: string
+  }
+  dialogue: {
+    intro: string
+    victory: string
+    defeat?: string
+    taunts: string[]
+    rivals?: Record<string, Exchange>
+  }
+  attackNames: Partial<Record<AttackName, string>> & { special: string; ultimate: string }
+}
+type ArcadeLayout = { arcadeRows: 8 | 10 }
+type Layout = SpriteSpec['clips'] | ArcadeLayout
+export function isArcade(layout: Layout): layout is ArcadeLayout {
+  return typeof layout.arcadeRows === 'number'
 }
 export type GamePack = {
-  schemaVersion: number
+  schemaVersion: 2
   engineVersion: string
   balanceVersion: number
   gameId: string
@@ -69,7 +94,7 @@ export type GamePack = {
   cover?: string
   coverWide?: string
   logo?: string
-  layouts: Record<string, SpriteSpec['clips']>
+  layouts: Record<string, Layout>
   fighters: PackFighter[]
   stages: GameStage[]
 }
@@ -78,6 +103,8 @@ export type GamePack = {
 // The same check runs in the browser, offline builder and publishing CLI.
 type Rule = {
   $ref?: string
+  propertyNames?: Rule
+  oneOf?: Rule[]
   type?: string
   const?: unknown
   enum?: unknown[]
@@ -93,30 +120,44 @@ type Rule = {
   required?: string[]
   additionalProperties?: boolean | Rule
 }
+class InvalidContent extends Error {}
 function invalid(path: string): never {
-  throw new Error('Contenido no válido en ' + path)
+  throw new InvalidContent('Contenido no válido en ' + path)
 }
 function check(rule: Rule, value: unknown, path: string): void {
   if (rule.$ref) return check(schema.$defs[rule.$ref.slice(8) as keyof typeof schema.$defs], value, path)
+  if (rule.oneOf) {
+    let matches = 0
+    for (const variant of rule.oneOf) {
+      try {
+        check(variant, value, path)
+        matches++
+      } catch (error) {
+        if (!(error instanceof InvalidContent)) throw error
+      }
+    }
+    if (matches !== 1) invalid(path)
+  }
   if ('const' in rule && rule.const !== value) invalid(path)
   if (rule.enum && !rule.enum.includes(value)) invalid(path)
   switch (rule.type) {
-    case 'string':
+    case 'string': {
+      if (typeof value !== 'string' || !value.trim()) invalid(path)
+      const length = Array.from(value).length
       if (
-        typeof value !== 'string' ||
-        !value.trim() ||
-        value.length < (rule.minLength ?? 0) ||
-        value.length > (rule.maxLength ?? 128) ||
+        length < (rule.minLength ?? 0) ||
+        length > (rule.maxLength ?? 128) ||
         (rule.pattern && !matches(rule.pattern, value))
       )
         invalid(path)
       break
+    }
     case 'integer':
       if (
         typeof value !== 'number' ||
         !Number.isSafeInteger(value) ||
-        value < rule.minimum! ||
-        value > rule.maximum!
+        (rule.minimum !== undefined && value < rule.minimum) ||
+        (rule.maximum !== undefined && value > rule.maximum)
       )
         invalid(path)
       break
@@ -139,6 +180,7 @@ function check(rule: Rule, value: unknown, path: string): void {
           k === 'prototype'
         )
           invalid(field)
+        if (rule.propertyNames) check(rule.propertyNames, k, field)
         const child =
           rule.properties && Object.hasOwn(rule.properties, k)
             ? rule.properties[k]
@@ -149,10 +191,12 @@ function check(rule: Rule, value: unknown, path: string): void {
   }
 }
 
-export function parsePack(data: unknown): GamePack {
+// Only the repository's built-in game can use engine-owned arcade animation sheets.
+export function parsePack(data: unknown, source: 'portable' | 'builtin' = 'portable'): GamePack {
+  const builtin = source === 'builtin'
   check(schema, data, 'game')
   const game = data as GamePack
-  if (game.gameId === 'paco' || game.gameId === 'current') invalid('gameId reservado')
+  if ((game.gameId === 'paco') !== builtin || game.gameId === 'current') invalid('gameId reservado')
   const ids = new Set(game.fighters.map((f) => f.id))
   if (ids.size !== game.fighters.length) invalid('fighters.id duplicado')
   if (new Set(game.stages.map((s) => s.image)).size !== game.stages.length)
@@ -162,11 +206,22 @@ export function parsePack(data: unknown): GamePack {
   if (game.coverWide && !game.cover) invalid('cover')
   for (const f of game.fighters) {
     if (Object.hasOwn(Object.prototype, f.id) || f.id === 'prototype') invalid(f.id + '.id')
-    if (!Object.hasOwn(game.layouts, f.layout)) invalid(f.id + '.layout')
-    for (const id of Object.keys(f.rivals ?? {})) if (!ids.has(id)) invalid(f.id + '.rivals.' + id)
+    if (!Object.hasOwn(game.layouts, f.appearance.layout)) invalid(f.id + '.appearance.layout')
+    if (builtin) {
+      const art = f.appearance
+      // The native renderer uses flat WebP keys and its own effect sheets.
+      if (![art.portrait, art.atlas, art.alternate].every((file) => file && /^[\w-]+\.webp$/.test(file)))
+        invalid(f.id + '.appearance')
+      if (art.projectile || art.effects || f.combat.block) invalid(f.id + '.arcade')
+    }
+    for (const id of Object.keys(f.dialogue.rivals ?? {}))
+      if (!ids.has(id)) invalid(f.id + '.dialogue.rivals.' + id)
   }
-  for (const [name, layout] of Object.entries(game.layouts))
+  for (const [name, layout] of Object.entries(game.layouts)) {
+    if (isArcade(layout) !== builtin) invalid('layouts.' + name)
+    if (isArcade(layout)) continue
     for (const [key, clip] of Object.entries(layout))
       if ((clip.contactFrame ?? 0) >= clip.frames.length) invalid(name + '.' + key + '.contactFrame')
+  }
   return game
 }

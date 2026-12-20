@@ -9,6 +9,7 @@ Con Node 24 o superior y las dependencias del proyecto instaladas, ejecuta `npm 
 | Comando | Resultado |
 | --- | --- |
 | `npm run validate:game -- content/liga` | Revisa el manifiesto, las referencias, los formatos, las dimensiones y la transparencia de las poses utilizadas. |
+| `npm run validate:game -- content/paco` | Valida el original y comprueba los retratos y las dos paletas de cada personaje en `assets/`. Usa `npm run check:art` para comprobar las celdas arcade. |
 | `npm run build:game -- content/liga` | Valida los archivos y genera `PacoPepeFights-liga.html` para jugar sin conexión. El online necesita el servidor. |
 | `npm run build` | Genera el original en `dist/index.html` y el jugador común en `dist/play/` sin publicar los directorios de los clientes. |
 | `npm run check:packs` | Compila y prueba la demo en Chrome, con un invitado móvil emulado, dos repartos y una respuesta inválida. |
@@ -17,12 +18,71 @@ Con Node 24 o superior y las dependencias del proyecto instaladas, ejecuta `npm 
 ## Crear otro juego
 
 1. Copia [content/liga](content/liga) en una carpeta de trabajo. Cambia `gameId` por un identificador en minúsculas, por ejemplo `los-del-bar`. Los identificadores `current` y `paco` están reservados. Personaliza `title`, `accent`, `online` y, si quieres, `logo`, `cover` y `coverWide`. Si omites la portada, el motor usa el primer fondo.
-2. Define de 2 a 20 luchadores con identificadores únicos. Si eliminas alguno, borra también sus referencias en `rivals`. Los textos de entrada, provocación, victoria, derrota y ataques son independientes de la mecánica. Elige un valor de `ability` del [catálogo](contracts/kits.json) y, opcionalmente, una definitiva `rush`, `wave` o `barrage`. Los números de daño y tiempos están en el motor.
-3. Declara un retrato y una hoja de sprites en `art`. Son tres columnas de celdas transparentes de 224 × 224 píxeles. La primera celda es la 0 y se lee por filas. La última fila referenciada determina la altura del archivo. Cada `layout` puede compartirse. `contactFrame` es el índice dentro de la secuencia del ataque que se mantiene durante la ventana activa. Puedes añadir una segunda paleta, un proyectil y efectos de definitiva.
+2. Define de 2 a 20 luchadores con identificadores únicos. Si eliminas alguno, borra también sus referencias en `dialogue.rivals`. Elige una `combat.ability` del [catálogo](contracts/kits.json) y, opcionalmente, una `combat.ultimate` de tipo `rush`, `wave` o `barrage`. El motor fija el daño y los tiempos.
+3. Declara el retrato y la hoja de sprites en `appearance`. El atlas tiene tres columnas de celdas transparentes de 224 × 224 píxeles. La primera celda es la 0 y se lee por filas. La última fila referenciada determina la altura del archivo. Varios luchadores pueden compartir el mismo `appearance.layout`. Puedes añadir una segunda paleta, un proyectil y efectos de definitiva.
 4. Escoge de uno a cuatro escenarios. Cada clave `image` se usa una sola vez. Puedes sustituir el fondo con `background`, `wide`, `late` y `wideLate`, elegir música y desactivar los adornos originales con `ambient: false`. La demo incluye un objeto animado en `event`.
 5. Ejecuta el validador sobre tu carpeta antes de distribuirla. Para una prueba web local copia solo el manifiesto y los gráficos referenciados a `dist/packs/los-del-bar/` y abre [el nuevo juego](http://127.0.0.1:4173/play/?pack=los-del-bar). La ruta local de `liga` lee directamente de `content/liga`.
 
-El [esquema JSON](contracts/game.schema.json) define campos y límites. [src/pack-schema.ts](src/pack-schema.ts) comprueba además las relaciones. [src/packs.ts](src/packs.ts) crea los perfiles y selecciona los recursos compartidos. [src/assets.ts](src/assets.ts) resuelve los archivos y carga las hojas de los luchadores seleccionados. [src/atlas.ts](src/atlas.ts) dibuja sus movimientos. El [reparto original](content/paco/game.json) usa un formato interno con animaciones específicas. Para un cliente nuevo toma como plantilla [el manifiesto de la demo](content/liga/game.json).
+## Formato de un luchador
+
+El [original](content/paco/game.json) y la [demo](content/liga/game.json) comparten el [esquema JSON v2](contracts/game.schema.json). Ambos usan `schemaVersion: 2`, `engineVersion: "1"` y `balanceVersion: 1`. Cada juego tiene su propia `contentVersion`. El motor solo acepta v2.
+
+Este objeto puede sustituir al primer elemento de `fighters` en la demo. Usa la animación compartida `metal` y un diálogo con `bot-2`.
+
+```json
+{
+  "id": "bot-1",
+  "identity": {
+    "name": "Voltio",
+    "title": "Serie 01 · Cortocircuito"
+  },
+  "appearance": {
+    "portrait": "bot-1-face.webp",
+    "atlas": "bot-1.webp",
+    "layout": "metal",
+    "accent": "#ff5244"
+  },
+  "combat": {
+    "ability": "rage",
+    "ultimate": "rush",
+    "combo": "Serie 1"
+  },
+  "dialogue": {
+    "intro": "Soy Voltio. ¿Has traído la garantía?",
+    "victory": "Al desguace con ese cacharro.",
+    "defeat": "Era el cable. Seguro.",
+    "taunts": ["Te falta un tornillo.", "¿Te has quedado sin pilas?"],
+    "rivals": {
+      "bot-2": {
+        "opening": "¿Otra vez tú, Tuerca?",
+        "reply": "Te voy a dejar para piezas."
+      }
+    }
+  },
+  "attackNames": {
+    "special": "Descarga 1",
+    "ultimate": "Cortocircuito"
+  }
+}
+```
+
+Si omites `identity.shortName`, el selector utiliza los diez primeros caracteres del nombre. En los diálogos, el luchador dice `opening` y el rival contesta con `reply`. El campo `combat.ultimate` selecciona la mecánica y `attackNames.ultimate` indica el nombre que verá el jugador.
+
+### Cambios desde v1
+
+| Claves anteriores | Claves de v2 |
+|---|---|
+| `name`, `short`, `title` | `identity.name`, `identity.shortName`, `identity.title` |
+| `art`, `layout`, `effects` | `appearance` reúne archivos, `layout` y `effects` |
+| `ability`, `ultimate`, `passive`, `combo`, `payoff`, `block` | Se agrupan bajo `combat` |
+| `intro`, `win`, `lose`, `taunts` | `dialogue.intro`, `dialogue.victory`, `dialogue.defeat`, `dialogue.taunts` |
+| `rivals[id]` con dos frases | `dialogue.rivals[id]` con `opening` y `reply` |
+| `attacks` | `attackNames`, con `special` y `ultimate` obligatorios |
+| `slipper`, `ram`, `upper`, `super` | `special`, `dashAttack`, `uppercut`, `ultimate` en los nombres y los clips de `layouts` |
+
+En `"jab": { "frames": [11, 12, 11], "contactFrame": 1 }`, el índice 1 mantiene la celda 12 durante la ventana activa. Sin `contactFrame`, el motor utiliza el índice central redondeado hacia abajo. Solo el original puede usar `arcadeRows`, que delega las animaciones en el motor.
+
+[src/pack-schema.ts](src/pack-schema.ts) comprueba los campos y las referencias. [src/profiles.ts](src/profiles.ts) aplica los valores predeterminados y traduce las claves públicas a las acciones internas. [src/packs.ts](src/packs.ts) selecciona los recursos compartidos. [src/assets.ts](src/assets.ts) carga las hojas de los luchadores seleccionados y [src/atlas.ts](src/atlas.ts) dibuja los movimientos personalizados.
 
 ## Límites y comprobaciones
 

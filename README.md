@@ -23,7 +23,9 @@ Si solo quieres generar el HTML original, basta con Node.js y `npm run build`. E
 
 ## Juegos personalizados
 
-El [reparto original](content/paco/game.json) tiene animaciones específicas. Para crear otro juego, parte de [Liga de Chatarra](content/liga/game.json). Puedes definir entre 2 y 20 luchadores, de 1 a 4 escenarios, gráficos, diálogos y habilidades del [catálogo](contracts/kits.json).
+El [reparto original](content/paco/game.json) y [Liga de Chatarra](content/liga/game.json) utilizan el mismo [esquema JSON v2](contracts/game.schema.json). Cada luchador agrupa sus datos en `identity`, `appearance`, `combat`, `dialogue` y `attackNames`. Para crear otro juego, parte de Liga de Chatarra. Admite de 2 a 20 luchadores, de 1 a 4 escenarios y habilidades del [catálogo](contracts/kits.json).
+
+La migración es directa. El motor rechaza los manifiestos v1. Consulta el [ejemplo de luchador y las claves de ataque](PACKS.md#formato-de-un-luchador) para adaptar otros repartos.
 
 Con las dependencias instaladas, valida la carpeta y genera una copia autónoma de la demo.
 
@@ -358,7 +360,8 @@ Para añadir una prueba de combate, usa [las funciones de duelo](tests/helpers/d
 | src/viewport.ts, src/touch.ts y src/fight-controls.ts | Ajuste a la pantalla, controles táctiles y entrada de ambos jugadores |
 | src/lobby.ts y src/online.ts | Interfaz de sala, elección de luchadores y ciclo de la sesión |
 | src/peer.ts, src/relay.ts y src/rollback.ts | Conexión, recuperación de paquetes y corrección de la simulación |
-| src/pack-schema.ts, src/packs.ts, src/assets.ts y src/atlas.ts | Validación de manifiestos, perfiles, carga y dibujo de sprites personalizados |
+| src/pack-schema.ts, src/profiles.ts y src/packs.ts | Validación del contrato v2, compilación de perfiles y resolución de recursos |
+| src/assets.ts y src/atlas.ts | Carga de imágenes y dibujo de los sprites personalizados |
 | src/gamepads.ts | Detección, asignación de lados y lectura del stick y botones |
 | src/roster.ts | Plantel, cursores y confirmaciones independientes |
 | src/audio.ts, src/music.ts y src/instruments.ts | Mezcla de sonido, música y reproducción de muestras |

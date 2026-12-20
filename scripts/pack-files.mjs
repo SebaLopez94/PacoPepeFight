@@ -3,21 +3,21 @@ import { createRequire } from 'node:module'
 import { tile, atlasColumns } from '../src/sprites.ts'
 import { join, relative, isAbsolute } from 'node:path'
 import { realpathSync, statSync, readFileSync } from 'node:fs'
-import { parsePack, compilePack } from '../src/packs.ts'
+import { compilePack } from '../src/packs.ts'
+import { readGameFile } from './manifest.mjs'
 
 export async function packFiles(directory) {
   const root = realpathSync(directory)
-  function file(path) {
-    const full = realpathSync(join(root, path))
-    const rel = relative(root, full)
+  function file(base, path) {
+    const full = realpathSync(join(base, path))
+    const rel = relative(base, full)
     if (rel.startsWith('..') || isAbsolute(rel) || !statSync(full).isFile())
       throw Error('Invalid pack file ' + path)
-    if (statSync(full).size > (path === 'game.json' ? limits.manifestBytes : limits.imageBytes))
-      throw Error('File too large ' + path)
     return full
   }
 
-  const game = parsePack(JSON.parse(readFileSync(file('game.json'), 'utf8')))
+  const game = readGameFile(file(root, 'game.json'))
+  const artwork = game.gameId === 'paco' ? realpathSync(new URL('../assets/', import.meta.url)) : root
   const { fighters, sources } = compilePack(game)
   const paths = new Set(Object.values(sources))
   const assets = new Map()
@@ -31,8 +31,10 @@ export async function packFiles(directory) {
   let preloadPixels = 0
   let total = 0
   for (const path of paths) {
-    const filename = file(path)
-    total += statSync(filename).size
+    const filename = file(artwork, path)
+    const size = statSync(filename).size
+    if (size > limits.imageBytes) throw Error('File too large ' + path)
+    total += size
     if (total > limits.packBytes) throw Error('Game graphics exceed the size budget')
     const bytes = readFileSync(filename)
     assets.set(path, bytes)
@@ -54,6 +56,7 @@ export async function packFiles(directory) {
     for (const f of owners) {
       if (info.width !== tile * atlasColumns || info.height !== tile * f.rows)
         throw Error('Invalid atlas size ' + path)
+      if (!f.sprites) continue // tests/atlas.cjs covers the native animation sheets.
       const cells = new Set(Object.values(f.sprites.clips).flatMap((c) => c.frames))
       for (const n of cells) {
         let visible = 0

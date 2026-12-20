@@ -8,7 +8,7 @@ const inline = (mime, data) => 'data:' + mime + ';base64,' + Buffer.from(data).t
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const folder = process.argv[2]
 const files = folder ? await packFiles(folder) : undefined
-const pack = files?.game
+const pack = files?.game.gameId === 'paco' ? undefined : files?.game
 function modules(classic) {
   const imports = {}
   for (const name of readdirSync('src').filter((n) => n.endsWith('.ts'))) {
@@ -18,7 +18,7 @@ function modules(classic) {
         /import (\w+) from '\.\.\/([^']+\.json)' with \{ type: 'json' \}/g,
         (_, binding, path) => {
           const value = JSON.parse(readFileSync(path, 'utf8'))
-          if (!classic && path === 'content/paco/game.json') value.fighters = []
+          if (!classic && path === 'content/paco/game.json') value.fighters = null
           return 'const ' + binding + '=' + JSON.stringify(value) + ';'
         },
       )
@@ -39,7 +39,7 @@ for (const name of readdirSync('assets').filter((n) => n.endsWith('.webp'))) {
   }
   if (!bundled || bundled.has(id)) assets[id] = inline('image/webp', readFileSync('assets/' + name))
 }
-if (files)
+if (pack)
   for (const [path, bytes] of files.assets) {
     assets[path] = inline(path.endsWith('.png') ? 'image/png' : 'image/webp', bytes)
   }

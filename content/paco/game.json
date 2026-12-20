@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "gameId": "paco",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "engineVersion": "1",
   "balanceVersion": 1,
   "title": "Paco Pepe Fights",
@@ -9,791 +9,873 @@
   "online": true,
   "stages": [
     {
+      "image": "bar",
       "name": "Bar Paco Pepe",
       "place": "Huelva",
       "time": "Atardecer",
-      "image": "bar"
+      "line": "De noche salen los vecinos. El que palme paga hasta sus copas."
     },
     {
+      "image": "islantilla",
       "name": "Playa de Islantilla",
       "place": "Costa de la Luz",
       "time": "Tarde",
-      "image": "islantilla"
+      "line": "Se pone el sol. El cabrón de la toalla sigue guardando sitio."
     },
     {
+      "image": "colombinas",
       "name": "Las Colombinas",
       "place": "Huelva",
       "time": "Noche",
-      "image": "colombinas"
+      "line": "Traca final. El que salga volando se lleva el peluche."
     },
     {
+      "image": "malpica",
       "name": "Rave de Malpica",
       "place": "Malpica",
       "time": "Madrugada",
-      "image": "malpica"
+      "line": "Dos temas y pa casa, dijeron. Está amaneciendo, cabrones."
     }
   ],
+  "layouts": {
+    "standard": {
+      "arcadeRows": 8
+    },
+    "extended": {
+      "arcadeRows": 10
+    }
+  },
   "fighters": [
     {
       "id": "churumbel",
-      "ability": "rage",
-      "name": "Churumbel",
-      "title": "El gitano de Málaga",
-      "portrait": "churumbelPortrait",
-      "rows": 8,
-      "win": "¡Arriba las caras! La tuya está debajo de la mesa.",
-      "intro": "¿Tú eres el duro del barrio? Pues vaya mierda de barrio.",
-      "colors": [
-        "churumbel",
-        "churumbelRuby"
-      ],
-      "taunts": [
-        "Te voy a dejar los anillos\ngrabaos en la cara, carajote.",
-        "¡No corras, cabrón!\nQue te señalo y llego antes.",
-        "¿Te parto como una gamba\no ya vienes pelao de casa?",
-        "Me han dicho «dale un toque».\nLo mismo me he pasao.",
-        "¡Arriba las caras!\nTú recoge los cachitos.",
-        "La primera es de aviso.\n¡Esa era la segunda, coño!"
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Churumbel",
+        "title": "El gitano de Málaga"
+      },
+      "appearance": {
+        "portrait": "churumbelPortrait.webp",
+        "atlas": "churumbel.webp",
+        "alternate": "churumbelRuby.webp",
+        "layout": "standard",
+        "accent": "#ffbf52"
+      },
+      "combat": {
+        "ability": "rage"
+      },
+      "dialogue": {
+        "intro": "¿Tú eres el duro del barrio? Pues vaya mierda de barrio.",
+        "victory": "¡Arriba las caras! La tuya está debajo de la mesa.",
+        "taunts": [
+          "Te voy a dejar los anillos\ngrabaos en la cara, carajote.",
+          "¡No corras, cabrón!\nQue te señalo y llego antes.",
+          "¿Te parto como una gamba\no ya vienes pelao de casa?",
+          "Me han dicho «dale un toque».\nLo mismo me he pasao.",
+          "¡Arriba las caras!\nTú recoge los cachitos.",
+          "La primera es de aviso.\n¡Esa era la segunda, coño!"
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "¿Quién coño te ha dao\nmis anillos?",
+            "reply": "El que te dio mi cara de cabrón."
+          },
+          "aj": {
+            "opening": "¡Te parto como una gamba!",
+            "reply": "¿Me lo puedes poner por escrito?\nEs pa la baja."
+          },
+          "coca": {
+            "opening": "Coca, ¿cuántos dedos ves?",
+            "reply": "Uno. Pero lo estoy oyendo\npor los dos lados."
+          },
+          "seba": {
+            "opening": "¡Seba! ¿Cómo se dice BOOM\nen japonés?",
+            "reply": "Igual, pero con subtítulos."
+          },
+          "pilar": {
+            "opening": "¿Puedo ir al baño, maestra?",
+            "reply": "Con ese dedo levantado\nmás te vale ir solo."
+          },
+          "lazaro": {
+            "opening": "¿Pa qué coño quieres un dron\nsi ya ves por encima de la tapia?",
+            "reply": "Pa ver dónde acaba tu frente."
+          },
+          "juan": {
+            "opening": "¿Ves este dedo, Juan?",
+            "reply": "¡COMO LO METAS EN EL ALIOLI\nTE LO SIRVO EMPANAO!"
+          },
+          "emilio": {
+            "opening": "¡Arriba las caras, Palini!",
+            "reply": "Tú deja el dedo ahí.\nQue me falta una aguja."
+          },
+          "paco": {
+            "opening": "Paco, ¿qué pasa si aprieto aquí?",
+            "reply": "Que llamas al seguro.\nAhora diles que ha sío sin querer."
+          },
+          "fede": {
+            "opening": "¿Tú ligas con ese bigotillo?",
+            "reply": "¿Y vos con ese dedo pedís\ntaxis o hacés feliz a alguien?"
+          }
+        }
+      },
+      "attackNames": {
         "jab": "Con la de los anillos",
         "punch": "¡La otra también lleva!",
         "kick": "Pasito de feria",
         "heavy": "Hasta la Malagueta",
         "grab": "¡Te parto como una gamba!",
-        "slipper": "¡BOOOOOM!",
-        "ram": "¡Requetona!",
-        "upper": "¡Arriba las caras!",
-        "super": "¡BOOOOOM! A dos manos",
+        "special": "¡BOOOOOM!",
+        "dashAttack": "¡Requetona!",
+        "uppercut": "¡Arriba las caras!",
+        "ultimate": "¡BOOOOOM! A dos manos",
         "taunt": "¡Que se vea esa cara!"
-      },
-      "rivals": {
-        "churumbel": [
-          "¿Quién coño te ha dao\nmis anillos?",
-          "El que te dio mi cara de cabrón."
-        ],
-        "aj": [
-          "¡Te parto como una gamba!",
-          "¿Me lo puedes poner por escrito?\nEs pa la baja."
-        ],
-        "coca": [
-          "Coca, ¿cuántos dedos ves?",
-          "Uno. Pero lo estoy oyendo\npor los dos lados."
-        ],
-        "seba": [
-          "¡Seba! ¿Cómo se dice BOOM\nen japonés?",
-          "Igual, pero con subtítulos."
-        ],
-        "pilar": [
-          "¿Puedo ir al baño, maestra?",
-          "Con ese dedo levantado\nmás te vale ir solo."
-        ],
-        "lazaro": [
-          "¿Pa qué coño quieres un dron\nsi ya ves por encima de la tapia?",
-          "Pa ver dónde acaba tu frente."
-        ],
-        "juan": [
-          "¿Ves este dedo, Juan?",
-          "¡COMO LO METAS EN EL ALIOLI\nTE LO SIRVO EMPANAO!"
-        ],
-        "emilio": [
-          "¡Arriba las caras, Palini!",
-          "Tú deja el dedo ahí.\nQue me falta una aguja."
-        ],
-        "paco": [
-          "Paco, ¿qué pasa si aprieto aquí?",
-          "Que llamas al seguro.\nAhora diles que ha sío sin querer."
-        ],
-        "fede": [
-          "¿Tú ligas con ese bigotillo?",
-          "¿Y vos con ese dedo pedís\ntaxis o hacés feliz a alguien?"
-        ]
       }
     },
     {
       "id": "aj",
-      "ability": "steps",
-      "name": "AJ",
-      "title": "Andrés · El remoto",
-      "portrait": "ajPortrait",
-      "colors": [
-        "aj",
-        "ajPurple"
-      ],
-      "rows": 8,
-      "intro": "He salido de la cama pa esto. Más te vale darme la baja.",
-      "win": "He sudao más abriendo la puta funda del edredón.",
-      "taunts": [
-        "Me han mandao reposo.\nY tú tocándome los cojones.",
-        "Con 37,2 te estoy dando\nla paliza de tu puta vida.",
-        "¿Quedar contigo?\nAntes chupo el test del COVID.",
-        "Tu hostia me ha quitado la tos.\nQué mierda de compañero eres.",
-        "Me ha visto el de la mutua.\n¡Pégame bien, gilipollas!",
-        "Veinte mil pasos pa no verte\ny al final te tengo que arrear."
-      ],
-      "attacks": {
+      "identity": {
+        "name": "AJ",
+        "title": "Andrés · El remoto"
+      },
+      "appearance": {
+        "portrait": "ajPortrait.webp",
+        "atlas": "aj.webp",
+        "alternate": "ajPurple.webp",
+        "layout": "standard",
+        "accent": "#8fedff"
+      },
+      "combat": {
+        "ability": "steps"
+      },
+      "dialogue": {
+        "intro": "He salido de la cama pa esto. Más te vale darme la baja.",
+        "victory": "He sudao más abriendo la puta funda del edredón.",
+        "taunts": [
+          "Me han mandao reposo.\nY tú tocándome los cojones.",
+          "Con 37,2 te estoy dando\nla paliza de tu puta vida.",
+          "¿Quedar contigo?\nAntes chupo el test del COVID.",
+          "Tu hostia me ha quitado la tos.\nQué mierda de compañero eres.",
+          "Me ha visto el de la mutua.\n¡Pégame bien, gilipollas!",
+          "Veinte mil pasos pa no verte\ny al final te tengo que arrear."
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "¿Eso del dedo duele mucho?",
+            "reply": "Ayer señalé la farmacia.\nHoy es un solar."
+          },
+          "aj": {
+            "opening": "¿Quedamos cuando estemos buenos?",
+            "reply": "Tú no has querío quedar\nen tu puta vida, Andrés."
+          },
+          "coca": {
+            "opening": "Coca, ¿me cubres en la daily?\nEstoy malo.",
+            "reply": "Ya he tosido por ti.\nHan dicho «salud, Andrés»."
+          },
+          "seba": {
+            "opening": "¿Otra vez a Japón, cabrón?\nDile a ella que venga un día.",
+            "reply": "Tú vives encima del bar\ny te conectas por Teams."
+          },
+          "pilar": {
+            "opening": "Pilar, no voy. Tengo 37,1.",
+            "reply": "¿De fiebre o de faltas\npor semana, pedazo de vago?"
+          },
+          "lazaro": {
+            "opening": "¿Tú cómo haces para viajar tanto?",
+            "reply": "Le doy a «confirmar» donde tú\nle das a «ya os digo algo»."
+          },
+          "juan": {
+            "opening": "¿Me das un golpecito en la espalda?\nA ver si echo el moco.",
+            "reply": "¡COMO CAIGA EN EL PLATO\nTE LO COMES CON PAN!"
+          },
+          "emilio": {
+            "opening": "Emilio, llevo tres días con pitos.",
+            "reply": "Es la marcha atrás, carajote.\n¡Sal de la puta zanja!"
+          },
+          "paco": {
+            "opening": "¿Tienes algo pa la tos?",
+            "reply": "Un silenciador. Te vas a hinchar\nde toser, pero yo duermo."
+          },
+          "fede": {
+            "opening": "Fede, ¿tú también acabas\nsudando y sin aliento?",
+            "reply": "Sí, boludo. Pero a mí\nme dicen «¿ya?»."
+          }
+        }
+      },
+      "attackNames": {
         "jab": "Tos de cortesía",
         "punch": "¡Tápate, Andrés!",
         "kick": "A por pañuelos",
         "heavy": "Patada en teletrabajo",
         "grab": "Te pego el resfriado",
-        "slipper": "¡Acércate, que es alergia!",
-        "ram": "20.000 pasos hasta la farmacia",
-        "upper": "¡Me ha subido a 37!",
-        "super": "Solo de baja médica",
+        "special": "¡Acércate, que es alergia!",
+        "dashAttack": "20.000 pasos hasta la farmacia",
+        "uppercut": "¡Me ha subido a 37!",
+        "ultimate": "Solo de baja médica",
         "taunt": "Dejado en visto"
-      },
-      "rivals": {
-        "churumbel": [
-          "¿Eso del dedo duele mucho?",
-          "Ayer señalé la farmacia.\nHoy es un solar."
-        ],
-        "aj": [
-          "¿Quedamos cuando estemos buenos?",
-          "Tú no has querío quedar\nen tu puta vida, Andrés."
-        ],
-        "coca": [
-          "Coca, ¿me cubres en la daily?\nEstoy malo.",
-          "Ya he tosido por ti.\nHan dicho «salud, Andrés»."
-        ],
-        "seba": [
-          "¿Otra vez a Japón, cabrón?\nDile a ella que venga un día.",
-          "Tú vives encima del bar\ny te conectas por Teams."
-        ],
-        "pilar": [
-          "Pilar, no voy. Tengo 37,1.",
-          "¿De fiebre o de faltas\npor semana, pedazo de vago?"
-        ],
-        "lazaro": [
-          "¿Tú cómo haces para viajar tanto?",
-          "Le doy a «confirmar» donde tú\nle das a «ya os digo algo»."
-        ],
-        "juan": [
-          "¿Me das un golpecito en la espalda?\nA ver si echo el moco.",
-          "¡COMO CAIGA EN EL PLATO\nTE LO COMES CON PAN!"
-        ],
-        "emilio": [
-          "Emilio, llevo tres días con pitos.",
-          "Es la marcha atrás, carajote.\n¡Sal de la puta zanja!"
-        ],
-        "paco": [
-          "¿Tienes algo pa la tos?",
-          "Un silenciador. Te vas a hinchar\nde toser, pero yo duermo."
-        ],
-        "fede": [
-          "Fede, ¿tú también acabas\nsudando y sin aliento?",
-          "Sí, boludo. Pero a mí\nme dicen «¿ya?»."
-        ]
       }
     },
     {
       "id": "coca",
-      "ability": "afk",
-      "name": "Coca",
-      "title": "El dominguero",
-      "portrait": "cocaPortrait",
-      "colors": [
-        "coca",
-        "cocaCoral"
-      ],
-      "rows": 8,
-      "intro": "¿Me has movido la toalla, cabrón? Ahora vas a cavar tú el hoyo.",
-      "win": "Menuda mierda de botín. Ni pa un papelillo.",
-      "taunts": [
-        "Voy ciego y te he visto\nvenir desde Lepe, picha.",
-        "Pega más el puto sol\ndebajo de la sombrilla.",
-        "Te he matao por la experiencia.\nPor gusto también, cabrón.",
-        "Tu puta madre me ha escrito.\nQue te saque de la arena.",
-        "He echao a gente de la raid\npor bastante menos, paquete.",
-        "El último porro era de CBD.\nLa hostia sí que coloca."
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Coca",
+        "title": "El dominguero"
+      },
+      "appearance": {
+        "portrait": "cocaPortrait.webp",
+        "atlas": "coca.webp",
+        "alternate": "cocaCoral.webp",
+        "layout": "standard",
+        "accent": "#abff59"
+      },
+      "combat": {
+        "ability": "afk"
+      },
+      "dialogue": {
+        "intro": "¿Me has movido la toalla, cabrón? Ahora vas a cavar tú el hoyo.",
+        "victory": "Menuda mierda de botín. Ni pa un papelillo.",
+        "taunts": [
+          "Voy ciego y te he visto\nvenir desde Lepe, picha.",
+          "Pega más el puto sol\ndebajo de la sombrilla.",
+          "Te he matao por la experiencia.\nPor gusto también, cabrón.",
+          "Tu puta madre me ha escrito.\nQue te saque de la arena.",
+          "He echao a gente de la raid\npor bastante menos, paquete.",
+          "El último porro era de CBD.\nLa hostia sí que coloca."
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "¿Me das fuego, Churumbel?",
+            "reply": "¿Con este dedo?\n¿Tú has visto cómo está el monte?"
+          },
+          "aj": {
+            "opening": "Andrés, vente a la playa, coño.\nQue te dé el aire.",
+            "reply": "La última vez que me dio\nme tiré tres semanas de baja."
+          },
+          "coca": {
+            "opening": "¿Cuántos nos hemos fumao, tío?",
+            "reply": "Ni puta idea.\nYo soy tu reflejo en la nevera."
+          },
+          "seba": {
+            "opening": "Seba, tu waifu está a 2 km de mí.\nLo pone en el anuncio.",
+            "reply": "¡Me cago en la puta!\n¡Y yo en Osaka!"
+          },
+          "pilar": {
+            "opening": "¿Cómo se dice «voy ciego»\nen inglés?",
+            "reply": "En tu caso, «as usual»."
+          },
+          "lazaro": {
+            "opening": "¿El dron ese aguanta dos gramos?",
+            "reply": "Coca, a ti te grabo en 4K.\nA la Guardia Civil se lo paso en HD."
+          },
+          "juan": {
+            "opening": "Juan, ¿tú te vas a comer eso?",
+            "reply": "¡SI TODAVÍA NO LO HAN TRAÍO!"
+          },
+          "emilio": {
+            "opening": "¿Tú también ves humo?",
+            "reply": "El tuyo sí. El mío ya se ha ido."
+          },
+          "paco": {
+            "opening": "Paco, tu puta aspiradora\nse ha tragao mi hierba.",
+            "reply": "Por eso lleva media hora\ndándole vueltas a la nevera."
+          },
+          "fede": {
+            "opening": "¿Otro audio de mierda, Fede?\n¿Qué le has dicho a la chavala?",
+            "reply": "«Hola». El resto son disculpas."
+          }
+        }
+      },
+      "attackNames": {
         "jab": "Clic izquierdo",
         "punch": "Hostia de área",
         "kick": "Arena en la toalla",
         "heavy": "¡Fuera de mi sombrilla!",
         "grab": "Échame cremita",
-        "slipper": "¡Es orégano, agente!",
-        "ram": "¡La nevera, que sube la marea!",
-        "upper": "¡Nivel 60 sin salir del agua!",
-        "super": "¡María, llévame a Marte!",
+        "special": "¡Es orégano, agente!",
+        "dashAttack": "¡La nevera, que sube la marea!",
+        "uppercut": "¡Nivel 60 sin salir del agua!",
+        "ultimate": "¡María, llévame a Marte!",
         "taunt": "AFK hasta septiembre"
-      },
-      "rivals": {
-        "churumbel": [
-          "¿Me das fuego, Churumbel?",
-          "¿Con este dedo?\n¿Tú has visto cómo está el monte?"
-        ],
-        "aj": [
-          "Andrés, vente a la playa, coño.\nQue te dé el aire.",
-          "La última vez que me dio\nme tiré tres semanas de baja."
-        ],
-        "coca": [
-          "¿Cuántos nos hemos fumao, tío?",
-          "Ni puta idea.\nYo soy tu reflejo en la nevera."
-        ],
-        "seba": [
-          "Seba, tu waifu está a 2 km de mí.\nLo pone en el anuncio.",
-          "¡Me cago en la puta!\n¡Y yo en Osaka!"
-        ],
-        "pilar": [
-          "¿Cómo se dice «voy ciego»\nen inglés?",
-          "En tu caso, «as usual»."
-        ],
-        "lazaro": [
-          "¿El dron ese aguanta dos gramos?",
-          "Coca, a ti te grabo en 4K.\nA la Guardia Civil se lo paso en HD."
-        ],
-        "juan": [
-          "Juan, ¿tú te vas a comer eso?",
-          "¡SI TODAVÍA NO LO HAN TRAÍO!"
-        ],
-        "emilio": [
-          "¿Tú también ves humo?",
-          "El tuyo sí. El mío ya se ha ido."
-        ],
-        "paco": [
-          "Paco, tu puta aspiradora\nse ha tragao mi hierba.",
-          "Por eso lleva media hora\ndándole vueltas a la nevera."
-        ],
-        "fede": [
-          "¿Otro audio de mierda, Fede?\n¿Qué le has dicho a la chavala?",
-          "«Hola». El resto son disculpas."
-        ]
       }
     },
     {
       "id": "seba",
-      "ability": "interest",
-      "name": "Seba",
-      "title": "El purista de Shimokitazawa",
-      "portrait": "sebaPortrait",
-      "colors": [
-        "seba",
-        "sebaJade"
-      ],
-      "rows": 10,
-      "intro": "¿Tú también los escuchas? Joder, pues ya son once.",
-      "win": "Has durado menos que la intro. Y eso que era la versión de radio.",
-      "taunts": [
-        "Tienen diez oyentes al mes.\nNueve cuentas son mías.",
-        "¿Que te sabe a café?\n¡Son notas de puto albaricoque!",
-        "Mi waifu tiene más fondo\nque tú. Y es un puto PNG.",
-        "Yo los vi en un garaje en Tokio.\nTú los conoces por un puto reel.",
-        "¿Azúcar?\nÉchale ya el cenicero, cabrón.",
-        "Mi café cuesta ocho euros.\nEl S&P 500 invita, tieso."
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Seba",
+        "title": "El purista de Shimokitazawa"
+      },
+      "appearance": {
+        "portrait": "sebaPortrait.webp",
+        "atlas": "seba.webp",
+        "alternate": "sebaJade.webp",
+        "layout": "extended",
+        "accent": "#54fadb"
+      },
+      "combat": {
+        "ability": "interest"
+      },
+      "dialogue": {
+        "intro": "¿Tú también los escuchas? Joder, pues ya son once.",
+        "victory": "Has durado menos que la intro. Y eso que era la versión de radio.",
+        "taunts": [
+          "Tienen diez oyentes al mes.\nNueve cuentas son mías.",
+          "¿Que te sabe a café?\n¡Son notas de puto albaricoque!",
+          "Mi waifu tiene más fondo\nque tú. Y es un puto PNG.",
+          "Yo los vi en un garaje en Tokio.\nTú los conoces por un puto reel.",
+          "¿Azúcar?\nÉchale ya el cenicero, cabrón.",
+          "Mi café cuesta ocho euros.\nEl S&P 500 invita, tieso."
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "¿Qué haces con la aguja del plato?",
+            "reply": "Quitándome una gamba, cabrón."
+          },
+          "aj": {
+            "opening": "En Japón hay gente que muere\nde tanto trabajar.",
+            "reply": "¿Y tú por qué te crees\nque no voy?"
+          },
+          "coca": {
+            "opening": "Si dejas los porros,\nte da para ir a Japón.",
+            "reply": "Con dos caladas estoy en Kioto.\nY duermo en mi casa."
+          },
+          "seba": {
+            "opening": "Ese grupo lo descubrí yo.",
+            "reply": "Tú me pasaste el enlace, cabrón.\nAhora somos once."
+          },
+          "pilar": {
+            "opening": "Pilar, ¿me subes el 4,9 al cinco?",
+            "reply": "¿Ahora sí quieres que\nintervenga el Estado?"
+          },
+          "lazaro": {
+            "opening": "En Japón desconecto del curro.",
+            "reply": "Me rechazaste un pull request\ndesde un puto váter de Tokio."
+          },
+          "juan": {
+            "opening": "¿Dividimos la cuenta entre seis?",
+            "reply": "¡Y LAS CROQUETAS, HIJO DE PUTA!\n¡Y LAS CROQUETAS!"
+          },
+          "emilio": {
+            "opening": "¿Diez oyentes al mes, Emilio?\nAhora sí me mola tu música.",
+            "reply": "Son los de la obra, gilipollas.\nNo se pueden ir."
+          },
+          "paco": {
+            "opening": "Paco, ¿qué origen tiene este café?",
+            "reply": "El termo de ayer.\n¿Te pongo la finca también?"
+          },
+          "fede": {
+            "opening": "Mi waifu dice que eres un capullo.",
+            "reply": "¿Y pagás por eso, boludo?\nA mí me lo dicen gratis."
+          }
+        }
+      },
+      "attackNames": {
         "jab": "Espresso sencillo",
         "punch": "¡Doble, sin azúcar!",
         "kick": "Salto de aguja",
         "heavy": "¡Fuera de mi top diez!",
         "grab": "¡Mi waifu, ni tocarla!",
-        "slipper": "¡Vinilo original!",
-        "ram": "¡La caja de importación!",
-        "upper": "¡V60 sin declarar!",
-        "super": "Diez oyentes al mes",
+        "special": "¡Vinilo original!",
+        "dashAttack": "¡La caja de importación!",
+        "uppercut": "¡V60 sin declarar!",
+        "ultimate": "Diez oyentes al mes",
         "taunt": "Notas de bergamota"
-      },
-      "rivals": {
-        "churumbel": [
-          "¿Qué haces con la aguja del plato?",
-          "Quitándome una gamba, cabrón."
-        ],
-        "aj": [
-          "En Japón hay gente que muere\nde tanto trabajar.",
-          "¿Y tú por qué te crees\nque no voy?"
-        ],
-        "coca": [
-          "Si dejas los porros,\nte da para ir a Japón.",
-          "Con dos caladas estoy en Kioto.\nY duermo en mi casa."
-        ],
-        "seba": [
-          "Ese grupo lo descubrí yo.",
-          "Tú me pasaste el enlace, cabrón.\nAhora somos once."
-        ],
-        "pilar": [
-          "Pilar, ¿me subes el 4,9 al cinco?",
-          "¿Ahora sí quieres que\nintervenga el Estado?"
-        ],
-        "lazaro": [
-          "En Japón desconecto del curro.",
-          "Me rechazaste un pull request\ndesde un puto váter de Tokio."
-        ],
-        "juan": [
-          "¿Dividimos la cuenta entre seis?",
-          "¡Y LAS CROQUETAS, HIJO DE PUTA!\n¡Y LAS CROQUETAS!"
-        ],
-        "emilio": [
-          "¿Diez oyentes al mes, Emilio?\nAhora sí me mola tu música.",
-          "Son los de la obra, gilipollas.\nNo se pueden ir."
-        ],
-        "paco": [
-          "Paco, ¿qué origen tiene este café?",
-          "El termo de ayer.\n¿Te pongo la finca también?"
-        ],
-        "fede": [
-          "Mi waifu dice que eres un capullo.",
-          "¿Y pagás por eso, boludo?\nA mí me lo dicen gratis."
-        ]
       }
     },
     {
       "id": "pilar",
-      "ability": "discipline",
-      "name": "Pilar",
-      "title": "Miss Pilar",
-      "portrait": "pilarPortrait",
-      "colors": [
-        "pilar",
-        "pilarMint"
-      ],
-      "rows": 8,
-      "intro": "Cierra la boca. Te voy a enseñar dónde se pone la lengua para la TH.",
-      "win": "Te he hecho media con la actitud. Has bajado.",
-      "taunts": [
-        "¿Que te suba la nota?\nSi te subo algo es la hostia.",
-        "«I'm fucked». Muy bien.\nPor fin algo con contexto.",
-        "Tú no tienes un B2, cabrón.\nTú aparcas en el B2.",
-        "Te voy a dar una de listening.\nEscucha cómo cruje.",
-        "He visto a tu madre en tutoría.\nTambién se ha rendido.",
-        "Otra vez el puto traductor.\n¿También te pega por ti?"
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Pilar",
+        "title": "Miss Pilar"
+      },
+      "appearance": {
+        "portrait": "pilarPortrait.webp",
+        "atlas": "pilar.webp",
+        "alternate": "pilarMint.webp",
+        "layout": "standard",
+        "accent": "#ff95c6"
+      },
+      "combat": {
+        "ability": "discipline"
+      },
+      "dialogue": {
+        "intro": "Cierra la boca. Te voy a enseñar dónde se pone la lengua para la TH.",
+        "victory": "Te he hecho media con la actitud. Has bajado.",
+        "taunts": [
+          "¿Que te suba la nota?\nSi te subo algo es la hostia.",
+          "«I'm fucked». Muy bien.\nPor fin algo con contexto.",
+          "Tú no tienes un B2, cabrón.\nTú aparcas en el B2.",
+          "Te voy a dar una de listening.\nEscucha cómo cruje.",
+          "He visto a tu madre en tutoría.\nTambién se ha rendido.",
+          "Otra vez el puto traductor.\n¿También te pega por ti?"
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "Churumbel, usa «boom»\nen una oración.",
+            "reply": "Padre nuestro que estás en…\n¡BOOOOOM!"
+          },
+          "aj": {
+            "opening": "Pone «inserte dolencia aquí».\nEres un cutre hasta pa mentir.",
+            "reply": "Pues el médico lo ha firmao.\nSuspéndelo a él."
+          },
+          "coca": {
+            "opening": "Coca, ¿qué viene\ndespués de «high»?",
+            "reply": "Dos pizzas familiares\ny un poquito de paranoia."
+          },
+          "seba": {
+            "opening": "Traduce «imaginary girlfriend».\nSin mirar el fondo del móvil.",
+            "reply": "«Imaginary» sobra.\nMe cobra todos los meses."
+          },
+          "pilar": {
+            "opening": "Este ha entregado en blanco.\n¿Qué le ponemos?",
+            "reply": "Un cinco. Es el único\nque no ha usado ChatGPT."
+          },
+          "lazaro": {
+            "opening": "Lázaro, traduce «get lost».",
+            "reply": "«Piérdete». Me lo dice mi madre\ncada vez que vuelvo sin avisar."
+          },
+          "juan": {
+            "opening": "Juan, saca la lengua.\nVamos a practicar la TH.",
+            "reply": "¡TÚ METE MANO EN MI PLATO\nY TE SALE EL «FUCK» SOLO!"
+          },
+          "emilio": {
+            "opening": "Dime los tres tiempos de «cavar».",
+            "reply": "Antes del café, después del café\ny mañana, que hoy no da tiempo."
+          },
+          "paco": {
+            "opening": "Paco, esto no tiene ni pies\nni cabeza.",
+            "reply": "Espérate, que se lo monto."
+          },
+          "fede": {
+            "opening": "Conjuga «ligar», Fede.",
+            "reply": "Yo ligo, vos ligás.\nEl hijo de puta de él se la lleva."
+          }
+        }
+      },
+      "attackNames": {
         "jab": "Shhh!",
         "punch": "El present es perfect. Tú no.",
         "kick": "Sit down!",
         "heavy": "¡Al pasillo, please!",
         "grab": "Mañana vienes con tu madre",
-        "slipper": "¡Sacad medio folio!",
-        "ram": "¡Parte directo a iSéneca!",
-        "upper": "¡Levanta la mano!",
-        "super": "Go, went… ¡a septiembre!",
+        "special": "¡Sacad medio folio!",
+        "dashAttack": "¡Parte directo a iSéneca!",
+        "uppercut": "¡Levanta la mano!",
+        "ultimate": "Go, went… ¡a septiembre!",
         "taunt": "Abriendo iSéneca"
-      },
-      "rivals": {
-        "churumbel": [
-          "Churumbel, usa «boom»\nen una oración.",
-          "Padre nuestro que estás en…\n¡BOOOOOM!"
-        ],
-        "aj": [
-          "Pone «inserte dolencia aquí».\nEres un cutre hasta pa mentir.",
-          "Pues el médico lo ha firmao.\nSuspéndelo a él."
-        ],
-        "coca": [
-          "Coca, ¿qué viene\ndespués de «high»?",
-          "Dos pizzas familiares\ny un poquito de paranoia."
-        ],
-        "seba": [
-          "Traduce «imaginary girlfriend».\nSin mirar el fondo del móvil.",
-          "«Imaginary» sobra.\nMe cobra todos los meses."
-        ],
-        "pilar": [
-          "Este ha entregado en blanco.\n¿Qué le ponemos?",
-          "Un cinco. Es el único\nque no ha usado ChatGPT."
-        ],
-        "lazaro": [
-          "Lázaro, traduce «get lost».",
-          "«Piérdete». Me lo dice mi madre\ncada vez que vuelvo sin avisar."
-        ],
-        "juan": [
-          "Juan, saca la lengua.\nVamos a practicar la TH.",
-          "¡TÚ METE MANO EN MI PLATO\nY TE SALE EL «FUCK» SOLO!"
-        ],
-        "emilio": [
-          "Dime los tres tiempos de «cavar».",
-          "Antes del café, después del café\ny mañana, que hoy no da tiempo."
-        ],
-        "paco": [
-          "Paco, esto no tiene ni pies\nni cabeza.",
-          "Espérate, que se lo monto."
-        ],
-        "fede": [
-          "Conjuga «ligar», Fede.",
-          "Yo ligo, vos ligás.\nEl hijo de puta de él se la lleva."
-        ]
       }
     },
     {
       "id": "lazaro",
-      "ability": "travel",
-      "name": "Lázaro",
-      "title": "El nómada de dos metros",
-      "portrait": "lazaroPortrait",
-      "colors": [
-        "lazaro",
-        "lazaroViolet"
-      ],
-      "rows": 8,
-      "intro": "He pillao dos entradas para el cabaré de Bangkok. De vuelta, solo una.",
-      "win": "Tu madre quería que volvieras entero. Pero en urna me salías por veinte pavos.",
-      "taunts": [
-        "He cruzao medio puto mundo\npa pegarle a uno de Huelva.",
-        "Le pedí a la IA un rival digno.\nMe ha dao tu dirección pa evitarla.",
-        "¿Te ha dao mi rodilla?\n¡Y eso que voy en turista!",
-        "He marcao «viajo con cenizas».\nTú no me hagas quedar mal.",
-        "En Bangkok me conocen por mi nombre.\nA ti, por la ficha dental.",
-        "Mali y Dao te dedican el bis.\nEl minuto de silencio va aparte."
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Lázaro",
+        "title": "El nómada de dos metros"
+      },
+      "appearance": {
+        "portrait": "lazaroPortrait.webp",
+        "atlas": "lazaro.webp",
+        "alternate": "lazaroViolet.webp",
+        "layout": "standard",
+        "accent": "#ffbd67"
+      },
+      "combat": {
+        "ability": "travel"
+      },
+      "dialogue": {
+        "intro": "He pillao dos entradas para el cabaré de Bangkok. De vuelta, solo una.",
+        "victory": "Tu madre quería que volvieras entero. Pero en urna me salías por veinte pavos.",
+        "taunts": [
+          "He cruzao medio puto mundo\npa pegarle a uno de Huelva.",
+          "Le pedí a la IA un rival digno.\nMe ha dao tu dirección pa evitarla.",
+          "¿Te ha dao mi rodilla?\n¡Y eso que voy en turista!",
+          "He marcao «viajo con cenizas».\nTú no me hagas quedar mal.",
+          "En Bangkok me conocen por mi nombre.\nA ti, por la ficha dental.",
+          "Mali y Dao te dedican el bis.\nEl minuto de silencio va aparte."
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "Mi dron sigue lo que señales.",
+            "reply": "Pues apunta a tomar por culo.\nQue hay sitio pa aterrizar."
+          },
+          "aj": {
+            "opening": "Andrés, he conocido a tu médico\nen un hostal de Bangkok.",
+            "reply": "¡Con razón me han dao cita\npa marzo!"
+          },
+          "coca": {
+            "opening": "He programao el dron pa seguir\nal que más se mueva.",
+            "reply": "Pues lleva media hora\nsiguiendo a mi puta toalla."
+          },
+          "seba": {
+            "opening": "Mi IA liga en japonés, cabrón.",
+            "reply": "Dile que deje de escribirle\na mi mujer. Me gasta los tokens."
+          },
+          "pilar": {
+            "opening": "Pilar, te he hecho una IA\nque corrige los exámenes.",
+            "reply": "Estupendo. Ya puede discutir\ncon la madre del niño."
+          },
+          "lazaro": {
+            "opening": "¡Hostia! ¿Tú de dónde eres?",
+            "reply": "De Huelva. ¿Tú eres el cabrón\nque me subalquila mi piso?"
+          },
+          "juan": {
+            "opening": "En Tailandia se come con la mano.",
+            "reply": "¡PUES ALLÍ LA METES!"
+          },
+          "emilio": {
+            "opening": "¿Tú pinchas en funerales?",
+            "reply": "Sí. ¿Te apunto como DJ\no como difunto?"
+          },
+          "paco": {
+            "opening": "Paco, ¿tu seguro de viaje\nme cubre en Bangkok?",
+            "reply": "Sí, con dos metros de tierra.\nLa lápida te la haces tú."
+          },
+          "fede": {
+            "opening": "¿Has follao en un avión?",
+            "reply": "Casi. Me bajé el pantalón\ny era el control de seguridad."
+          }
+        }
+      },
+      "attackNames": {
         "jab": "¿Tú de quién eres?",
         "punch": "¡Si fuimos juntos al cole!",
         "kick": "Dos metros en Ryanair",
         "heavy": "Muay thai de Groupon",
         "grab": "¡Abrazo de repatriación!",
-        "slipper": "¡Dron sin licencia!",
-        "ram": "¡Portatilazo en turista!",
-        "upper": "¡Despegue de mandíbula!",
-        "super": "Bangkok de despedida",
+        "special": "¡Dron sin licencia!",
+        "dashAttack": "¡Portatilazo en turista!",
+        "uppercut": "¡Despegue de mandíbula!",
+        "ultimate": "Bangkok de despedida",
         "taunt": "¡Una foto para el grupo!"
-      },
-      "rivals": {
-        "churumbel": [
-          "Mi dron sigue lo que señales.",
-          "Pues apunta a tomar por culo.\nQue hay sitio pa aterrizar."
-        ],
-        "aj": [
-          "Andrés, he conocido a tu médico\nen un hostal de Bangkok.",
-          "¡Con razón me han dao cita\npa marzo!"
-        ],
-        "coca": [
-          "He programao el dron pa seguir\nal que más se mueva.",
-          "Pues lleva media hora\nsiguiendo a mi puta toalla."
-        ],
-        "seba": [
-          "Mi IA liga en japonés, cabrón.",
-          "Dile que deje de escribirle\na mi mujer. Me gasta los tokens."
-        ],
-        "pilar": [
-          "Pilar, te he hecho una IA\nque corrige los exámenes.",
-          "Estupendo. Ya puede discutir\ncon la madre del niño."
-        ],
-        "lazaro": [
-          "¡Hostia! ¿Tú de dónde eres?",
-          "De Huelva. ¿Tú eres el cabrón\nque me subalquila mi piso?"
-        ],
-        "juan": [
-          "En Tailandia se come con la mano.",
-          "¡PUES ALLÍ LA METES!"
-        ],
-        "emilio": [
-          "¿Tú pinchas en funerales?",
-          "Sí. ¿Te apunto como DJ\no como difunto?"
-        ],
-        "paco": [
-          "Paco, ¿tu seguro de viaje\nme cubre en Bangkok?",
-          "Sí, con dos metros de tierra.\nLa lápida te la haces tú."
-        ],
-        "fede": [
-          "¿Has follao en un avión?",
-          "Casi. Me bajé el pantalón\ny era el control de seguridad."
-        ]
       }
     },
     {
       "id": "juan",
-      "ability": "patience",
-      "short": "Juan",
-      "name": "Juan de la Palmilla",
-      "title": "El de la mano abierta",
-      "portrait": "juanPortrait",
-      "colors": [
-        "juan",
-        "juanBlue"
-      ],
-      "rows": 10,
-      "intro": "…",
-      "win": "…",
-      "taunts": [
-        "¡SUELTA LA GAMBA, CABRÓN!\n¡QUE TE PELO A TI TAMBIÉN!",
-        "¡TE PEGO UN GUANTAZO\nQUE MOJAS PAN EN EL SUELO!",
-        "¡NO HAY JUEGO PA NADIE!\n¡Y PA TI MENOS, COMPI!",
-        "¡LA ENSALADILLA ES PA CUATRO!\n¡TÚ CUENTAS COMO TRES!",
-        "¡METE OTRA VEZ LA MANO!\n¡VERÁS DÓNDE TE PONGO EL PAN!",
-        "¡TE HE DAO CON LA IZQUIERDA!\n¡CON LA OTRA ESTOY COMIENDO!"
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Juan de la Palmilla",
+        "shortName": "Juan",
+        "title": "El de la mano abierta"
+      },
+      "appearance": {
+        "portrait": "juanPortrait.webp",
+        "atlas": "juan.webp",
+        "alternate": "juanBlue.webp",
+        "layout": "extended",
+        "accent": "#ff9258"
+      },
+      "combat": {
+        "ability": "patience"
+      },
+      "dialogue": {
+        "intro": "…",
+        "victory": "…",
+        "taunts": [
+          "¡SUELTA LA GAMBA, CABRÓN!\n¡QUE TE PELO A TI TAMBIÉN!",
+          "¡TE PEGO UN GUANTAZO\nQUE MOJAS PAN EN EL SUELO!",
+          "¡NO HAY JUEGO PA NADIE!\n¡Y PA TI MENOS, COMPI!",
+          "¡LA ENSALADILLA ES PA CUATRO!\n¡TÚ CUENTAS COMO TRES!",
+          "¡METE OTRA VEZ LA MANO!\n¡VERÁS DÓNDE TE PONGO EL PAN!",
+          "¡TE HE DAO CON LA IZQUIERDA!\n¡CON LA OTRA ESTOY COMIENDO!"
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "¡QUITA EL DEDO DE MI PLATO!",
+            "reply": "¿Y con qué te señalo la mosca?"
+          },
+          "aj": {
+            "opening": "¡HAS TOSÍO EN LA TORTILLA,\nHIJO DE PUTA!",
+            "reply": "Es pa que compartas algo\naparte de la cuenta."
+          },
+          "coca": {
+            "opening": "¡TÚ HAS PEDÍO MEDIA RACIÓN!",
+            "reply": "Y me he comío media.\nLa tuya."
+          },
+          "seba": {
+            "opening": "¡COMPI! ¡ESA GAMBA ERA MÍA!",
+            "reply": "Era pública. La he privatizado."
+          },
+          "pilar": {
+            "opening": "¡QUE NO SE METE LA MANO!",
+            "reply": "Muy bien, Juan.\nAhora con la voz de interior."
+          },
+          "lazaro": {
+            "opening": "¡HAS MOJAO DOS VECES, CABRÓN!",
+            "reply": "En Bangkok ya es mañana.\nEs otro desayuno."
+          },
+          "juan": {
+            "opening": "¡A VER QUIÉN TOCA LA ÚLTIMA!",
+            "reply": "¡QUE SE ENFRÍE!"
+          },
+          "emilio": {
+            "opening": "¡BAJA EL BOMBO, COÑO!\n¡QUE SE ME MUEVE LA SOPA!",
+            "reply": "Eso es el ralentí.\nComo meta segunda, bebes."
+          },
+          "paco": {
+            "opening": "¡TU PUTA TOSTADORA ME MUERDE!",
+            "reply": "Te ha reconocío la huella.\nMe debías seis desayunos."
+          },
+          "fede": {
+            "opening": "¡QUITA LA MANO DE MI CHORIZO!",
+            "reply": "Pará, Juan, que eso\nme lo dicen a mí."
+          }
+        }
+      },
+      "attackNames": {
         "jab": "La de avisar",
         "punch": "La de no avisar",
         "kick": "De vuelta",
         "heavy": "Con los cinco dedos",
         "grab": "A dos carrillos",
-        "slipper": "La larga",
-        "ram": "Con carrerilla",
-        "upper": "Por debajo de la barbilla",
-        "super": "¡No hay juego pa nadie, compi!",
+        "special": "La larga",
+        "dashAttack": "Con carrerilla",
+        "uppercut": "Por debajo de la barbilla",
+        "ultimate": "¡No hay juego pa nadie, compi!",
         "taunt": "La miradita"
-      },
-      "rivals": {
-        "churumbel": [
-          "¡QUITA EL DEDO DE MI PLATO!",
-          "¿Y con qué te señalo la mosca?"
-        ],
-        "aj": [
-          "¡HAS TOSÍO EN LA TORTILLA,\nHIJO DE PUTA!",
-          "Es pa que compartas algo\naparte de la cuenta."
-        ],
-        "coca": [
-          "¡TÚ HAS PEDÍO MEDIA RACIÓN!",
-          "Y me he comío media.\nLa tuya."
-        ],
-        "seba": [
-          "¡COMPI! ¡ESA GAMBA ERA MÍA!",
-          "Era pública. La he privatizado."
-        ],
-        "pilar": [
-          "¡QUE NO SE METE LA MANO!",
-          "Muy bien, Juan.\nAhora con la voz de interior."
-        ],
-        "lazaro": [
-          "¡HAS MOJAO DOS VECES, CABRÓN!",
-          "En Bangkok ya es mañana.\nEs otro desayuno."
-        ],
-        "juan": [
-          "¡A VER QUIÉN TOCA LA ÚLTIMA!",
-          "¡QUE SE ENFRÍE!"
-        ],
-        "emilio": [
-          "¡BAJA EL BOMBO, COÑO!\n¡QUE SE ME MUEVE LA SOPA!",
-          "Eso es el ralentí.\nComo meta segunda, bebes."
-        ],
-        "paco": [
-          "¡TU PUTA TOSTADORA ME MUERDE!",
-          "Te ha reconocío la huella.\nMe debías seis desayunos."
-        ],
-        "fede": [
-          "¡QUITA LA MANO DE MI CHORIZO!",
-          "Pará, Juan, que eso\nme lo dicen a mí."
-        ]
       }
     },
     {
       "id": "emilio",
-      "ability": "diesel",
-      "short": "El Palini",
-      "name": "Emilio El Palini",
-      "title": "De la obra a la cabina",
-      "portrait": "emilioPortrait",
-      "colors": [
-        "emilio",
-        "emilioRed"
-      ],
-      "rows": 8,
-      "intro": "Ponte el casco, figura. Hoy tengo la pala y el bombo en la misma tecla.",
-      "win": "Te he dejao a ras de suelo. Así me ahorro la apisonadora.",
-      "taunts": [
-        "¿Quieres que te pinche algo?\nLa rueda del puto coche.",
-        "Con esa cara de escombro\nme pides tú el contenedor.",
-        "¡Sal de la zanja, gilipollas!\nQue aún no he empezao.",
-        "Te voy a meter un bombo\nque lo va a notar el GPS.",
-        "Tú pide otro tema, cabrón.\nYo pido otra pala.",
-        "He dejao el tabaco dos veces.\nA ti te dejo aquí tirao."
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Emilio El Palini",
+        "shortName": "El Palini",
+        "title": "De la obra a la cabina"
+      },
+      "appearance": {
+        "portrait": "emilioPortrait.webp",
+        "atlas": "emilio.webp",
+        "alternate": "emilioRed.webp",
+        "layout": "standard",
+        "accent": "#ffc047"
+      },
+      "combat": {
+        "ability": "diesel"
+      },
+      "dialogue": {
+        "intro": "Ponte el casco, figura. Hoy tengo la pala y el bombo en la misma tecla.",
+        "victory": "Te he dejao a ras de suelo. Así me ahorro la apisonadora.",
+        "taunts": [
+          "¿Quieres que te pinche algo?\nLa rueda del puto coche.",
+          "Con esa cara de escombro\nme pides tú el contenedor.",
+          "¡Sal de la zanja, gilipollas!\nQue aún no he empezao.",
+          "Te voy a meter un bombo\nque lo va a notar el GPS.",
+          "Tú pide otro tema, cabrón.\nYo pido otra pala.",
+          "He dejao el tabaco dos veces.\nA ti te dejo aquí tirao."
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "Churumbel, ¿me das fuego?",
+            "reply": "¿Tú has visto una gasolinera\ncon anillos?"
+          },
+          "aj": {
+            "opening": "Andrés, te he puesto en lista.",
+            "reply": "¿En la del especialista?"
+          },
+          "coca": {
+            "opening": "Coca, ¿me lías uno normal?",
+            "reply": "¿Normal pa ti o normal pa mí?"
+          },
+          "seba": {
+            "opening": "¿Te pongo algo que no haya oído\nni Dios, Seba?",
+            "reply": "Como sea otra puta vez la radial\nme voy."
+          },
+          "pilar": {
+            "opening": "Profe, ¿qué tal mi sesión?",
+            "reply": "Tienes un diez en repetir curso."
+          },
+          "lazaro": {
+            "opening": "¿Qué haces aquí, cabrón?\n¿No estabas en Tailandia?",
+            "reply": "He venío a pedirte que bajes\nel puto bombo. Se oye allí."
+          },
+          "juan": {
+            "opening": "¿Te echo otra palá, Juan?",
+            "reply": "¡DE ENSALADILLA, COÑO!\n¡QUE ME HAS TAPAO EL COCHE!"
+          },
+          "emilio": {
+            "opening": "¿Quién está pinchando entonces?",
+            "reply": "El de la radial. Ni se ha enterao."
+          },
+          "paco": {
+            "opening": "¿Me haces unos cascos sin cable?",
+            "reply": "Toma las tijeras."
+          },
+          "fede": {
+            "opening": "Fede, ¿te pongo algo largo?",
+            "reply": "Poné mi audio, boludo.\nEs lo único que me dura."
+          }
+        }
+      },
+      "attackNames": {
         "jab": "Prueba, uno, dos",
         "punch": "Martillo hidráulico",
         "kick": "Bombo a negras",
         "heavy": "Bota con puntera",
         "grab": "¡Al contenedor!",
-        "slipper": "La última calá",
-        "ram": "¡Que va la pala!",
-        "upper": "Cucharón pa arriba",
-        "super": "¡Máquina a 180 BPM!",
+        "special": "La última calá",
+        "dashAttack": "¡Que va la pala!",
+        "uppercut": "Cucharón pa arriba",
+        "ultimate": "¡Máquina a 180 BPM!",
         "taunt": "¿Tienes fuego?"
-      },
-      "rivals": {
-        "churumbel": [
-          "Churumbel, ¿me das fuego?",
-          "¿Tú has visto una gasolinera\ncon anillos?"
-        ],
-        "aj": [
-          "Andrés, te he puesto en lista.",
-          "¿En la del especialista?"
-        ],
-        "coca": [
-          "Coca, ¿me lías uno normal?",
-          "¿Normal pa ti o normal pa mí?"
-        ],
-        "seba": [
-          "¿Te pongo algo que no haya oído\nni Dios, Seba?",
-          "Como sea otra puta vez la radial\nme voy."
-        ],
-        "pilar": [
-          "Profe, ¿qué tal mi sesión?",
-          "Tienes un diez en repetir curso."
-        ],
-        "lazaro": [
-          "¿Qué haces aquí, cabrón?\n¿No estabas en Tailandia?",
-          "He venío a pedirte que bajes\nel puto bombo. Se oye allí."
-        ],
-        "juan": [
-          "¿Te echo otra palá, Juan?",
-          "¡DE ENSALADILLA, COÑO!\n¡QUE ME HAS TAPAO EL COCHE!"
-        ],
-        "emilio": [
-          "¿Quién está pinchando entonces?",
-          "El de la radial. Ni se ha enterao."
-        ],
-        "paco": [
-          "¿Me haces unos cascos sin cable?",
-          "Toma las tijeras."
-        ],
-        "fede": [
-          "Fede, ¿te pongo algo largo?",
-          "Poné mi audio, boludo.\nEs lo único que me dura."
-        ]
       }
     },
     {
       "id": "paco",
-      "ability": "patent",
-      "name": "Paco Pepe",
-      "title": "El inventor de Sevilla",
-      "portrait": "pacoPortrait",
-      "colors": [
-        "paco",
-        "pacoPlum"
-      ],
-      "rows": 8,
-      "intro": "Tú ponte ahí, que los de la ITV ya no se fían de mí.",
-      "win": "¡Funciona! Ahora me hace falta otro gilipollas pa la segunda prueba.",
-      "taunts": [
-        "He inventao un detector de tontos.\nContigo se ha fundío.",
-        "Tú aguanta ahí la ventosa.\n¡Con la cara, coño, con la cara!",
-        "¿Hueles a quemao?\nPues deja de pensar, picha.",
-        "Pa ser el tonto del pueblo\nte has movío media provincia.",
-        "Pone «alejar de los niños».\nDe los cabrones no pone na.",
-        "Tranquilo, que hay garantía.\nDe la máquina. Tú te jodes."
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Paco Pepe",
+        "title": "El inventor de Sevilla"
+      },
+      "appearance": {
+        "portrait": "pacoPortrait.webp",
+        "atlas": "paco.webp",
+        "alternate": "pacoPlum.webp",
+        "layout": "standard",
+        "accent": "#ffe054"
+      },
+      "combat": {
+        "ability": "patent"
+      },
+      "dialogue": {
+        "intro": "Tú ponte ahí, que los de la ITV ya no se fían de mí.",
+        "victory": "¡Funciona! Ahora me hace falta otro gilipollas pa la segunda prueba.",
+        "taunts": [
+          "He inventao un detector de tontos.\nContigo se ha fundío.",
+          "Tú aguanta ahí la ventosa.\n¡Con la cara, coño, con la cara!",
+          "¿Hueles a quemao?\nPues deja de pensar, picha.",
+          "Pa ser el tonto del pueblo\nte has movío media provincia.",
+          "Pone «alejar de los niños».\nDe los cabrones no pone na.",
+          "Tranquilo, que hay garantía.\nDe la máquina. Tú te jodes."
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "Te he inventao un dedal antibalas.",
+            "reply": "¿Y ahora por dónde sale la bala?"
+          },
+          "aj": {
+            "opening": "Andrés, he inventao una cama\nque te lleva al trabajo.",
+            "reply": "¡Tú eres un hijo de puta, Paco!"
+          },
+          "coca": {
+            "opening": "He inventao un cenicero\nque te avisa si te pasas.",
+            "reply": "Pues quítale la puta alarma.\nLleva tres días sonando."
+          },
+          "seba": {
+            "opening": "He inventao una novia\nque te dice siempre que sí.",
+            "reply": "Ponle «aceptar cookies»\ny ya tienes la mía."
+          },
+          "pilar": {
+            "opening": "Este boli corrige solo.",
+            "reply": "¿Y cómo ha suspendido el boli?"
+          },
+          "lazaro": {
+            "opening": "He inventao una maleta\nque llega un día antes.",
+            "reply": "¿Y cómo meto la ropa mañana?"
+          },
+          "juan": {
+            "opening": "He hecho un plato que cuenta\nlas gambas que te comes.",
+            "reply": "¡QUÍTAME ESE CHIVATO DE AQUÍ!"
+          },
+          "emilio": {
+            "opening": "He hecho unos cascos\nque quitan el ruido.",
+            "reply": "¿Y de qué coño vivo yo ahora?"
+          },
+          "paco": {
+            "opening": "¡Funciona la puta clonadora!",
+            "reply": "Qué va. Soy tu avalista.\nDame mi dinero."
+          },
+          "fede": {
+            "opening": "Te he inventao un condón con GPS.",
+            "reply": "¿Pa encontrar dónde carajo\nlo guardé en 2017?"
+          }
+        }
+      },
+      "attackNames": {
         "jab": "Desatascaorejas",
         "punch": "Ventosa de largo alcance",
         "kick": "El guante de pie",
         "heavy": "El muelle del Guadalquivir",
         "grab": "Sacacorchos de personas",
-        "slipper": "Tostá a domicilio",
-        "ram": "Aspiradora sin frenos",
-        "upper": "Paraguas de interior",
-        "super": "El apagaluces",
+        "special": "Tostá a domicilio",
+        "dashAttack": "Aspiradora sin frenos",
+        "uppercut": "Paraguas de interior",
+        "ultimate": "El apagaluces",
         "taunt": "Abanico pa ventiladores"
-      },
-      "rivals": {
-        "churumbel": [
-          "Te he inventao un dedal antibalas.",
-          "¿Y ahora por dónde sale la bala?"
-        ],
-        "aj": [
-          "Andrés, he inventao una cama\nque te lleva al trabajo.",
-          "¡Tú eres un hijo de puta, Paco!"
-        ],
-        "coca": [
-          "He inventao un cenicero\nque te avisa si te pasas.",
-          "Pues quítale la puta alarma.\nLleva tres días sonando."
-        ],
-        "seba": [
-          "He inventao una novia\nque te dice siempre que sí.",
-          "Ponle «aceptar cookies»\ny ya tienes la mía."
-        ],
-        "pilar": [
-          "Este boli corrige solo.",
-          "¿Y cómo ha suspendido el boli?"
-        ],
-        "lazaro": [
-          "He inventao una maleta\nque llega un día antes.",
-          "¿Y cómo meto la ropa mañana?"
-        ],
-        "juan": [
-          "He hecho un plato que cuenta\nlas gambas que te comes.",
-          "¡QUÍTAME ESE CHIVATO DE AQUÍ!"
-        ],
-        "emilio": [
-          "He hecho unos cascos\nque quitan el ruido.",
-          "¿Y de qué coño vivo yo ahora?"
-        ],
-        "paco": [
-          "¡Funciona la puta clonadora!",
-          "Qué va. Soy tu avalista.\nDame mi dinero."
-        ],
-        "fede": [
-          "Te he inventao un condón con GPS.",
-          "¿Pa encontrar dónde carajo\nlo guardé en 2017?"
-        ]
       }
     },
     {
       "id": "fede",
-      "ability": "chamuyo",
-      "name": "Fede",
-      "title": "El 10 del chamuyo",
-      "portrait": "fedePortrait",
-      "colors": [
-        "fede",
-        "fedeViolet"
-      ],
-      "rows": 8,
-      "intro": "Dale, boludo. Le dije a una piba que tardaba dos minutos y me creyó.",
-      "win": "¡Grabaste la pelea entera, pelotudo! Te pedí que grabaras el gol.",
-      "taunts": [
-        "¡Pegá, hijo de puta!\n¡Que parezca que me defendí!",
-        "La piba me pidió un tipo duro.\nLe pasé tu foto en el piso.",
-        "¿Qué hacés tan lejos, boludo?\n¿Me vas a pegar por Bizum?",
-        "Tu vieja me dice «campeón».\nA vos te dice «fue sin querer».",
-        "¡La concha de tu madre!\n¡Me despeinaste el único rulo!",
-        "Me dijo «durás poco, Fede».\nLe mostré tu pelea y se disculpó."
-      ],
-      "attacks": {
+      "identity": {
+        "name": "Fede",
+        "title": "El 10 del chamuyo"
+      },
+      "appearance": {
+        "portrait": "fedePortrait.webp",
+        "atlas": "fede.webp",
+        "alternate": "fedeViolet.webp",
+        "layout": "standard",
+        "accent": "#73d9ff"
+      },
+      "combat": {
+        "ability": "chamuyo"
+      },
+      "dialogue": {
+        "intro": "Dale, boludo. Le dije a una piba que tardaba dos minutos y me creyó.",
+        "victory": "¡Grabaste la pelea entera, pelotudo! Te pedí que grabaras el gol.",
+        "taunts": [
+          "¡Pegá, hijo de puta!\n¡Que parezca que me defendí!",
+          "La piba me pidió un tipo duro.\nLe pasé tu foto en el piso.",
+          "¿Qué hacés tan lejos, boludo?\n¿Me vas a pegar por Bizum?",
+          "Tu vieja me dice «campeón».\nA vos te dice «fue sin querer».",
+          "¡La concha de tu madre!\n¡Me despeinaste el único rulo!",
+          "Me dijo «durás poco, Fede».\nLe mostré tu pelea y se disculpó."
+        ],
+        "rivals": {
+          "churumbel": {
+            "opening": "Con tanto anillo, boludo,\n¿cuántas veces te casaste?",
+            "reply": "Ninguna. Por eso tengo oro."
+          },
+          "aj": {
+            "opening": "Anoche no paraban de gritarme\n«¡Más duro, más duro!»",
+            "reply": "A mí igual. Me hicieron soplar\nen un tubito."
+          },
+          "coca": {
+            "opening": "Che, vendeme algo pa olvidar\na mi ex, boludo.",
+            "reply": "¿La morena?\nTambién me ha comprao."
+          },
+          "seba": {
+            "opening": "¿Tu novia gime en japonés?",
+            "reply": "Sí. A la tuya le da la risa\ncuando te quitas los vaqueros."
+          },
+          "pilar": {
+            "opening": "Pilar, ¿cómo se dice en inglés\n«te comería toda»?",
+            "reply": "En tu caso, «I wish»."
+          },
+          "lazaro": {
+            "opening": "Che, con tantas millas\n¿te sobra un asiento?",
+            "reply": "Sí, el de al lao de tu cita."
+          },
+          "juan": {
+            "opening": "¡Qué lengua tenés, hijo de puta!\n¿Vos también estás en Tinder?",
+            "reply": "¡ESTOY SACANDO LA GAMBA\nDEL FONDO DEL VASO, IMBÉCIL!"
+          },
+          "emilio": {
+            "opening": "Poné algo pa chapar, boludo.",
+            "reply": "¿Te vale el cierre del local?"
+          },
+          "paco": {
+            "opening": "¿Me inventás algo pa durar más?",
+            "reply": "Una foto, Fede."
+          },
+          "fede": {
+            "opening": "¡Mirá qué fachero, la puta madre!",
+            "reply": "¡Por fin uno que me daría bola!"
+          }
+        }
+      },
+      "attackNames": {
         "jab": "¡Che, boludo!",
         "punch": "¡Cerrá el orto!",
         "kick": "Caño sin vaselina",
         "heavy": "¡Fui a la pelota, juez!",
         "grab": "Vení, bombón",
-        "slipper": "¡Chupá la bombilla!",
-        "ram": "¡Probá mi chorizo!",
-        "upper": "¡Sentate en el Obelisco!",
-        "super": "Audio de 47 minutos",
+        "special": "¡Chupá la bombilla!",
+        "dashAttack": "¡Probá mi chorizo!",
+        "uppercut": "¡Sentate en el Obelisco!",
+        "ultimate": "Audio de 47 minutos",
         "taunt": "¿Peleamos o chapamos?"
-      },
-      "rivals": {
-        "churumbel": [
-          "Con tanto anillo, boludo,\n¿cuántas veces te casaste?",
-          "Ninguna. Por eso tengo oro."
-        ],
-        "aj": [
-          "Anoche no paraban de gritarme\n«¡Más duro, más duro!»",
-          "A mí igual. Me hicieron soplar\nen un tubito."
-        ],
-        "coca": [
-          "Che, vendeme algo pa olvidar\na mi ex, boludo.",
-          "¿La morena?\nTambién me ha comprao."
-        ],
-        "seba": [
-          "¿Tu novia gime en japonés?",
-          "Sí. A la tuya le da la risa\ncuando te quitas los vaqueros."
-        ],
-        "pilar": [
-          "Pilar, ¿cómo se dice en inglés\n«te comería toda»?",
-          "En tu caso, «I wish»."
-        ],
-        "lazaro": [
-          "Che, con tantas millas\n¿te sobra un asiento?",
-          "Sí, el de al lao de tu cita."
-        ],
-        "juan": [
-          "¡Qué lengua tenés, hijo de puta!\n¿Vos también estás en Tinder?",
-          "¡ESTOY SACANDO LA GAMBA\nDEL FONDO DEL VASO, IMBÉCIL!"
-        ],
-        "emilio": [
-          "Poné algo pa chapar, boludo.",
-          "¿Te vale el cierre del local?"
-        ],
-        "paco": [
-          "¿Me inventás algo pa durar más?",
-          "Una foto, Fede."
-        ],
-        "fede": [
-          "¡Mirá qué fachero, la puta madre!",
-          "¡Por fin uno que me daría bola!"
-        ]
       }
     }
   ]
