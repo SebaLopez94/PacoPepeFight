@@ -1,0 +1,177 @@
+import { arenas } from './content.ts'
+import type { Settings } from './content.ts'
+import type { Selection } from './roster.ts'
+import { Match } from './combat.ts'
+import { Peer } from './peer.ts'
+import { Rollback } from './rollback.ts'
+
+type Navigation = {
+  error: (reason: string) => void
+  lobby: () => void
+  update: () => void
+  launch: () => void
+  results: () => void
+}
+
+function index(n: unknown, length: number): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < length
+}
+
+// Only the host chooses the stage and rules. Each side locks its own seat.
+// Lobby, inputs and rematch messages share an ordered channel, so a new match
+// cannot receive stale inputs from the previous one.
+export class Session {
+  readonly peer: Peer
+  private draft: Selection
+  private nav: Navigation
+  private settings: Settings
+  private votes = [false, false]
+  private state: 'room' | 'playing' | 'results' = 'room'
+  private otherScore = ''
+  private localFinished = false
+  ready = false
+  stage: number
+  game?: Rollback
+  constructor(id: string, draft: Selection, stage: number, settings: Settings, nav: Navigation) {
+    this.nav = nav
+    this.stage = stage
+    this.settings = structuredClone(settings)
+    this.draft = draft
+    draft.reset('versus')
+    this.peer = new Peer(id, {
+      status: () => {
+        if (this.peer.online) this.sync('hello')
+        nav.update()
+      },
+      error: nav.error,
+      message: (m) => this.receive(m),
+      input: (frame, mask) => {
+        if (!this.game || this.state !== 'playing') return
+        if (!this.game.receive(frame, mask)) this.fail()
+      },
+    })
+  }
+  get rules() {
+    return this.settings
+  }
+  get locked() {
+    return this.draft.ready[this.peer.seat]
+  }
+  get voted() {
+    return this.votes[this.peer.seat]
+  }
+  get challenged() {
+    return this.votes[1 - this.peer.seat]
+  }
+  private fail() {
+    this.peer.close()
+    this.nav.error('Partida desincronizada. Actualizad la página y cread otra sala.')
+  }
+  private sync(t: 'hello' | 'pick' | 'lock') {
+    const { seconds, wins } = this.settings
+    this.peer.send({
+      t,
+      version: 1,
+      pick: this.draft.positions[this.peer.seat],
+      map: this.stage,
+      seconds,
+      wins,
+    })
+  }
+  pick(n: number) {
+    if (this.locked || !index(n, this.draft.fighters.length)) return
+    this.draft.positions[this.peer.seat] = n
+    if (this.peer.online) this.sync('pick')
+    this.nav.update()
+  }
+  map(delta: number) {
+    if (this.peer.seat || this.locked) return
+    this.stage = (this.stage + delta + arenas.length) % arenas.length
+    if (this.peer.online) this.sync('pick')
+    this.nav.update()
+  }
+  lock() {
+    if (!this.ready || this.locked) return
+    this.draft.lock(this.peer.seat)
+    this.sync('lock')
+    this.checkStart()
+  }
+  private checkStart() {
+    if (this.draft.ready.every(Boolean)) this.launch()
+    else this.nav.update()
+  }
+  private launch() {
+    this.votes = [false, false]
+    this.localFinished = false
+    this.otherScore = ''
+    this.state = 'playing'
+    this.game = new Rollback(new Match('versus', this.settings, this.draft.picks), this.peer.seat)
+    this.nav.launch()
+  }
+  finish() {
+    if (!this.localFinished) {
+      this.localFinished = true
+      this.peer.send({ t: 'end', score: this.game!.match.score.join('-') })
+    }
+    if (this.otherScore) {
+      if (this.otherScore !== this.game!.match.score.join('-')) return this.fail()
+      this.state = 'results'
+      this.nav.results()
+    }
+  }
+  rematch() {
+    if (this.voted) return
+    this.votes[this.peer.seat] = true
+    this.peer.send({ t: 'again' })
+    if (this.challenged) this.launch()
+    else this.nav.update()
+  }
+  lobby() {
+    this.peer.send({ t: 'room' })
+    this.reset()
+  }
+  private reset() {
+    this.state = 'room'
+    this.game = undefined
+    this.votes = [false, false]
+    this.draft.resetReady()
+    this.nav.lobby()
+  }
+  private receive(m: Record<string, unknown>) {
+    const rival = 1 - this.peer.seat
+    if (m.t === 'end' && this.game && this.state === 'playing') {
+      this.otherScore = String(m.score)
+      if (this.localFinished) this.finish()
+      return
+    }
+    if (this.state === 'results') {
+      if (m.t === 'room') this.reset()
+      else if (m.t === 'again') {
+        this.votes[rival] = true
+        if (this.voted) this.launch()
+        else this.nav.update()
+      }
+      return
+    }
+    if (this.state !== 'room' || !['hello', 'lock', 'pick'].includes(String(m.t))) return
+    if (this.draft.ready[rival] || m.version !== 1 || !index(m.pick, this.draft.fighters.length))
+      return this.fail()
+    if (rival === 0) {
+      if (
+        !index(m.map, arenas.length) ||
+        !index(m.seconds, 121) ||
+        m.seconds < 30 ||
+        !index(m.wins, 4) ||
+        !m.wins
+      )
+        return this.fail()
+      this.stage = m.map
+      this.settings.seconds = m.seconds
+      this.settings.wins = m.wins
+    }
+    this.ready = true
+    this.draft.positions[rival] = m.pick
+    if (m.t === 'lock') this.draft.lock(rival)
+    this.checkStart()
+  }
+}

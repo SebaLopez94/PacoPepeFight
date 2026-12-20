@@ -11,6 +11,9 @@ import { Renderer } from './renderer.ts'
 import { Sound } from './audio.ts'
 import { readSettings, saveSettings, keyName, ranges } from './preferences.ts'
 import { pixel, logo, icon } from './lettering.ts'
+import { Session } from './online.ts'
+import { cleanCode, entrance, meter, room, roomCode } from './lobby.ts'
+import { encode } from './rollback.ts'
 
 const pads = new Controllers()
 const el = (id: string) => document.getElementById(id)!
@@ -49,6 +52,8 @@ resize()
 type Page =
   | 'home'
   | 'modes'
+  | 'online'
+  | 'room'
   | 'select'
   | 'stage'
   | 'versus'
@@ -66,6 +71,12 @@ let page: Page = 'home',
   mode: Mode = 'versus',
   choices: Choice[] = [],
   match: Match
+let session: Session | undefined
+let invitation = cleanCode(new URLSearchParams(location.search).get('sala') || '')
+let roomError = ''
+let exitUntil = 0
+let stalledSince = 0
+const web = location.protocol === 'https:' || location.protocol === 'http:'
 let capture = false,
   versusTime = 0,
   noticeTimer = 0
@@ -152,12 +163,25 @@ function go(next: Page, index = 0) {
   render()
 }
 function back() {
+  if (session) {
+    if ((page === 'fight' || page === 'versus') && performance.now() > exitUntil) {
+      exitUntil = performance.now() + 2000
+      notify('Pulsa otra vez para abandonar la partida')
+      return
+    }
+    leave()
+    return
+  }
   if (capture) {
     capture = false
     render()
     return
   }
   switch (page) {
+    case 'online':
+      roomError = invitation = ''
+      go('modes', 3)
+      break
     case 'modes':
       go('home')
       break
@@ -193,7 +217,7 @@ function back() {
       go('fight')
       break
     case 'guide':
-      go(guideReturn, guideReturn === 'pause' ? 1 : 3)
+      go(guideReturn, guideReturn === 'pause' ? 1 : 4)
       break
     case 'results':
       go('home')
@@ -204,7 +228,7 @@ function back() {
   audio.play('back')
 }
 function start() {
-  match = new Match(mode, structuredClone(settings), draft.picks)
+  match = session?.game?.match ?? new Match(mode, structuredClone(settings), draft.picks)
   view.reset()
   go('fight')
 }
@@ -231,29 +255,14 @@ function run(dir = 1) {
   choices[cursor]?.run(dir)
 }
 const option = (label: string, run: Choice['run'], icon?: string) => ({ label, run, icon })
+function choiceButton(o: Choice, i: number, height = 19) {
+  return `<button class="option" data-id="${i}" aria-label="${o.label}">
+    <span class="pointer">${icon('play')}</span>${o.icon ? icon(o.icon) : ''}${pixel(o.label, height)}</button>`
+}
 function menu(items: Choice[], cls = 'center') {
   choices = items
-  return (
-    '<div class="stack ' +
-    cls +
-    '">' +
-    choices
-      .map(
-        (o, i) =>
-          '<button class="option" data-id="' +
-          i +
-          '" aria-label="' +
-          o.label +
-          '"><span class="pointer">' +
-          icon('play') +
-          '</span>' +
-          (o.icon ? icon(o.icon) : '') +
-          pixel(o.label, cls === 'home' ? 23 : 19) +
-          '</button>',
-      )
-      .join('') +
-    '</div>'
-  )
+  const buttons = items.map((o, i) => choiceButton(o, i, cls === 'home' ? 23 : 19)).join('')
+  return `<div class="stack ${cls}">${buttons}</div>`
 }
 function heading(label: string) {
   return '<h1>' + pixel(label, 32) + '</h1>'
@@ -425,14 +434,14 @@ function draftKey(code: string) {
 function pollPads() {
   const { edges, lost, joined } = pads.poll(browserPads())
   if (lost.length || joined.length) {
-    if (mode === 'cpu') pads.preferFirst()
+    if (mode === 'cpu' || session) pads.preferFirst()
     const disconnected = lost.find((i) => mode !== 'cpu' || i === 0)
-    if (disconnected !== undefined && (page === 'fight' || page === 'versus')) {
+    if (!session && disconnected !== undefined && (page === 'fight' || page === 'versus')) {
       go(page === 'fight' ? 'pause' : 'stage')
       notify('Mando de J' + (disconnected + 1) + ' desconectado')
       return
     }
-    if (page !== 'fight') render()
+    if (page !== 'fight' && page !== 'online') render()
     refreshHints()
   }
   if (!document.hasFocus() || document.hidden) {
@@ -448,6 +457,13 @@ function pollPads() {
   const original = page
   for (const { player, command } of edges) {
     if (page !== original) break
+    if (page === 'room' && session) {
+      if (command === 'kick' || command === 'pause') run()
+      if (command === 'heavy') back()
+      if (command === 'left' || command === 'right') changeFighter(command === 'left' ? -1 : 1)
+      if (command === 'up' || command === 'down') session.map(command === 'up' ? -1 : 1)
+      continue
+    }
     const owner = mode === 'versus' ? player : 0
     if (command === 'heavy') {
       if (page === 'select' && draft.unlock(owner)) render()
@@ -616,8 +632,10 @@ function actionKey(i: number, action: 'taunt' | 'super') {
     : keyName(settings.keys[i][action])
 }
 function refreshHints() {
-  view.superKeys = [0, 1].map((i) => actionKey(i, 'super'))
-  view.pauseHint = pads.names().some(Boolean) ? 'ESC / START' : 'ESC'
+  view.superKeys = [0, 1].map((i) =>
+    session ? (i === session.peer.seat ? actionKey(0, 'super') : '') : actionKey(i, 'super'),
+  )
+  view.pauseHint = session ? '' : pads.names().some(Boolean) ? 'ESC / START' : 'ESC'
   hintFaces.fill(0)
 }
 function comboKeys(i: number) {
@@ -778,11 +796,20 @@ function resultScreen() {
   const silent = loser.id === 'juan' && !match.players[l].angry
   const name = (i: number) =>
     `<span class="${i ? 'blue' : 'red'}">${side(match, i)} · ${match.fighters[i].name}</span>`
-  const actions = menu([
-    option('Revancha', start),
-    option('Selección', () => go('select')),
-    option('Menú principal', () => go('home')),
-  ])
+  const actions = session
+    ? menu([
+        option(
+          session.voted ? 'Esperando rival' : session.challenged ? 'Aceptar revancha' : 'Revancha',
+          () => session?.rematch(),
+        ),
+        ...(session.voted ? [] : [option('Volver a la sala', () => session?.lobby())]),
+        option('Salir de la sala', () => leave()),
+      ])
+    : menu([
+        option('Revancha', start),
+        option('Selección', () => go('select')),
+        option('Menú principal', () => go('home')),
+      ])
   return `<div class="layer result" style="--champ:var(--${w ? 'blue' : 'red'})">
     <div class="champion">
       <div class="winner-art" style="background-image:var(--art-${winner.portrait})"></div>
@@ -808,6 +835,119 @@ function pauseQuip() {
     malpica: '¿Quién ha parao la música? ¡Que estaba entrando el bajo!',
     islantilla: 'Un momento, que me entra arena en el mando.',
   }[view.arena.image]
+}
+function onlineScreen() {
+  if (!web || !window.RTCPeerConnection)
+    return layer(
+      'Jugar online',
+      '<p>' +
+        (!web
+          ? 'Abre la versión web para jugar con un colega.'
+          : 'Usa un navegador compatible con WebRTC.') +
+        '</p>' +
+        (!web
+          ? '<a class="gold" href="https://pacopepefight.vercel.app/">pacopepefight.vercel.app</a>'
+          : '') +
+        menu([option('Volver', back)]),
+    )
+  choices = [
+    option('Crear sala', () => connect('')),
+    option('Unirse a sala', () => {
+      const field = el('room-code') as HTMLInputElement
+      const id = cleanCode(field.value)
+      if (!roomCode.test(id)) {
+        notify('Introduce los ocho caracteres de la sala')
+        field.focus()
+        return
+      }
+      connect(id)
+    }),
+  ]
+  return layer(
+    'Jugar online',
+    entrance(choiceButton(choices[0], 0), choiceButton(choices[1], 1), invitation, roomError),
+    hints('ELEGIR', 'SOLO ENTRE COLEGAS'),
+    'net',
+  )
+}
+function roomScreen(s: Session) {
+  const action =
+    s.ready && !s.locked
+      ? menu([option('Estoy listo', () => s.lock())])
+      : '<div class="net-wait">' +
+        pixel(
+          s.locked ? 'Esperando rival' : s.peer.waiting ? 'Invita a un colega' : 'Conectando...',
+          16,
+        ) +
+        '</div>'
+  const foot =
+    '<footer><span>← → LUCHADOR</span>' +
+    (s.peer.seat === 0 ? '<span>↑ ↓ MAPA</span>' : '') +
+    '<span>INTRO / ' +
+    (pads.names()[0] === 'PlayStation' ? '✕' : 'A') +
+    ' · LISTO</span><span class="right">CONTROLES J1 &nbsp; · &nbsp; ESC SALIR</span></footer>'
+  return layer(
+    'Sala privada',
+    room(s.peer, draft, s.stage, sources, s.rules.seconds, s.rules.wins, action),
+    foot,
+    'net',
+  )
+}
+function leave(error = '') {
+  const prev = session
+  session = undefined
+  prev?.peer.close()
+  exitUntil = stalledSince = 0
+  invitation = ''
+  roomError = error
+  go('online')
+}
+function connect(id: string) {
+  if (session) return
+  mode = 'versus'
+  pads.preferFirst()
+  try {
+    const active: Session = new Session(id, draft, arenas.indexOf(view.arena), settings, {
+      error: (reason) => {
+        if (session === active) leave(reason)
+      },
+      lobby: () => go('room'),
+      update: () => {
+        if (session !== active) return
+        view.arena = arenas[active.stage]
+        render()
+      },
+      launch: () => {
+        view.arena = arenas[active.stage]
+        exitUntil = stalledSince = 0
+        go('versus')
+      },
+      results: () => go('results'),
+    })
+    session = active
+    go('room')
+    void active.peer.connect()
+  } catch {
+    leave('Este navegador no permite la conexión directa.')
+  }
+}
+function changeFighter(delta: number) {
+  if (!session) return
+  const count = draft.fighters.length
+  session.pick((draft.positions[session.peer.seat] + delta + count) % count)
+}
+async function copyInvite() {
+  if (!session?.peer.waiting) return
+  const url = new URL(location.pathname, location.origin)
+  url.searchParams.set('sala', session.peer.id)
+  try {
+    await navigator.clipboard.writeText(url.href)
+    notify('¡Enlace copiado! Pásaselo a tu colega.')
+  } catch {
+    const code = document.getElementById('invite')
+    if (code) window.getSelection()?.selectAllChildren(code)
+    notify('Copia el código de sala con Ctrl + C')
+  }
 }
 function pageHtml() {
   const choose = (m: Mode) => {
@@ -843,9 +983,14 @@ function pageHtml() {
           option('Dos jugadores', () => choose('versus')),
           option('Contra CPU', () => choose('cpu')),
           option('Entrenamiento', () => choose('training')),
+          option('Jugar online', () => go('online')),
           option('Cómo jugar', showGuide),
         ]),
       )
+    case 'online':
+      return onlineScreen()
+    case 'room':
+      return roomScreen(session!)
     case 'select':
       return selectScreen()
     case 'pads':
@@ -853,14 +998,18 @@ function pageHtml() {
     case 'stage':
       return stages()
     case 'versus':
-      choices = [option('Saltar', start)]
+      choices = session ? [] : [option('Saltar', start)]
       return layer(
         view.arena.name,
         fighters() + '<p class="banter">«' + draft.picks[0].intro + '»</p>',
         '',
       )
     case 'fight':
-      return ''
+      return session
+        ? `<div class="net-hud">${meter(session.peer)}
+        <button class="net-exit" data-leave>Esc · Salir</button>
+        <span class="net-stall" role="status"></span></div>`
+        : ''
     case 'pause':
       return layer(
         'Pausa',
@@ -898,7 +1047,7 @@ function pageHtml() {
           draft.fighters.map((f) => f.name).join(' · ') +
           '<br>Escenarios · ' +
           arenas.map((a) => a.name).join(' · ') +
-          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">Edición local · v0.18</span></div>' +
+          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">Paco Pepe Fights · v0.20</span></div>' +
           menu([option('Volver', back)]),
       )
     case 'results':
@@ -943,6 +1092,14 @@ screen.onpointermove = (e) => {
 }
 screen.onclick = (e) => {
   const element = e.target as Element
+  if (element.closest('[data-copy]')) return void copyInvite()
+  if (element.closest('[data-leave]')) return back()
+  if (session && page === 'room') {
+    const pick = element.closest<HTMLElement>('[data-pick]')
+    if (pick) return session.pick(Number(pick.dataset.pick))
+    const map = element.closest<HTMLElement>('[data-map]')
+    if (map) return session.map(Number(map.dataset.map))
+  }
   if (element.closest('[data-swap]')) {
     swapPads()
     return
@@ -985,10 +1142,24 @@ window.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.code === 'F11') return
   audio.unlock()
   if (e.code === 'Tab') return
+  if (page === 'online' && e.target instanceof HTMLInputElement && e.code !== 'Escape') {
+    if (e.key === 'Enter' && !e.repeat) {
+      e.preventDefault()
+      select(1)
+      run()
+    }
+    return
+  }
   e.preventDefault()
   if (e.code === 'Escape') {
     if (!e.repeat) back()
     return
+  }
+  if (session && page === 'room') {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') return changeFighter(-1)
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') return changeFighter(1)
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') return session.map(-1)
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') return session.map(1)
   }
   if (capture) {
     if (!e.repeat) rebind(e.code)
@@ -1041,11 +1212,14 @@ window.addEventListener('keyup', (e) => {
 function loseFocus() {
   held.clear()
   pressed.clear()
-  if (page === 'fight') go('pause')
-  if (page === 'versus') go('stage')
+  if (!session && page === 'fight') go('pause')
+  if (!session && page === 'versus') go('stage')
   audio.suspend()
 }
 window.addEventListener('blur', loseFocus)
+window.addEventListener('pagehide', () => {
+  if (session) leave()
+})
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) loseFocus()
 })
@@ -1082,15 +1256,55 @@ function previewStances(now: number) {
     canvas.classList.add('animated')
   }
 }
+function onlineTick(s: Session, now: number) {
+  const net = s.game!
+  if (!net.stalled) {
+    const mask = encode(inputs()[0])
+    s.peer.input(net.frame, mask)
+    net.advance(mask)
+    pressed.clear()
+    stalledSince = 0
+  } else if (!stalledSince) stalledSince = now
+  match = net.match
+  match.events = net.drain()
+  if (net.finished) s.finish()
+}
+function networkStatus(s: Session, now: number) {
+  const ping = screen.querySelector<HTMLElement>('[data-ping]')
+  if (ping && s.peer.ping >= 0) {
+    const value = s.peer.ping + ' ms'
+    if (ping.textContent !== value) ping.textContent = value
+    ping.parentElement!.classList.toggle('slow', s.peer.ping > 130)
+  }
+  const countdown = screen.querySelector<HTMLElement>('[data-expires]')
+  if (countdown) {
+    const left = Math.max(0, Math.ceil((s.peer.expires - Date.now()) / 1000))
+    const value = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+    if (countdown.textContent !== value) countdown.textContent = value
+  }
+  const stall = screen.querySelector<HTMLElement>('.net-stall')
+  if (stall) {
+    const info =
+      s.peer.interrupted || (stalledSince && now - stalledSince > 400)
+        ? 'Esperando la conexión de tu rival…'
+        : ''
+    if (stall.textContent !== info) stall.textContent = info
+    if (stalledSince && now - stalledSince > 20000) leave('Tu rival ha dejado de responder.')
+  }
+}
 function frame(now: number) {
   pollPads()
+  if (session) networkStatus(session, now)
   carry += Math.max(0, Math.min(100, now - last))
   last = now
   if (page === 'versus' && now - versusTime >= 3000) start()
   while (carry >= stepMs) {
     if (page === 'fight') {
-      match.step(inputs())
-      pressed.clear()
+      if (session) onlineTick(session, now)
+      else {
+        match.step(inputs())
+        pressed.clear()
+      }
       view.effects(match)
       for (const event of match.events)
         audio.play(
@@ -1099,7 +1313,7 @@ function frame(now: number) {
           event.attack,
           match.fighters[event.kind === 'hit' ? 1 - event.player : event.player].id,
         )
-      if (match.phase === 'finished') go('results')
+      if (!session && match.phase === 'finished') go('results')
     }
     carry -= stepMs
   }
@@ -1118,7 +1332,7 @@ function frame(now: number) {
     !(page === 'guide' && guideReturn === 'pause') &&
     !((page === 'settings' || page === 'keys') && settingsReturn === 'pause')
   )
-    view.backdrop(now, ['select', 'stage', 'versus'].includes(page))
+    view.backdrop(now, ['select', 'stage', 'versus', 'room'].includes(page))
   if ((page === 'select' || page === 'versus') && !reducedMotion.matches) previewStances(now)
   audio.update()
   requestAnimationFrame(frame)
@@ -1127,5 +1341,11 @@ for (const fighter of draft.fighters) {
   for (const name of [fighter.portrait, ...fighter.colors])
     game.style.setProperty('--art-' + name, 'url(' + sources[name] + ')')
 }
-go('home')
+screen.addEventListener('focusin', (e) => {
+  if (page === 'online' && e.target instanceof HTMLInputElement) select(1)
+})
+if (web && roomCode.test(invitation)) {
+  history.replaceState(null, '', location.pathname)
+  go('online', 1)
+} else go('home')
 requestAnimationFrame(frame)

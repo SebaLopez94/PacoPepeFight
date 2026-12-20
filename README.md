@@ -18,11 +18,21 @@ npm run build
 
 Abre el archivo **PacoPepeFights.html** que se genera en la raíz. Para compilar basta con Node.js y los recursos incluidos en el repositorio.
 
-1. Pulsa **Intro** y elige **Dos jugadores**, **Contra CPU** o **Entrenamiento**.
+1. Pulsa **Intro** y elige **Dos jugadores**, **Contra CPU**, **Entrenamiento** o **Jugar online**.
 2. Elige luchador con el ratón, el teclado o un mando. En los modos individuales, pulsa **C** para cambiar de rival.
 3. Elige el **Bar Paco Pepe**, la **Playa de Islantilla** o **Las Colombinas de Huelva**. Pulsa **Intro** para confirmar y otra vez si quieres saltarte la presentación.
 
-En **Dos jugadores** compartís el mismo equipo. Podéis usar un teclado, combinar teclado y mando o conectar dos mandos. Esto también se aplica a la versión web. Las partidas entre equipos remotos aún no están disponibles.
+En **Dos jugadores** compartís el mismo equipo. Podéis usar un teclado, combinar teclado y mando o conectar dos mandos.
+
+### Salas privadas 1 contra 1
+
+1. En la web, abre **Jugar → Jugar online → Crear sala**. Pulsa **Copiar enlace** o comparte el código de ocho caracteres. La invitación dura cinco minutos y se cierra cuando se conecta el segundo jugador.
+2. Tu colega abre el enlace y pulsa **Unirse a sala**. También puede escribir el código a mano. Comparte la invitación solo con quien vaya a jugar.
+3. Cada jugador elige su retrato con el ratón o con ← y →. El anfitrión elige el escenario con ↑ y ↓. La duración y las victorias necesarias se toman de sus ajustes. Pulsad **Estoy listo** cuando hayáis terminado de elegir.
+4. En ambos equipos se usan las teclas de **J1** o el primer mando. El anfitrión es el luchador rojo y el invitado el azul. Dos pulsaciones de **Esc** seguidas abandonan el combate. El juego online sigue activo al cambiar de ventana.
+5. Para repetir, ambos debéis aceptar la **Revancha**. **Volver a la sala** permite cambiar luchadores y escenario. Si alguien sale o recarga la página, cread una sala nueva.
+
+La conexión WebRTC es directa. Los jugadores pueden conocer la IP pública del rival. El juego usa STUN de Google fuera de localhost. No hay servidor TURN, por lo que algunas redes restrictivas no podrán conectarse. Una interrupción breve congela la simulación hasta que vuelvan los controles. Si se corta la conexión definitivamente, probad con otra red.
 
 ## Controles
 
@@ -270,21 +280,25 @@ Edita las fuentes y vuelve a compilar. El HTML se regenera por completo. Las imp
 
 ## Despliegue en Vercel
 
-Importa el repositorio de GitHub en [Vercel](https://vercel.com/new) y configura el proyecto desde la raíz. La compilación crea una carpeta de publicación con un único archivo.
+Importa el repositorio de GitHub en [Vercel](https://vercel.com/new) desde la raíz. El archivo `vercel.json` configura la compilación, la salida estática y la región de la API. Conecta un almacén **Vercel Blob privado** al proyecto para Production y Preview con el prefijo BLOB y autenticación OIDC. El SDK usa `BLOB_STORE_ID` en la función. No copies credenciales al código del navegador.
 
 | Ajuste | Valor |
 |---|---|
 | Framework Preset | `Other` |
 | Node.js Version | `24.x` |
-| Install Command | `node --version` |
-| Build Command | `npm run build && node -e "const fs=require('node:fs'); fs.mkdirSync('dist',{recursive:true}); fs.copyFileSync('PacoPepeFights.html','dist/index.html')"` |
+| Install Command | `npm install --omit=dev` |
+| Build Command | `npm run build` |
 | Output Directory | `dist` |
 
-Activa la opción **Override** en los dos comandos. El primero muestra la versión de Node.js y evita instalar herramientas de desarrollo que el empaquetador no necesita. El segundo compila el juego y lo copia a `dist/index.html`.
+Para probar en local, ejecuta `npm run dev` y abre [el servidor local](http://127.0.0.1:4173) en dos ventanas visibles. Usa la misma API de salas con almacenamiento en memoria, sin credenciales. Para ejecutar la prueba en dos procesos de Chrome con Playwright, instala las dependencias de desarrollo, compila y ejecuta `npm run check:online`.
+
+La función `POST /api/rooms` solo intercambia la oferta y respuesta WebRTC. El anfitrión consulta la invitación mientras espera y solicita su eliminación al conectar o cancelar. Las invitaciones abandonadas dejan de admitirse a los cinco minutos y cuentan con borrado automático de respaldo en Blob (TTL de un día). Las salas de pruebas y producción usan rutas distintas.
+
+Durante el combate se envían ocho bytes por paso a través del canal de datos ordenado. Cada navegador simula ambos luchadores, predice hasta diez pasos y recalcula los controles que lleguen tarde. El audio y los efectos se reproducen al confirmar cada paso. No hay servidor que arbitre el resultado.
 
 Para publicar automáticamente los cambios de `main`, usa esa rama como rama de producción. Tras el primer despliegue, abre la URL del proyecto y comprueba que puedes iniciar una partida.
 
-Git ignora el HTML generado, `dist/`, `.vercel/`, las capturas, los vídeos de prueba y los paquetes históricos. Vercel reconstruye el juego a partir de las fuentes y publica solo el contenido de `dist/`.
+Git ignora el HTML generado, `dist/`, `.vercel/`, las capturas, los vídeos de prueba y los paquetes históricos. Vercel publica `dist/index.html` junto a la función `api/rooms.js`.
 
 [Configuración de compilación de Vercel](https://vercel.com/docs/builds/configure-a-build) · [Integración con Git](https://vercel.com/docs/git)
 

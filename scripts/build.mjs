@@ -1,6 +1,6 @@
 // Each module keeps its own scope. An import map also works directly from file://.
 import { stripTypeScriptTypes } from 'node:module'
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 const inline = (mime, data) => 'data:' + mime + ';base64,' + Buffer.from(data).toString('base64')
 const imports = {}
 for (const name of readdirSync('src').filter((n) => n.endsWith('.ts'))) {
@@ -16,4 +16,6 @@ const html = readFileSync('src/template.html', 'utf8')
   .replace('/* IMPORTS */', () => JSON.stringify({ imports }))
   .replace('/* ART */', () => JSON.stringify(assets))
 writeFileSync('PacoPepeFights.html', html)
+mkdirSync('dist', { recursive: true })
+writeFileSync('dist/index.html', html)
 console.log('PacoPepeFights.html', Math.round(html.length / 1024), 'KB')

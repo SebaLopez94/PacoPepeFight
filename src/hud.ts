@@ -532,8 +532,10 @@ export class FightHud {
     }
     timer(c, m)
     const training = m.mode === 'training'
-    ribbon(c, training ? 286 : 274, 330, training ? 68 : 92, 17, '#0b0821ec', 2)
-    type(c, training ? pause : pause + '  PAUSA', 320, 342, 10, paper, training ? 58 : 80)
+    if (pause) {
+      ribbon(c, training ? 286 : 274, 330, training ? 68 : 92, 17, '#0b0821ec', 2)
+      type(c, training ? pause : pause + '  PAUSA', 320, 342, 10, paper, training ? 58 : 80)
+    }
     if (talking) speech(c, m)
     if (m.phase === 'intro') splash(c, '¡AL LÍO!', 167, 65, m.age - 89, '')
     if (m.phase === 'outro' && (!m.players.some((p) => !p.hp) || m.age >= 26)) {

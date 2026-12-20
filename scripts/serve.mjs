@@ -1,0 +1,43 @@
+import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { rooms } from '../server/rooms.js'
+
+// Local testing only. Exercise the same endpoints without cloud credentials.
+export function memoryStore() {
+  const rows = new Map()
+  return {
+    read: (id) => rows.get(id),
+    write(id, room, etag) {
+      for (const [k, v] of rows) if (v.room.expires <= Date.now()) rows.delete(k)
+      if (rows.get(id)?.etag !== etag)
+        throw Object.assign(new Error('Conflict'), { name: 'BlobPreconditionFailedError' })
+      rows.set(id, { room, etag: crypto.randomUUID() })
+    },
+    remove: (id) => rows.delete(id),
+  }
+}
+
+export function gameServer() {
+  const api = rooms(memoryStore())
+  const html = readFileSync('dist/index.html')
+  return createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://' + req.headers.host)
+    if (url.pathname === '/')
+      return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html)
+    if (url.pathname !== '/api/rooms') return res.writeHead(404).end()
+    const body = []
+    for await (const chunk of req) body.push(chunk)
+    const response = await api(
+      new Request(url, {
+        method: req.method,
+        headers: req.headers,
+        body: body.length ? Buffer.concat(body) : undefined,
+      }),
+    )
+    res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text())
+  })
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href)
+  gameServer().listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173'))
