@@ -32,7 +32,9 @@ En **Dos jugadores** compartís el mismo equipo. Podéis usar un teclado, combin
 4. En ambos equipos se usan las teclas de **J1** o el primer mando. El anfitrión es el luchador rojo y el invitado el azul. Dos pulsaciones de **Esc** seguidas abandonan el combate. El juego online sigue activo al cambiar de ventana.
 5. Para repetir, ambos debéis aceptar la **Revancha**. **Volver a la sala** permite cambiar luchadores y escenario. Si alguien sale o recarga la página, cread una sala nueva.
 
-La conexión WebRTC es directa. Los jugadores pueden conocer la IP pública del rival. El juego usa STUN de Google fuera de localhost. No hay servidor TURN, por lo que algunas redes restrictivas no podrán conectarse. Una interrupción breve congela la simulación hasta que vuelvan los controles. Si se corta la conexión definitivamente, probad con otra red.
+Los dos jugadores se conectan por WebSocket al mismo proyecto de Vercel. El servidor ve las direcciones IP y los comandos del juego. Los navegadores no se intercambian direcciones IP. El enlace da acceso a la primera persona que se una, así que compártelo en privado.
+
+Si aparece **RECONECTANDO**, deja abierta la pestaña. El juego intenta recuperar la sesión automáticamente durante unos 17 segundos. Al recargar se pierde el estado del combate. Si falla la recuperación, cread otra sala.
 
 ## Controles
 
@@ -292,9 +294,11 @@ Importa el repositorio de GitHub en [Vercel](https://vercel.com/new) desde la ra
 
 Para probar en local, ejecuta `npm run dev` y abre [el servidor local](http://127.0.0.1:4173) en dos ventanas visibles. Usa la misma API de salas con almacenamiento en memoria, sin credenciales. Para ejecutar la prueba en dos procesos de Chrome con Playwright, instala las dependencias de desarrollo, compila y ejecuta `npm run check:online`.
 
-La función `POST /api/rooms` solo intercambia la oferta y respuesta WebRTC. El anfitrión consulta la invitación mientras espera y solicita su eliminación al conectar o cancelar. Las invitaciones abandonadas dejan de admitirse a los cinco minutos y cuentan con borrado automático de respaldo en Blob (TTL de un día). Las salas de pruebas y producción usan rutas distintas.
+La función `POST /api/rooms` reserva cada plaza en Blob privado. Una escritura condicional evita que dos invitados se queden con la misma plaza. Cada navegador usa una credencial propia para volver a conectarse. Si se pierde la respuesta HTTP al entrar, el mismo invitado puede repetir la petición. El anfitrión consulta la sala hasta que entre un rival. Al salir pide eliminar el registro. Las invitaciones caducan a los cinco minutos, se pueden recuperar conexiones durante cuatro horas desde la entrada y Blob tiene un TTL de respaldo de un día. Producción y pruebas usan prefijos distintos.
 
-Durante el combate se envían ocho bytes por paso a través del canal de datos ordenado. Cada navegador simula ambos luchadores, predice hasta diez pasos y recalcula los controles que lleguen tarde. El audio y los efectos se reproducen al confirmar cada paso. No hay servidor que arbitre el resultado.
+La función `/api/relay` usa WebSockets con Fluid Compute en París. Comprueba el origen y la credencial de cada plaza. Reenvía los paquetes numerados al contrincante sin escribir los golpes en Blob. El tráfico y el tiempo de conexión consumen cuota de Vercel. El servidor no arbitra el combate. Los clientes conservan los últimos 256 paquetes y vuelven a enviar solo los que falten al reconectar. El rollback sigue limitado a diez pasos.
+
+En Hobby la función se cierra a los 300 segundos. Ambos clientes intentan volver a emparejarse cuando se corta un socket. La reserva en Blob es compartida, pero los sockets se emparejan en memoria por instancia. Si Vercel los distribuye entre instancias diferentes, los clientes reintentan a intervalos distintos. No hay garantía de que coincidan. Consulta [WebSockets en Vercel](https://vercel.com/docs/functions/websockets).
 
 Para publicar automáticamente los cambios de `main`, usa esa rama como rama de producción. Tras el primer despliegue, abre la URL del proyecto y comprueba que puedes iniciar una partida.
 

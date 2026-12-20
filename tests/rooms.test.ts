@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { rooms } from '../server/rooms.js'
 import { memoryStore } from '../scripts/serve.mjs'
 
-const sdp = 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n'
+const version = 2
 const origin = 'https://test.example'
 function setup() {
   let now = Date.now()
@@ -21,36 +21,37 @@ function setup() {
   }
 }
 
-test('one guest wins a simultaneous join, host key is never shared', async () => {
+test('one guest wins a simultaneous join; lost responses can be retried by the same guest', async () => {
   const { send } = setup()
-  const { id, key } = await (await send('create', { sdp })).json()
+  const { id, key } = await (await send('create', { version })).json()
   assert.match(id, /^[A-HJ-NP-Z2-9]{8}$/)
-  assert.deepEqual(await (await send('offer', { id })).json(), { sdp })
   assert.equal((await send('poll', { id })).status, 403)
   assert.equal((await send('close', { id, key: 'wrong' })).status, 403)
-  assert.deepEqual(await (await send('poll', { id, key })).json(), {})
-  const answers = await Promise.all([send('answer', { id, sdp }), send('answer', { id, sdp })])
-  assert.deepEqual(answers.map((r) => r.status).sort(), [200, 409])
-  assert.equal((await send('offer', { id })).status, 409)
-  assert.deepEqual(await (await send('poll', { id, key })).json(), { sdp })
+  assert.deepEqual(await (await send('poll', { id, key })).json(), { joined: false })
+  const claims = ['a'.repeat(48), 'b'.repeat(48)]
+  const attempts = await Promise.all(claims.map((guest) => send('join', { id, guest })))
+  assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 409])
+  const guest = claims[attempts.findIndex((r) => r.ok)]
+  assert.deepEqual(await (await send('join', { id, guest })).json(), {})
+  assert.equal((await send('poll', { id, key: guest })).status, 403)
+  assert.deepEqual(await (await send('poll', { id, key })).json(), { joined: true })
   assert.equal((await send('close', { id, key })).status, 200)
-  assert.equal((await send('offer', { id })).status, 404)
+  assert.equal((await send('join', { id, guest })).status, 404)
 })
 test('invalid input, foreign origin and expired invitations are rejected', async () => {
   const { send, expire } = setup()
-  assert.equal((await send('create', { sdp }, 'https://elsewhere.test')).status, 403)
-  assert.equal((await send('create', { sdp: 'hello' })).status, 400)
-  assert.equal((await send('create', { sdp: sdp + 'm=audio 9\r\n' })).status, 400)
-  assert.equal((await send('offer', { id: '../oops' })).status, 400)
-  const { id } = await (await send('create', { sdp })).json()
+  assert.equal((await send('create', { version }, 'https://elsewhere.test')).status, 403)
+  assert.equal((await send('create', { version: 1 })).status, 400)
+  assert.equal((await send('join', { id: '../oops' })).status, 400)
+  const { id } = await (await send('create', { version })).json()
+  assert.equal((await send('join', { id, guest: 'short' })).status, 400)
   expire()
-  assert.equal((await send('offer', { id })).status, 404)
+  assert.equal((await send('join', { id, guest: 'a'.repeat(48) })).status, 404)
 })
-
 test('burst control rejects extra creates and resets after the window', async () => {
   const { send, expire } = setup()
-  for (let i = 0; i < 8; i++) assert.equal((await send('create', { sdp })).status, 201)
-  assert.equal((await send('create', { sdp })).status, 429)
+  for (let i = 0; i < 8; i++) assert.equal((await send('create', { version })).status, 201)
+  assert.equal((await send('create', { version })).status, 429)
   expire()
-  assert.equal((await send('create', { sdp })).status, 201)
+  assert.equal((await send('create', { version })).status, 201)
 })

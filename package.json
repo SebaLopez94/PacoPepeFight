@@ -1,6 +1,6 @@
 {
   "name": "paco-pepe-fights",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
   "engines": {"node": ">=24"},
@@ -18,7 +18,8 @@
     "smoke": "node tests/stages.cjs && node tests/selection.cjs && node tests/browser.cjs && node tests/controllers.cjs && node tests/aj.cjs && node tests/seba.cjs && node tests/pilar.cjs && node tests/coca.cjs && node tests/lazaro.cjs && node tests/combos.cjs && node tests/juan.cjs && node tests/emilio.cjs && node tests/paco.cjs && node tests/fede.cjs"
   },
   "dependencies": {
-    "@vercel/blob": "^2.9.0"
+    "@vercel/blob": "^2.9.0",
+    "ws": "^8.18.3"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

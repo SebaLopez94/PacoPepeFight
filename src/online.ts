@@ -71,7 +71,7 @@ export class Session {
     const { seconds, wins } = this.settings
     this.peer.send({
       t,
-      version: 1,
+      version: 2,
       pick: this.draft.positions[this.peer.seat],
       map: this.stage,
       seconds,
@@ -154,7 +154,7 @@ export class Session {
       return
     }
     if (this.state !== 'room' || !['hello', 'lock', 'pick'].includes(String(m.t))) return
-    if (this.draft.ready[rival] || m.version !== 1 || !index(m.pick, this.draft.fighters.length))
+    if (this.draft.ready[rival] || m.version !== 2 || !index(m.pick, this.draft.fighters.length))
       return this.fail()
     if (rival === 0) {
       if (

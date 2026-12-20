@@ -75,7 +75,7 @@ export class Rollback {
     this.match.step(this.seat === 0 ? keys : keys.reverse())
     return this.match.events.slice()
   }
-  // The WebRTC channel is reliable and ordered. Only a contiguous prefix is
+  // The relay restores packet order after reconnecting. Only a contiguous prefix is
   // authoritative. Predict held directions/buttons, never a new button edge.
   receive(frame: number, mask: number) {
     if (

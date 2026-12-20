@@ -7,13 +7,6 @@ const json = (status, data = {}) =>
     status,
     headers: { 'cache-control': 'private, no-store' },
   })
-const validSDP = (s) =>
-  typeof s === 'string' &&
-  s.length < 16384 &&
-  s.startsWith('v=0') &&
-  /\nm=application /.test(s) &&
-  !/\nm=(audio|video) /.test(s)
-
 // Best-effort burst control for each warm function instance. No shared quota
 // counters in Blob: a rejected attempt should not consume a storage operation.
 function limiter() {
@@ -42,43 +35,50 @@ export function rooms(store, now = Date.now) {
     const origin = request.headers.get('origin')
     if (!origin || new URL(request.url).origin !== origin) return json(403)
     if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return json(415)
-    if (+request.headers.get('content-length') > 24000) return json(413)
+    if (+request.headers.get('content-length') > 512) return json(413)
     const body = await request.text()
-    if (body.length > 24000) return json(413)
+    if (body.length > 512) return json(413)
     let data
     try {
       data = JSON.parse(body)
     } catch {
       return json(400)
     }
-    const { op, id, key, sdp } = data ?? {}
+
+    const { op, id, key, guest, version } = data ?? {}
     if (!allow(request, op, now())) return json(429)
     try {
-      if (op === 'create' && validSDP(sdp)) {
+      if (op === 'create') {
+        if (version !== 2) return json(400)
         const id = code(),
           key = randomBytes(24).toString('hex')
-        await store.write(id, { key, offer: sdp, expires: now() + 300000 })
+        await store.write(id, { version, key, expires: now() + 300000 })
         return json(201, { id, key })
       }
       if (
-        !['offer', 'answer', 'poll', 'close'].includes(op) ||
+        !['join', 'poll', 'close'].includes(op) ||
         typeof id !== 'string' ||
         !/^[A-HJ-NP-Z2-9]{8}$/.test(id)
       )
         return json(400)
       const row = await store.read(id)
-      if (!row || row.room.expires <= now()) return json(404)
+      if (!row || row.room.version !== 2) return json(404)
       const { room, etag } = row
-      if (op === 'offer' || op === 'answer') {
-        if (room.answer) return json(409)
-        if (op === 'offer') return json(200, { sdp: room.offer })
-        if (!validSDP(sdp)) return json(400)
-        await store.write(id, { ...room, answer: sdp }, etag)
+      if (op === 'join') {
+        if (typeof guest !== 'string' || !/^[a-f0-9]{48}$/.test(guest)) return json(400)
+        if (room.joined) return json(guest === room.guest ? 200 : 409)
+        if (room.expires <= now()) return json(404)
+        if (!etag) return json(503)
+        await store.write(id, { ...room, guest, joined: now() }, etag)
         return json(200)
       }
       if (key !== room.key) return json(403)
-      if (op === 'close') await store.remove(id)
-      return json(200, op === 'poll' ? { sdp: room.answer } : {})
+      if (op === 'close') {
+        await store.remove(id)
+        return json(200)
+      }
+      if (!room.joined && room.expires <= now()) return json(404)
+      return json(200, { joined: !!room.joined })
     } catch (error) {
       if (error.name === 'BlobPreconditionFailedError') return json(409)
       console.error('Room storage:', error.name)

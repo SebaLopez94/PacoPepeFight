@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { rooms } from '../server/rooms.js'
+import { attachRelay } from '../server/relay.js'
 
 // Local testing only. Exercise the same endpoints without cloud credentials.
 export function memoryStore() {
@@ -9,7 +10,8 @@ export function memoryStore() {
   return {
     read: (id) => rows.get(id),
     write(id, room, etag) {
-      for (const [k, v] of rows) if (v.room.expires <= Date.now()) rows.delete(k)
+      for (const [k, v] of rows)
+        if ((v.room.joined ? v.room.joined + 14400000 : v.room.expires) <= Date.now()) rows.delete(k)
       if (rows.get(id)?.etag !== etag)
         throw Object.assign(new Error('Conflict'), { name: 'BlobPreconditionFailedError' })
       rows.set(id, { room, etag: crypto.randomUUID() })
@@ -19,9 +21,10 @@ export function memoryStore() {
 }
 
 export function gameServer() {
-  const api = rooms(memoryStore())
+  const store = memoryStore()
+  const api = rooms(store)
   const html = readFileSync('dist/index.html')
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://' + req.headers.host)
     if (url.pathname === '/')
       return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html)
@@ -37,7 +40,9 @@ export function gameServer() {
     )
     res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text())
   })
+  server.relay = attachRelay(server, store)
+  return server
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   gameServer().listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173'))

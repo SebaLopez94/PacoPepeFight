@@ -72,7 +72,11 @@ let page: Page = 'home',
   choices: Choice[] = [],
   match: Match
 let session: Session | undefined
-let invitation = cleanCode(new URLSearchParams(location.search).get('sala') || '')
+let invitation = cleanCode(
+  new URLSearchParams(location.hash.slice(1)).get('sala') ||
+    new URLSearchParams(location.search).get('sala') ||
+    '',
+)
 let roomError = ''
 let exitUntil = 0
 let stalledSince = 0
@@ -837,13 +841,13 @@ function pauseQuip() {
   }[view.arena.image]
 }
 function onlineScreen() {
-  if (!web || !window.RTCPeerConnection)
+  if (!web || !window.WebSocket)
     return layer(
       'Jugar online',
       '<p>' +
         (!web
           ? 'Abre la versión web para jugar con un colega.'
-          : 'Usa un navegador compatible con WebRTC.') +
+          : 'Usa un navegador compatible con WebSocket.') +
         '</p>' +
         (!web
           ? '<a class="gold" href="https://pacopepefight.vercel.app/">pacopepefight.vercel.app</a>'
@@ -898,9 +902,9 @@ function leave(error = '') {
   session = undefined
   prev?.peer.close()
   exitUntil = stalledSince = 0
-  invitation = ''
+  invitation = error && prev?.peer.seat === 1 && !prev.peer.online ? prev.peer.id : ''
   roomError = error
-  go('online')
+  go('online', invitation ? 1 : 0)
 }
 function connect(id: string) {
   if (session) return
@@ -928,7 +932,7 @@ function connect(id: string) {
     go('room')
     void active.peer.connect()
   } catch {
-    leave('Este navegador no permite la conexión directa.')
+    leave('El navegador no ha podido abrir la conexión al servidor.')
   }
 }
 function changeFighter(delta: number) {
@@ -939,7 +943,7 @@ function changeFighter(delta: number) {
 async function copyInvite() {
   if (!session?.peer.waiting) return
   const url = new URL(location.pathname, location.origin)
-  url.searchParams.set('sala', session.peer.id)
+  url.hash = 'sala=' + session.peer.id
   try {
     await navigator.clipboard.writeText(url.href)
     notify('¡Enlace copiado! Pásaselo a tu colega.')
@@ -1047,7 +1051,7 @@ function pageHtml() {
           draft.fighters.map((f) => f.name).join(' · ') +
           '<br>Escenarios · ' +
           arenas.map((a) => a.name).join(' · ') +
-          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">Paco Pepe Fights · v0.20</span></div>' +
+          '<br><br><span class="small">Dedicado a los amigos que siempre piden la revancha.</span><br><span class="gold">Paco Pepe Fights · v0.21</span></div>' +
           menu([option('Volver', back)]),
       )
     case 'results':
@@ -1271,10 +1275,10 @@ function onlineTick(s: Session, now: number) {
 }
 function networkStatus(s: Session, now: number) {
   const ping = screen.querySelector<HTMLElement>('[data-ping]')
-  if (ping && s.peer.ping >= 0) {
-    const value = s.peer.ping + ' ms'
+  if (ping) {
+    const value = s.peer.interrupted ? 'RECONECTANDO' : s.peer.ping < 0 ? '…' : s.peer.ping + ' ms'
     if (ping.textContent !== value) ping.textContent = value
-    ping.parentElement!.classList.toggle('slow', s.peer.ping > 130)
+    ping.parentElement!.classList.toggle('slow', s.peer.interrupted || s.peer.ping > 130)
   }
   const countdown = screen.querySelector<HTMLElement>('[data-expires]')
   if (countdown) {

@@ -14,8 +14,6 @@ async function test() {
     const b = await chromium.launch({
       channel: process.env.BROWSER || 'chrome',
       headless: true,
-      // Isolated headless profiles on the same host may lack multicast DNS.
-      args: ['--disable-features=WebRtcHideLocalIpsWithMdns'],
     })
     browsers.push(b)
     const p = await b.newPage({
@@ -53,7 +51,7 @@ async function test() {
     await button(a, 'Copiar enlace').waitFor()
     await click(a, 'Copiar enlace')
     const invite = await a.evaluate(() => navigator.clipboard.readText())
-    assert.ok(invite.startsWith(url + '?sala='))
+    assert.ok(invite.startsWith(url + '#sala='))
     await click(a, 'Paco Pepe')
     for (
       let i = 0;
@@ -64,9 +62,19 @@ async function test() {
     await shot(a, 'room')
     await b.goto(invite)
     await page(b, 'online')
+    let lostJoin = false
+    await b.route('**/api/rooms', async (route) => {
+      if (!lostJoin && route.request().postDataJSON().op === 'join') {
+        const reply = await route.fetch()
+        assert.ok(reply.ok())
+        lostJoin = true
+        await route.abort()
+      } else await route.continue()
+    })
     assert.equal((await b.locator('#room-code').inputValue()).replace('-', ''), invite.split('=')[1])
     await b.keyboard.press('Enter')
     await Promise.all([a, b].map((p) => button(p, 'Estoy listo').waitFor()))
+    assert.ok(lostJoin)
     await click(b, 'Fede')
     await a.locator('.net-fighter.away [aria-label="Fede"]').waitFor()
     assert.equal(await b.locator('.map-preview strong').textContent(), 'Rave de Malpica')
@@ -77,6 +85,15 @@ async function test() {
     await click(a, 'Estoy listo')
     await both('versus')
     await both('fight')
+    const sockets = [...server.relay.clients]
+    assert.equal(sockets.length, 2)
+    sockets[0].terminate()
+    await a.getByText('RECONECTANDO').waitFor()
+    await a
+      .locator('[data-ping]')
+      .filter({ hasText: /\d+ ms/ })
+      .waitFor()
+    assert.ok([...server.relay.clients].every((ws) => !sockets.includes(ws)))
     await b.keyboard.press('q')
     await a.waitForTimeout(2400)
     await b.keyboard.press('q')
@@ -124,7 +141,9 @@ async function test() {
     await b.keyboard.press('Escape')
     await both('online')
     assert.deepEqual(errors, [])
-    console.log('Online 1v1 OK: invite, picks, arena, KO, rematch, exit, code and disconnect')
+    console.log(
+      'Online 1v1 OK: lost join response, invite, picks, arena, socket recovery, KO, rematch, exit, code and disconnect',
+    )
   } catch (e) {
     for (const [i, p] of [a, b].entries())
       if (p) {
