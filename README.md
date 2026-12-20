@@ -4,11 +4,35 @@
 
 ![Paco Pepe con su invento frente a la Giralda al atardecer](assets/cover.webp)
 
-[Cómo jugar](#cómo-jugar) · [Controles](#controles) · [Luchadores](#luchadores) · [Desarrollo](#desarrollo) · [Despliegue en Vercel](#despliegue-en-vercel)
+[Inicio rápido](#inicio-rápido) · [Cómo jugar](#cómo-jugar) · [Controles](#controles) · [Luchadores](#luchadores) · [Motor](#desarrollo) · [Pruebas](#pruebas-y-herramientas) · [Vercel](#despliegue-en-vercel)
+
+## Inicio rápido
+
+Si ya tienes **PacoPepeFights.html**, ábrelo con Chrome o Edge de escritorio. Incluye los gráficos y el sonido. Los modos locales funcionan sin conexión. Para crear una sala necesitas la versión web.
+
+Para arrancar desde el repositorio, instala [Node.js](https://nodejs.org/) 24 o superior y ejecuta estos comandos en la raíz.
+
+```sh
+npm install
+npm run dev
+```
+
+Abre [Paco Pepe Fights](http://127.0.0.1:4173/) para jugar con los 10 luchadores originales o [Liga de Chatarra](http://127.0.0.1:4173/play/?pack=liga) para probar el mismo motor con 20 robots. Para probar una sala, abre el mismo juego en dos ventanas visibles. El servidor escucha en `127.0.0.1` y guarda las salas en memoria. Al cerrarlo se pierden las salas.
+
+Si solo quieres generar el HTML original, basta con Node.js y `npm run build`. El archivo se crea en la raíz del proyecto.
 
 ## Juegos personalizados
 
-Con `npm run demo` puedes probar [Liga de Chatarra](http://127.0.0.1:4173/play/?pack=liga), con 20 luchadores y dos escenarios. La [guía de juegos personalizados](PACKS.md) explica cómo preparar y validar otro reparto para web o para un HTML descargable.
+El [reparto original](content/paco/game.json) tiene animaciones específicas. Para crear otro juego, parte de [Liga de Chatarra](content/liga/game.json). Puedes definir entre 2 y 20 luchadores, de 1 a 4 escenarios, gráficos, diálogos y habilidades del [catálogo](contracts/kits.json).
+
+Con las dependencias instaladas, valida la carpeta y genera una copia autónoma de la demo.
+
+```sh
+npm run validate:game -- content/liga
+npm run build:game -- content/liga
+```
+
+El segundo comando genera `PacoPepeFights-liga.html`. La [guía de juegos personalizados](PACKS.md) detalla las dimensiones de los sprites, la versión del contenido y cómo servir los recursos en la web.
 
 ## Cómo jugar
 
@@ -18,19 +42,7 @@ En **móvil o tableta**, abre la versión web. Los controles táctiles aparecen 
 - Con el pulgar derecho pulsa **PUÑO** o **PIE**, o sus variantes **+** para golpes fuertes. **ESP** lanza el especial, hacia el rival + **ESP** hace una embestida y abajo + **ESP** hace un gancho. **FIN** se ilumina con la energía al 100 %.
 - Para jugar cada uno desde su móvil, entra en **Jugar online** y comparte el enlace de la sala. En **Dos jugadores** en un mismo dispositivo, J1 usa la pantalla y J2 necesita un mando o el teclado.
 
-Para comprobar la versión móvil en desarrollo, ejecuta `npm run build` y `npm run check:mobile`. La prueba usa Chrome con emulación táctil y un servidor local.
-
-Si ya tienes **PacoPepeFights.html**, ábrelo con Chrome o Edge de escritorio. El archivo incluye el juego, los gráficos y el sonido. Una vez descargado, funciona sin conexión.
-
-Si acabas de clonar el repositorio, instala [Node.js](https://nodejs.org/) 24 o superior. Desde la raíz del proyecto, compila el juego con este comando.
-
-```sh
-npm run build
-```
-
-Abre el archivo **PacoPepeFights.html** que se genera en la raíz. Para compilar basta con Node.js y los recursos incluidos en el repositorio.
-
-1. Pulsa **Intro** y elige **Dos jugadores**, **Contra CPU**, **Entrenamiento** o **Jugar online**.
+1. Pulsa **Intro** y elige **Dos jugadores**, **Contra CPU** o **Entrenamiento**. Para **Jugar online**, sigue los pasos de [salas privadas](#salas-privadas-1-contra-1).
 2. Elige luchador con el ratón, el teclado o un mando. En los modos individuales, pulsa **C** para cambiar de rival.
 3. Elige el **Bar Paco Pepe**, la **Playa de Islantilla**, **Las Colombinas de Huelva** o la **Rave de Malpica**. Pulsa **Intro** para confirmar y otra vez si quieres saltarte la presentación.
 
@@ -44,7 +56,7 @@ En **Dos jugadores** compartís el mismo equipo. Podéis usar un teclado, combin
 4. En ambos equipos se usan las teclas de **J1** o el primer mando. El anfitrión es el luchador rojo y el invitado el azul. Dos pulsaciones de **Esc** seguidas abandonan el combate. El juego online sigue activo al cambiar de ventana.
 5. Para repetir, ambos debéis aceptar la **Revancha**. **Volver a la sala** permite cambiar luchadores y escenario. Si alguien sale o recarga la página, cread una sala nueva.
 
-Los dos jugadores se conectan por WebSocket al mismo proyecto de Vercel. El servidor ve las direcciones IP y los comandos del juego. Los navegadores no se intercambian direcciones IP. El enlace da acceso a la primera persona que se una, así que compártelo en privado.
+Los dos jugadores se conectan por WebSocket al mismo servidor. El servidor ve las direcciones IP y los comandos del juego. Los navegadores no se intercambian direcciones IP. El enlace da acceso a la primera persona que se una, así que compártelo en privado.
 
 Si aparece **RECONECTANDO**, deja abierta la pestaña. El juego intenta recuperar la sesión automáticamente durante unos 17 segundos. Al recargar se pierde el estado del combate. Si falla la recuperación, cread otra sala.
 
@@ -251,35 +263,61 @@ El juego aprovecha automáticamente la anchura adicional hasta 32:9. La zona de 
 
 ## Desarrollo
 
-El motor simula el combate a 60 pasos por segundo. El navegador dibuja la acción con Canvas 2D y sintetiza el sonido con Web Audio. Los ajustes se guardan en el almacenamiento local del navegador cuando está disponible.
+El motor avanza a **60 pasos por segundo**. El navegador dibuja con Canvas 2D a la frecuencia de la pantalla y mezcla música, muestras y efectos con Web Audio. Los ajustes se guardan en el navegador cuando el almacenamiento local está disponible.
 
 | Ruta | Contenido |
 |---|---|
 | [src/](src/) | Módulos TypeScript, plantilla HTML y estilos |
 | [art/](art/) | Ilustraciones y hojas de sprites originales en PNG |
-| [assets/](assets/) | Retratos, escenarios y atlas WebP que consume la compilación |
-| [scripts/](scripts/) | Empaquetado del juego y procesamiento de imágenes |
+| [assets/](assets/) | Retratos, escenarios, atlas WebP y [muestras de audio con sus créditos](assets/audio/CREDITS.md) |
+| [content/](content/) | Manifiesto original y demo de Liga de Chatarra |
+| [contracts/](contracts/) | Esquema de los juegos personalizados, habilidades y límites de tamaño y duración |
+| [api/](api/) y [server/](server/) | Funciones de Vercel, reservas de plazas y retransmisión por WebSocket |
+| [scripts/](scripts/) | Compilación, validación de recursos, servidor local y simulación de enfrentamientos |
 | [tests/](tests/) | Pruebas del motor, controles, gráficos y navegador |
 
-Edita las fuentes y ejecuta **`npm run build`** después de cada cambio. El empaquetador sobrescribe el HTML completo. Conserva en Git tanto los originales de `art/` como los WebP de `assets/`. El selector solo muestra un luchador si encuentra su retrato y ambas paletas.
+Edita las fuentes y vuelve a compilar con `npm run build`. El empaquetador sobrescribe el HTML completo. Si usas `npm run dev`, reinicia el proceso para que sirva el nuevo HTML del juego original. Conserva en Git tanto los originales de `art/` como los WebP de `assets/`.
+
+### Cómo se procesa un combate
+
+1. [FightControls](src/fight-controls.ts) combina teclado, mandos y controles táctiles. Conserva las pulsaciones breves entre dos pasos de simulación. [FixedClock](src/timing.ts) calcula cuántos pasos corresponden a cada fotograma.
+2. [Match.step](src/combat.ts) gestiona el reloj y las rondas. Lee las órdenes, avanza las acciones y mueve a los luchadores. [contacts](src/contacts.ts) recoge los impactos de ambos lados antes de que [applyHit](src/hit-resolution.ts) aplique el daño. Así pueden producirse golpes simultáneos.
+3. En una sala, [Session](src/online.ts) envía la entrada local y [Rollback](src/rollback.ts) predice hasta diez pasos. Si llega una orden distinta, repite la simulación desde el estado guardado. Al alcanzar el límite, la sesión conserva las pulsaciones hasta que pueda avanzar.
+4. [Renderer](src/renderer.ts) compone el escenario, los luchadores, los efectos y el marcador. [Presentation](src/presentation.ts) interpola las posiciones y suaviza las correcciones de red. Las colisiones se calculan con las coordenadas de la simulación. Los sonidos y partículas de los impactos online esperan a que se confirmen los eventos.
 
 ### Pruebas y herramientas
 
-Ejecuta `npm test` con Node.js 24 o superior para probar el motor. Instala las herramientas con `npm install` para comprobar tipos, trabajar con imágenes o ejecutar Playwright.
+Después de `npm install`, ejecuta esta secuencia para comprobar un cambio en el motor y probarlo en el navegador.
+
+```sh
+npm run check
+npm test
+npm run build
+npm run smoke
+```
+
+`npm run check` comprueba los tipos de `src/`. `npm test` ejecuta las pruebas de Node, incluidas las de combate, controles, salas y sincronización. `npm run smoke` abre el HTML compilado con Playwright y recorre los menús, los escenarios y las acciones de los personajes.
+
+Para las pruebas de navegador instala Chrome o selecciona Edge con `$env:BROWSER = "msedge"` en PowerShell. Las capturas se guardan en `.qa/`. Las pruebas de red arrancan su propio servidor local.
 
 | Comando | Qué hace |
 |---|---|
-| `npm run check` | Comprueba los tipos con TypeScript sin generar archivos. |
+| `npm run check:online` | Conecta dos navegadores y prueba invitación, reconexión, resultado, revancha y salida. |
+| `npm run check:mobile` | Emula controles multitáctiles, rotación, pausa y entrada del invitado online. |
+| `npm run check:packs` | Compila ambos juegos y prueba la carga de recursos, el aislamiento de salas y los 20 robots de la demo. |
+| `npm run check:audio` | Comprueba las muestras, el volumen, el silencio y el panorama estéreo en Web Audio. |
 | `npm run art` | Regenera los recursos WebP a partir de los PNG con Sharp. Vuelve a compilar después. |
 | `npm run check:art` | Revisa dimensiones, anclajes y transparencias de los atlas. |
 | `npm run smoke` | Prueba el HTML compilado en Chrome con Playwright. |
-| `npm run check:stance` | Comprueba las posturas de guardia. |
-| `npm run check:hud` | Comprueba el marcador de combate. |
+| `npm run check:stance` | Comprueba el apoyo de los pies y el dibujo de los ataques con ambas paletas. |
+| `npm run check:hud` | Revisa la pausa, el indicador de CPU y la pantalla de resultados. |
 | `npm run check:ultrawide` | Comprueba el encuadre, los cambios de tamaño, las escenas aleatorias y el movimiento reducido en Chrome. |
-| `npm run bench` | Mide el rendimiento de la selección y del entrenamiento. |
+| `npm run bench` | Mide el coste de la selección y de 180 fotogramas de entrenamiento en Islantilla. |
 | `npm run balance -- 180 540 --pairs` | Simula 16.200 rondas en los 45 cruces, alternando lados y estilos de presión, distancia y defensa. Usa 180 semillas a partir de la 540. Cada empate suma medio punto. |
 
-Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `$env:BROWSER = "msedge"` en PowerShell. Las capturas van a `.qa/`. Durante una partida, **F2** muestra las zonas de impacto en rojo y las vulnerables en verde.
+Durante el combate, **F2** muestra las zonas de impacto en rojo y las vulnerables en verde. **F3** muestra los FPS, la frecuencia de simulación, los tiempos de dibujo y los tirones.
+
+Para añadir una prueba de combate, usa [las funciones de duelo](tests/helpers/duel.ts). `playingMatch` omite la introducción y `startDuel` permite fijar la distancia. Si varios personajes comparten una regla, agrupa sus casos como en [proyectiles](tests/projectiles.test.ts). Para probar un luchador en Chrome, [fighter.cjs](tests/helpers/fighter.cjs) prepara el navegador y la selección de personajes.
 
 <details>
 <summary><strong>Mapa del código</strong></summary>
@@ -298,27 +336,39 @@ Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `
 | src/pilar.ts | Perfil de Pilar, verbos irregulares, frases y avisos |
 | src/seba.ts, src/indie.ts y src/market.ts | Perfil de Seba, interés compuesto, vinilos, café y gráfico de bolsa |
 | src/fede.ts | Perfil de Fede, mate y pasiva de chamuyo |
-| src/combat.ts | Simulación a 60 pasos por segundo, CPU, colisiones y arbitraje de rondas sin DOM |
+| src/combat.ts y src/fighter.ts | Estado de la partida, transiciones de ronda y estado de cada luchador |
+| src/combat-input.ts, src/combat-actions.ts y src/cpu.ts | Lectura de órdenes, encadenamiento de ataques y decisiones del rival |
+| src/movement.ts y src/passives.ts | Movimiento, separación, pasos, recompensa al cruzar al rival y descanso |
+| src/contacts.ts y src/hit-resolution.ts | Detección de impactos, bloqueos y cálculo de daño |
+| src/combat-types.ts y src/combat-events.ts | Tipos de acciones, proyectiles e impactos y emisión de eventos |
 | src/styles.ts | Secuencias personales, efectos y tiempos |
 | src/trip.ts | Túnel de color, nube y hoja de Coca |
 | src/entrances.ts | Entradas de los personajes al inicio de cada ronda |
 | src/animation.ts y src/sprites.ts | Elección de poses, fotogramas de KO y dibujo de celdas compartido |
 | src/arcade.ts | Secuencias de ataque, fallos, transiciones de guardia, giros, miradas y finales de ronda según los tiempos del combate |
-| src/renderer.ts | Canvas 2D, efectos, HUD y visualización de colisiones |
+| src/renderer.ts y src/canvas-painter.ts | Orden de dibujo y operaciones compartidas de Canvas 2D |
+| src/stage-painter.ts, src/venue.ts y src/street.ts | Fondos, iluminación, público y escenas ambientales |
+| src/fighter-painter.ts, src/signature-painter.ts y src/projectile-painter.ts | Luchadores, acciones propias y proyectiles |
+| src/fight-particles.ts y src/hud.ts | Partículas de combate y marcador |
 | src/boom.ts | Rótulo de la descarga de Churumbel |
 | src/cinema.ts | Presentaciones, remates y desenlaces de los definitivos |
 | src/impact.ts | Reacciones, cámara, estelas y chispas de contacto |
-| src/main.ts | Menús, navegación, entrada y coordinación de la simulación |
+| src/main.ts | Arranque, navegación y coordinación del bucle de juego |
+| src/menu.ts, src/settings-menu.ts, src/guide.ts y src/match-screens.ts | Opciones, ajustes, guía, selección de escenario y resultados |
+| src/viewport.ts, src/touch.ts y src/fight-controls.ts | Ajuste a la pantalla, controles táctiles y entrada de ambos jugadores |
+| src/lobby.ts y src/online.ts | Interfaz de sala, elección de luchadores y ciclo de la sesión |
+| src/peer.ts, src/relay.ts y src/rollback.ts | Conexión, recuperación de paquetes y corrección de la simulación |
+| src/pack-schema.ts, src/packs.ts, src/assets.ts y src/atlas.ts | Validación de manifiestos, perfiles, carga y dibujo de sprites personalizados |
 | src/gamepads.ts | Detección, asignación de lados y lectura del stick y botones |
 | src/roster.ts | Plantel, cursores y confirmaciones independientes |
-| src/audio.ts | Secuenciador y síntesis de música y efectos mediante Web Audio |
+| src/audio.ts, src/music.ts y src/instruments.ts | Mezcla de sonido, música y reproducción de muestras |
 | src/preferences.ts | Validación y almacenamiento local de preferencias |
 | src/lettering.ts | Logotipo y tipografía arcade vectorial |
 | scripts/atlas.cjs | Importación de sprites, recorte, transparencia y segunda paleta |
 | scripts/arcade.cjs | Recorte y alineación por el pie de apoyo de ambas paletas. Se regenera con `node scripts/atlas.cjs --arcade` |
 | scripts/build.mjs | Empaquetado de módulos, estilos y recursos en un HTML autónomo |
 
-Edita las fuentes y vuelve a compilar. El HTML se regenera por completo. Las importaciones internas usan rutas relativas del mismo directorio. La compilación elimina las anotaciones de TypeScript y el chequeo de tipos se ejecuta por separado.
+El empaquetador recoge los módulos `.ts` situados directamente en `src/`. Para que también funcionen al abrir el HTML desde disco, usa importaciones relativas del mismo directorio, como `import { Match } from './combat.ts'`. La compilación elimina las anotaciones de TypeScript y el chequeo de tipos se ejecuta por separado.
 
 </details>
 
@@ -334,17 +384,17 @@ Importa el repositorio de GitHub en [Vercel](https://vercel.com/new) desde la ra
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
 
-Para probar en local, ejecuta `npm run dev` y abre [el servidor local](http://127.0.0.1:4173) en dos ventanas visibles. Usa la misma API de salas con almacenamiento en memoria, sin credenciales. Para ejecutar la prueba en dos procesos de Chrome con Playwright, instala las dependencias de desarrollo, compila y ejecuta `npm run check:online`.
+La compilación genera el juego original en `dist/index.html` y el reproductor de juegos personalizados en `dist/play/`. Este último busca `/packs/current/game.json` o, si recibe `?pack=liga`, `/packs/liga/game.json`. El servidor local sirve la demo desde `content/liga/`. En producción hay que servir el manifiesto y sus gráficos por separado, como explica [PACKS.md](PACKS.md).
 
 La función `POST /api/rooms` reserva cada plaza en Blob privado. Una escritura condicional evita que dos invitados se queden con la misma plaza. Cada navegador usa una credencial propia para volver a conectarse. Si se pierde la respuesta HTTP al entrar, el mismo invitado puede repetir la petición. El anfitrión consulta la sala hasta que entre un rival. Al salir pide eliminar el registro. Las invitaciones caducan a los cinco minutos, se pueden recuperar conexiones durante cuatro horas desde la entrada y Blob tiene un TTL de respaldo de un día. Producción y pruebas usan prefijos distintos.
 
 La función `/api/relay` usa WebSockets con Fluid Compute en París. Comprueba el origen y la credencial de cada plaza. Reenvía los paquetes numerados al contrincante sin escribir los golpes en Blob. El tráfico y el tiempo de conexión consumen cuota de Vercel. El servidor no arbitra el combate. Los clientes conservan los últimos 256 paquetes y vuelven a enviar solo los que falten al reconectar. El rollback sigue limitado a diez pasos.
 
-En Hobby la función se cierra a los 300 segundos. Ambos clientes intentan volver a emparejarse cuando se corta un socket. La reserva en Blob es compartida, pero los sockets se emparejan en memoria por instancia. Si Vercel los distribuye entre instancias diferentes, los clientes reintentan a intervalos distintos. No hay garantía de que coincidan. Consulta [WebSockets en Vercel](https://vercel.com/docs/functions/websockets).
+El proyecto configura una duración máxima de 300 segundos para `api/relay.js` en [vercel.json](vercel.json). Ambos clientes intentan volver a emparejarse cuando se corta un socket. La reserva en Blob es compartida, pero los sockets se emparejan en memoria por instancia. Si Vercel los distribuye entre instancias diferentes, los clientes reintentan a intervalos distintos. No hay garantía de que coincidan. Consulta [WebSockets en Vercel](https://vercel.com/docs/functions/websockets).
 
 Para publicar automáticamente los cambios de `main`, usa esa rama como rama de producción. Tras el primer despliegue, abre la URL del proyecto y comprueba que puedes iniciar una partida.
 
-Git ignora el HTML generado, `dist/`, `.vercel/`, las capturas, los vídeos de prueba y los paquetes históricos. Vercel publica `dist/index.html` junto a la función `api/rooms.js`.
+Git ignora el HTML generado, `dist/`, `.vercel/`, las capturas, los vídeos de prueba y los paquetes históricos. El despliegue combina la salida de `dist/` con [api/rooms.js](api/rooms.js) y [api/relay.js](api/relay.js).
 
 [Configuración de compilación de Vercel](https://vercel.com/docs/builds/configure-a-build) · [Integración con Git](https://vercel.com/docs/git)
 

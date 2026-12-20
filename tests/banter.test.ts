@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { frames } from './helpers/duel.ts'
+import { playingMatch, frames } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { exchange } from '../src/banter.ts'
 import { input, defaults, rules } from '../src/content.ts'
@@ -60,8 +60,7 @@ test('an automatic reply never interrupts an attack or consumes input', () => {
   assert.equal(m.players[1].action?.key, 'punch')
 })
 test('a new taunt cancels an unanswered setup, and replies cannot spill into a new round', () => {
-  const m = new Match('versus', defaults(), [seba, pilar])
-  m.phase = 'playing'
+  const m = playingMatch([seba, pilar])
   m.step([taunt, input()])
   frames(m, 50)
   m.step([taunt, input()])

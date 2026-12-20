@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules } from '../src/content.ts'
+import { startDuel, finishHitstop } from './helpers/duel.ts'
+import { input, rules } from '../src/content.ts'
 import type { Button } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
 import { fallStyle, flightProgress } from '../src/falls.ts'
@@ -11,10 +11,7 @@ import { Rollback, encode } from '../src/rollback.ts'
 const idle = [input(), input()]
 
 function contact(buttons: Button[], block = false, finish = false, side = 0) {
-  const m = new Match('versus', defaults(), [roster[0], roster[3]])
-  m.phase = 'playing'
-  m.players[0].x = 220
-  m.players[1].x = 276
+  const m = startDuel({ left: 220, gap: 56, fighters: [roster[0], roster[3]] })
   const p = m.players[1 - side]
   if (finish) p.hp = 1
   for (let frame = 0; frame < 32 && !m.freeze; frame++) {
@@ -42,7 +39,7 @@ test('Contact selects the reaction on either side before crouch is cleared', () 
       const { m, p } = contact(buttons, false, false, side)
       assert.equal(p.reaction?.response, response)
       const snapshot = structuredClone(p.reaction)
-      while (m.freeze) m.step(idle)
+      finishHitstop(m)
       assert.deepEqual(p.reaction, snapshot)
     }
 })
@@ -134,10 +131,7 @@ test('Launch, sweep, drive and throw travel forward through one ground contact, 
 })
 
 test('Rollback confirms the knockdown sound once, even with a late sweep', () => {
-  const game = new Match('versus', defaults())
-  game.phase = 'playing'
-  game.players[0].x = 240
-  game.players[1].x = 306
+  const game = startDuel({ left: 240, gap: 66 })
   const net = new Rollback(game, 0)
   const sweep = encode(input(['down', 'heavy'], ['heavy']))
   const sounds = []

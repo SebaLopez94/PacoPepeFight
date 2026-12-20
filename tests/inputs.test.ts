@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { startDuel } from './helpers/duel.ts'
+import { startDuel, finishHitstop, deliverRemaining } from './helpers/duel.ts'
 import { input, rules, churumbel } from '../src/content.ts'
 import type { Button } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
@@ -80,10 +80,10 @@ test('The next attack remembers its own stance across hitstop and starts on the 
   for (const down of [true, false]) {
     const m = duel()
     m.step([down ? tap('jab') : tap('down', 'jab'), input()])
-    while (!m.freeze && m.tick < 12) m.step(idle)
+    for (let i = 0; !m.freeze && i < 12; i++) m.step(idle)
     assert.ok(m.freeze)
     m.step([down ? tap('down', 'punch') : tap('punch'), input()])
-    while (m.freeze) m.step(idle)
+    finishHitstop(m)
     m.step(idle)
     const a = m.players[0].action
     assert.equal(a?.key, 'punch')
@@ -123,7 +123,7 @@ test('Delayed packets replay two buffered links, including hitstop, without extr
     assert.ok(net.advance(0))
     if (i >= 6) assert.ok(net.receive(i - 6, packets[i - 6]))
   }
-  while (net.received < packets.length) assert.ok(net.receive(net.received, packets[net.received]))
+  deliverRemaining(net, packets)
   assert.ok(local.players[0].signatureTime)
   assert.deepEqual(net.match, local)
 })

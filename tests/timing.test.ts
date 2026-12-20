@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startDuel } from './helpers/duel.ts'
+import { startDuel, deliverRemaining } from './helpers/duel.ts'
 import { input, rules as R } from '../src/content.ts'
 import { FixedClock, FrameMeter } from '../src/timing.ts'
 import { Camera, Presentation } from '../src/presentation.ts'
@@ -108,12 +108,12 @@ test('Reusing the online effect buffer delivers corrected contacts only once', (
     packets.push(encode(remote))
     offline.step([input(), remote])
     expected.push(...offline.events)
-    if (frame >= 6) net.receive(frame - 6, packets[frame - 6])
+    if (frame >= 6) assert.ok(net.receive(frame - 6, packets[frame - 6]))
     assert.ok(net.advance(0))
     net.match.events = net.drain(net.match.events)
     actual.push(...net.match.events)
   }
-  while (net.received < packets.length) net.receive(net.received, packets[net.received])
+  deliverRemaining(net, packets)
   actual.push(...net.drain(net.match.events))
   assert.ok(expected.some((e) => e.kind === 'hit'))
   assert.deepEqual(actual, expected)

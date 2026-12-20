@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startDuel } from './helpers/duel.ts'
+import { startDuel, frames } from './helpers/duel.ts'
 import { sprite, visibleAction } from '../src/animation.ts'
 import { input, churumbel, poses, rules } from '../src/content.ts'
 import type { Attack, Button, Pose, Profile } from '../src/content.ts'
@@ -12,7 +12,6 @@ const idle = [input(), input()]
 function duel(f: Profile = churumbel, gap = 60) {
   return startDuel({ left: 110, gap, fighters: [f, f] })
 }
-
 
 test('Simultaneous hits use the same pre-impact rage and crouch state', () => {
   const m = duel()
@@ -169,7 +168,8 @@ for (const f of roster) {
       assert.equal(p.action, undefined)
       if (p.angry) {
         assert.equal(sprite(p, m), 'fedUp')
-        while (p.temper) m.step(idle)
+        frames(m, p.temper)
+          assert.equal(p.temper, 0)
       }
       assert.equal(sprite(p, m), 'idle')
     }

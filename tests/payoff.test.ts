@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { playingMatch } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { defaults, input, rules, churumbel } from '../src/content.ts'
 import type { Profile } from '../src/content.ts'
@@ -10,8 +11,7 @@ import { Rollback, encode } from '../src/rollback.ts'
 
 const idle = input()
 function duel(f: Profile, side: number) {
-  const match = new Match('versus', defaults(), side ? [churumbel, f] : [f, churumbel])
-  match.phase = 'playing'
+  const match = playingMatch(side ? [churumbel, f] : [f, churumbel])
   const p = match.players[side],
     t = match.players[1 - side]
   p.hp = 900

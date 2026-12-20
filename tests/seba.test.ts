@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startDuel } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { defaults, input, churumbel, rules } from '../src/content.ts'
+import { playingMatch, startDuel } from './helpers/duel.ts'
+import { input, churumbel, rules } from '../src/content.ts'
 import { interest, seba, sideB } from '../src/seba.ts'
 
 function duel() {
@@ -32,8 +31,7 @@ test('Ten monthly listeners hits five times with compound interest, then the bon
 test('Side B keeps the initial direction, changes speed once and can be ducked or blocked', () => {
   for (const side of [0, 1])
     for (const defense of ['none', 'duck', 'guard']) {
-      const m = new Match('versus', defaults(), [seba, seba])
-      m.phase = 'playing'
+      const m = playingMatch([seba, seba])
       const p = m.players[side],
         t = m.players[1 - side]
       const dir = p.face

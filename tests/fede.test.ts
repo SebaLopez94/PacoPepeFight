@@ -18,11 +18,14 @@ test('Chamuyo rewards the completed taunt once, checking range at the end', () =
     const p = m.players[0]
     m.step([input([], ['taunt']), idle])
     const frames = new Set<string>()
-    while (p.action) {
+    const { start, active, recovery } = fede.moves.taunt
+    for (let tick = 0; tick < start + active + recovery; tick++) {
+      assert.equal(p.action?.key, 'taunt')
       assert.equal(p.energy, 0)
       frames.add(sprite(p, m))
       m.step([idle, idle])
     }
+    assert.equal(p.action, undefined)
     assert.deepEqual([...frames], ['wink', 'kiss', 'chat'])
     for (let i = 0; i < 10; i++) m.step([idle, idle])
     assert.equal(p.energy, gap <= chamuyo.reach ? chamuyo.energy : 0)

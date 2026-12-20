@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules } from '../src/content.ts'
+import { playingMatch } from './helpers/duel.ts'
+import { input, rules } from '../src/content.ts'
 import { Footwork } from '../src/footwork.ts'
 import { gaits } from '../src/gaits.ts'
 import { sprite } from '../src/animation.ts'
@@ -40,8 +40,7 @@ test('Each gait has a distinct forward and retreat cycle with continuous support
 test('Double tap keeps the moving stance, brakes in place and never delays a strike', () => {
   for (const f of roster) {
     for (const dir of ['left', 'right'] as const) {
-      const m = new Match('versus', defaults(), [f, f])
-      m.phase = 'playing'
+      const m = playingMatch([f, f])
       const p = m.players[0]
       const tap = input([dir], [dir])
       m.step([tap, input()])
@@ -114,8 +113,7 @@ test('Interruptions, reversals and braking settle onto both feet without stale m
 
 test('All fighters use facing-relative footwork, hold through hitstop and stop against the wall', () => {
   for (const fighter of roster) {
-    const match = new Match('versus', defaults(), [fighter, fighter])
-    match.phase = 'playing'
+    const match = playingMatch([fighter, fighter])
     const retreat = [input(['left']), input(['right'])]
     match.step(retreat)
     const [a, b] = match.players.map((p) => p.footwork.sample(1))

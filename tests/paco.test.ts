@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { playingMatch } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { input, defaults, churumbel, rules } from '../src/content.ts'
 import type { Button } from '../src/content.ts'
@@ -8,8 +9,7 @@ import { inflict, styles } from '../src/styles.ts'
 import { sprite } from '../src/animation.ts'
 
 test('Patente counts different devices only on clean contact and starts again after the third', () => {
-  const m = new Match('versus', defaults(), [paco, churumbel])
-  m.phase = 'playing'
+  const m = playingMatch([paco, churumbel])
   const [p, rival] = m.players
   function strike(button: Button, blocked = false) {
     p.x = 200

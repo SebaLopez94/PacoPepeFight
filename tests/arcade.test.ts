@@ -1,20 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
+import { startDuel } from './helpers/duel.ts'
+import type { Match } from '../src/combat.ts'
 import { arcadeCells, arcadeFrame, cel } from '../src/arcade.ts'
 import { sprite, visibleAction } from '../src/animation.ts'
 import { roster } from '../src/roster.ts'
 import { comboButtons } from '../src/styles.ts'
-import { defaults, input, poses } from '../src/content.ts'
+import { input, poses } from '../src/content.ts'
 import type { Button, Profile } from '../src/content.ts'
 
 const idle = [input(), input()]
 function start(first: Profile, gap = 60) {
-  const m = new Match('versus', defaults(), [first, first])
-  m.phase = 'playing'
-  m.players[0].x = 56
-  m.players[1].x = 56 + gap
-  return m
+  return startDuel({ left: 56, gap, fighters: [first, first] })
 }
 function frame(m: Match, side = 0) {
   const p = m.players[side]

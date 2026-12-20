@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules } from '../src/content.ts'
+import { playingMatch } from './helpers/duel.ts'
+import { input, rules } from '../src/content.ts'
 import type { Attack, Button, Profile } from '../src/content.ts'
 import { aj } from '../src/aj.ts'
 import { roster } from '../src/roster.ts'
@@ -10,8 +10,7 @@ import { comboButtons } from '../src/styles.ts'
 // Enter the next move during hitstop. The corner deliberately removes
 // pushback as an escape so this also catches repeatable link loops.
 function corner(f: Profile, side: number, sequence: Attack[], block = false) {
-  const m = new Match('versus', defaults(), [f, f])
-  m.phase = 'playing'
+  const m = playingMatch([f, f])
   const p = m.players[side],
     t = m.players[1 - side]
   t.x = side ? rules.edge : rules.width - rules.edge

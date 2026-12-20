@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules } from '../src/content.ts'
+import { playingMatch } from './helpers/duel.ts'
+import { input, rules } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
 import { jumpFrame } from '../src/jump.ts'
 import { sprite } from '../src/animation.ts'
@@ -10,9 +10,7 @@ import { encode, Rollback } from '../src/rollback.ts'
 const idle = [input(), input()]
 const jump = input([], ['up'])
 function duel(f = roster[3]) {
-  const m = new Match('versus', defaults(), [f, f])
-  m.phase = 'playing'
-  return m
+  return playingMatch([f, f])
 }
 
 test('All fighters show five phases on the original arc and touch down once', () => {

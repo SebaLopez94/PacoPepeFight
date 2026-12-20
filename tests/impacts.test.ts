@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startDuel } from './helpers/duel.ts'
+import { startDuel, finishHitstop } from './helpers/duel.ts'
 import { input, rules } from '../src/content.ts'
 import type { Button } from '../src/content.ts'
 import { Controllers } from '../src/gamepads.ts'
@@ -59,7 +59,7 @@ test('Counter interrupts startup, accepts an early follow-up, and has a stronger
   assert.equal(m.freeze, 9)
   assert.ok(m.events.some((e) => e.counter))
   m.step([input([], ['punch']), input()])
-  while (m.freeze) m.step(idle)
+  finishHitstop(m)
   m.step(idle)
   assert.equal(m.players[0].action?.key, 'punch')
   const block = duel()

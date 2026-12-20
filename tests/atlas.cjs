@@ -6,6 +6,7 @@ async function run() {
   const { tile } = await import('../src/sprites.ts')
   const { arcadeCells, arcadeOffset, cel } = await import('../src/arcade.ts')
   let checked = 0
+  assert.equal(roster[0].rows, 8, 'Churumbel sheet height')
   const sheets = roster.map((f) => [f.colors, f.rows])
   for (const f of roster) sheets.push([['arcade_' + f.id], (arcadeCells / 5) * 2])
   sheets.push([['cabaret'], 2])

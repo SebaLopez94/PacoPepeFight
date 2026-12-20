@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startDuel, frames } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules as R } from '../src/content.ts'
+import { playingMatch, startDuel, frames, deliverRemaining } from './helpers/duel.ts'
+import { input, rules as R } from '../src/content.ts'
 import type { Button, Input } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
 import { encode, Rollback } from '../src/rollback.ts'
@@ -21,8 +20,7 @@ for (const wall of [false, true])
     () => {
       for (const profile of roster)
         for (const side of [0, 1]) {
-          const m = new Match('versus', defaults(), [profile, profile])
-          m.phase = 'playing'
+          const m = playingMatch([profile, profile])
           const p = m.players[side],
             t = m.players[1 - side]
           t.x = wall ? (side ? 56 : 584) : 320
@@ -168,7 +166,7 @@ test('Breaker clears a real juggle only on hit two with 50 energy, including del
       confirmed.push(...online.drain())
     }
     assert.ok(tried)
-    while (online.received < remote.length) online.receive(online.received, remote[online.received])
+    deliverRemaining(online, remote)
     confirmed.push(...online.drain())
     assert.deepEqual(confirmed, expected)
     assert.equal(expected.filter((e) => e.kind === 'break').length, Number(energy === 50))
