@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules, churumbel } from '../src/content.ts'
+import { startDuel } from './helpers/duel.ts'
+import { input, rules, churumbel } from '../src/content.ts'
 import type { Button } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
 import { comboButtons } from '../src/styles.ts'
@@ -10,11 +10,7 @@ import { encode, Rollback } from '../src/rollback.ts'
 const idle = [input(), input()]
 const tap = (...keys: Button[]) => input(keys, keys)
 function duel(f = churumbel, gap = 59) {
-  const m = new Match('versus', defaults(), [f, f])
-  m.phase = 'playing'
-  m.players[0].x = 220
-  m.players[1].x = 220 + gap
-  return m
+  return startDuel({ left: 220, gap, fighters: [f, f] })
 }
 
 test('Both sides can enter two follow-ups before contact for every signature', () => {

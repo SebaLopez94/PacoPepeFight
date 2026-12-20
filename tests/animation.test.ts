@@ -1,27 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
+import { startDuel } from './helpers/duel.ts'
 import { sprite, visibleAction } from '../src/animation.ts'
-import { defaults, input, churumbel, poses, rules } from '../src/content.ts'
-import type { Attack, Button, Profile } from '../src/content.ts'
+import { input, churumbel, poses, rules } from '../src/content.ts'
+import type { Attack, Button, Pose, Profile } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
 import { coca } from '../src/coca.ts'
 import { aj, sneezeCel } from '../src/aj.ts'
 
 const idle = [input(), input()]
 function duel(f: Profile = churumbel, gap = 60) {
-  const m = new Match('versus', defaults(), [f, f])
-  m.phase = 'playing'
-  m.players[0].x = 110
-  m.players[1].x = 110 + gap
-  return m
+  return startDuel({ left: 110, gap, fighters: [f, f] })
 }
 
-test('Both players can use a super on the first tick of training', () => {
-  const m = new Match('training', defaults())
-  m.step([input([], ['super']), input([], ['super'])])
-  for (const p of m.players) assert.equal(p.action?.key, 'super')
-})
 
 test('Simultaneous hits use the same pre-impact rage and crouch state', () => {
   const m = duel()
@@ -59,7 +50,7 @@ test('A ground special stays grounded when jump is pressed on the same tick', ()
 
 test('Coca uses the laptop poses during his taunt, including with down held', () => {
   const m = duel(coca)
-  const sequence = []
+  const sequence: Pose[] = []
   m.step([input(['down'], ['taunt']), input()])
   for (let i = 0; i < 50; i++) {
     const pose = sprite(m.players[0], m)
@@ -72,7 +63,7 @@ test('Coca uses the laptop poses during his taunt, including with down held', ()
 test('A heavy knockdown shows the fall and a crouched recovery before standing', () => {
   const m = duel()
   m.step([input([], ['heavy']), input()])
-  const frames = []
+  const frames: Pose[] = []
   for (let i = 0; i < 70; i++) {
     m.step(idle)
     const pose = sprite(m.players[1], m)

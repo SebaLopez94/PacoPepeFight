@@ -1,3 +1,5 @@
+import { layer, option, choiceButton, menuButtons } from './menu.ts'
+import type { Session } from './online.ts'
 import { pixel, escapeText } from './lettering.ts'
 import type { Selection } from './roster.ts'
 import type { Peer } from './peer.ts'
@@ -6,34 +8,36 @@ export const roomCode = /^[A-HJ-NP-Z2-9]{8}$/
 export const cleanCode = (s: string) => s.toUpperCase().replace(/[-\s]/g, '')
 export const displayCode = (s: string) => s.slice(0, 4) + '-' + s.slice(4)
 const signal = '<i class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></i>'
-export function meter(peer: Peer) {
+function meter(peer: Peer) {
   return `<span class="meter">${signal} J${peer.seat + 1} · <span data-ping>…</span></span>`
 }
 export function entrance(
-  create: string,
-  join: string,
+  connect: (code: string) => void,
+  joinRoom: () => void,
   code: string,
   error: string,
   portraits = ['pacoPortrait', 'fedePortrait'],
 ) {
-  return `<section class="portal">
+  const choices = [option('Crear sala', () => connect('')), option('Unirse a sala', joinRoom)]
+  const html = `<section class="portal">
     <article style="--hero:var(--art-${portraits[0]})">
       <div class="net-art"></div><small>01 &nbsp; / &nbsp; ANFITRIÓN</small>
       <strong>Hoy invitas tú</strong>
       <p>Abre una sala y pasa el enlace.<br>El que pierda paga la ronda.</p>
-      ${create}
+      ${choiceButton(choices[0], 0)}
     </article>
     <article style="--hero:var(--art-${portraits[1]})">
       <div class="net-art"></div><small>02 &nbsp; / &nbsp; INVITADO</small>
       <label for="room-code">Código de sala</label>
       <input id="room-code" maxlength="12" placeholder="XXXX-XXXX" value="${roomCode.test(code) ? displayCode(code) : ''}"
         autocomplete="off" autocapitalize="characters" spellcheck="false">
-      ${join}
+      ${choiceButton(choices[1], 1)}
     </article>
   </section>
-  <div class="net-info" role="status">${error || (roomCode.test(code) ? 'INVITACIÓN RECIBIDA &nbsp; · &nbsp; PULSA UNIRSE A SALA' : '1 CONTRA 1 &nbsp; · &nbsp; SALAS PRIVADAS &nbsp; · &nbsp; SIN REGISTRO')}</div>`
+  <div class="net-info" role="status">${escapeText(error) || (roomCode.test(code) ? 'INVITACIÓN RECIBIDA &nbsp; · &nbsp; PULSA UNIRSE A SALA' : '1 CONTRA 1 &nbsp; · &nbsp; SALAS PRIVADAS &nbsp; · &nbsp; SIN REGISTRO')}</div>`
+  return { choices, html }
 }
-export function room(
+function room(
   peer: Peer,
   draft: Selection,
   stage: number,
@@ -90,4 +94,58 @@ export function room(
       ${side(1)}
     </div>
     <div class="net-roster">${tiles}</div>`
+}
+
+export function roomScreen(
+  s: Session,
+  draft: Selection,
+  sources: Record<string, string>,
+  touch: boolean,
+  playstation: boolean,
+) {
+  const choices = s.ready && !s.locked ? [option('Estoy listo', () => s.lock())] : []
+  const action = choices.length
+    ? menuButtons(choices)
+    : '<div class="net-wait">' +
+      pixel(s.locked ? 'Esperando rival' : s.peer.waiting ? 'Invita a un colega' : 'Conectando...', 16) +
+      '</div>'
+  const foot =
+    '<footer><span>← → LUCHADOR</span>' +
+    (s.peer.seat === 0 ? '<span>↑ ↓ MAPA</span>' : '') +
+    '<span>INTRO / ' +
+    (playstation ? '✕' : 'A') +
+    ' · LISTO</span><span class="right">CONTROLES J1 &nbsp; · &nbsp; ESC SALIR</span></footer>'
+  const html = layer(
+    'Sala privada',
+    room(s.peer, draft, s.stage, sources, s.rules.seconds, s.rules.wins, action),
+    touch ? '' : foot,
+    'net',
+  )
+  return { choices, html }
+}
+
+export function onlineHud(peer: Peer, touch: boolean) {
+  return `<div class="net-hud">${meter(peer)}
+        ${touch ? '' : '<button class="net-exit" data-leave>Esc · Salir</button>'}
+        <span class="net-stall" role="status"></span></div>`
+}
+
+export function networkStatus(screen: HTMLElement, peer: Peer, waitMs: number) {
+  const ping = screen.querySelector<HTMLElement>('[data-ping]')
+  if (ping) {
+    const value = peer.interrupted ? 'RECONECTANDO' : peer.ping < 0 ? '…' : peer.ping + ' ms'
+    if (ping.textContent !== value) ping.textContent = value
+    ping.parentElement!.classList.toggle('slow', peer.interrupted || peer.ping > 130)
+  }
+  const countdown = screen.querySelector<HTMLElement>('[data-expires]')
+  if (countdown) {
+    const left = Math.max(0, Math.ceil((peer.expires - Date.now()) / 1000))
+    const value = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+    if (countdown.textContent !== value) countdown.textContent = value
+  }
+  const stall = screen.querySelector<HTMLElement>('.net-stall')
+  if (stall) {
+    const info = peer.interrupted || waitMs > 400 ? 'Esperando la conexión de tu rival…' : ''
+    if (stall.textContent !== info) stall.textContent = info
+  }
 }

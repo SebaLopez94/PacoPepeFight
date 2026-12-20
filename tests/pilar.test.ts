@@ -1,22 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, churumbel, palette, rules } from '../src/content.ts'
+import { startDuel } from './helpers/duel.ts'
+import { input, churumbel, rules } from '../src/content.ts'
 import { pilar } from '../src/pilar.ts'
-import { roster } from '../src/roster.ts'
 
 function duel() {
-  const m = new Match('versus', defaults(), [pilar, churumbel])
-  m.phase = 'playing'
-  m.players[0].x = 150
-  m.players[1].x = 280
-  return m
+  return startDuel({ left: 150, gap: 130, fighters: [pilar, churumbel] })
 }
 
-test('Pilar has her own palette and smaller standing hurtbox', () => {
+test('Pilar has a smaller standing hurtbox than Churumbel', () => {
   const [teacher, opponent] = duel().players
-  assert.ok(roster.includes(pilar))
-  assert.equal(palette([pilar, pilar], 1), 'pilarMint')
   assert.ok(teacher.hurtbox.h < opponent.hurtbox.h)
 })
 
@@ -37,14 +30,6 @@ test('every third block rings the bell and awards energy, capped at 100', () => 
   }
 })
 
-test('the paper plane hits standing targets, misses crouches and can be guarded', () => {
-  for (const stance of [input(), input(['down']), input(['right'])]) {
-    const m = duel()
-    m.step([input([], ['special']), stance])
-    for (let i = 0; i < 45; i++) m.step([input(), stance])
-    assert.equal(m.players[1].hp, rules.life - (stance.held.size ? 0 : pilar.moves.slipper.power))
-  }
-})
 
 test('irregular verbs cost a full meter and land three words and a final grade', () => {
   const m = duel()

@@ -1,17 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { startDuel, frames } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { input, defaults, rules, moves } from '../src/content.ts'
 
 function duel(distance = 60) {
-  const m = new Match('versus', defaults())
-  m.phase = 'playing'
-  m.players[0].x = 100
-  m.players[1].x = 100 + distance
-  return m
-}
-function frames(m: Match, n: number, a = input(), b = input()) {
-  for (let j = 0; j < n; j++) m.step([a, b])
+  return startDuel({ left: 100, gap: distance })
 }
 test('both players hit simultaneously at the first active frame', () => {
   const m = duel()
@@ -111,6 +105,17 @@ test('time limit, best of three, finished match is immutable', () => {
   }
   assert.equal(m.phase, 'finished')
   assert.deepEqual(m.score, [0, 2])
+  const result = () => ({
+    winner: m.winner,
+    score: [...m.score],
+    phase: m.phase,
+    round: m.round,
+    clock: m.clock,
+    life: m.players.map((player) => player.hp),
+  })
+  const final = result()
+  frames(m, rules.hz, input(['right'], ['jab']), input([], ['kick']))
+  assert.deepEqual(result(), final)
 })
 test('CPU closes distance and wins against an idle target deterministically', () => {
   const run = () => {
@@ -122,9 +127,15 @@ test('CPU closes distance and wins against an idle target deterministically', ()
   }
   assert.equal(run(), run())
 })
+test('Both players can use a super on the first tick of training', () => {
+  const m = new Match('training', defaults())
+  m.step([input([], ['super']), input([], ['super'])])
+  for (const p of m.players) assert.equal(p.action?.key, 'super')
+})
+
 test('training never times out', () => {
   const m = new Match('training', defaults())
-  frames(m, 7000)
+  frames(m, m.clock + 1)
   assert.equal(m.phase, 'playing')
-  assert.equal(m.players[1].energy, rules.maxEnergy)
+  for (const player of m.players) assert.equal(player.energy, rules.maxEnergy)
 })

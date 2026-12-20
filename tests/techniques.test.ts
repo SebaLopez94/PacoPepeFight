@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { startDuel, frames } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { defaults, input, rules as R } from '../src/content.ts'
 import type { Button, Input } from '../src/content.ts'
@@ -10,14 +11,7 @@ const none = input()
 const tap = (...keys: Button[]) => input(keys, keys)
 const upper = input(['down'], ['special'])
 function duel() {
-  const m = new Match('versus', defaults())
-  m.phase = 'playing'
-  m.players[0].x = 240
-  m.players[1].x = 300
-  return m
-}
-function frames(m: Match, n: number, cmd = none, defense = none) {
-  for (let i = 0; i < n; i++) m.step([cmd, defense])
+  return startDuel({ left: 240, gap: 60 })
 }
 for (const wall of [false, true])
   test(

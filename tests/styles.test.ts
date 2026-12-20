@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { startDuel } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { defaults, input, churumbel, rules } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
@@ -9,11 +10,7 @@ import type { Attack, Profile } from '../src/content.ts'
 function duel(f: Profile, side = 0, gap = 59) {
   const fighters = [churumbel, churumbel]
   fighters[side] = f
-  const m = new Match('versus', defaults(), fighters)
-  m.phase = 'playing'
-  m.players[0].x = 240
-  m.players[1].x = 240 + gap
-  return m
+  return startDuel({ left: 240, gap, fighters })
 }
 function buttons(key: Attack, face: number) {
   const list = comboButtons[key]!.map((k) => (k === 'right' && face < 0 ? 'left' : k))
@@ -108,12 +105,13 @@ test('Pilar locks only strong punches and the lock expires', () => {
   const p = m.players[0]
   p.condition = inflict(styles.pilar, undefined, false)
   m.step([buttons('punch', 1), input()])
-  assert.ok(!p.action)
+  const currentAction = () => p.action
+  assert.equal(currentAction(), undefined)
   m.step([buttons('jab', 1), input()])
-  assert.equal(p.action?.key, 'jab')
+  assert.equal(currentAction()?.key, 'jab')
   for (let i = 0; i < 250; i++) m.step(idle)
   m.step([buttons('punch', 1), input()])
-  assert.equal(p.action?.key, 'punch')
+  assert.equal(currentAction()?.key, 'punch')
 })
 test('AI spam disables dashes, cold stacks to three and sneezes, the cloud only slows its opponent', () => {
   const m = duel(churumbel, 0, 350),

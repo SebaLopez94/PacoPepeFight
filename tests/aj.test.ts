@@ -1,32 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, moves, churumbel, palette, rules } from '../src/content.ts'
+import { startDuel, frames } from './helpers/duel.ts'
+import { input, moves, churumbel, rules } from '../src/content.ts'
 import { aj, pedometer, sneezeCel } from '../src/aj.ts'
-import { Selection } from '../src/roster.ts'
 
 function duel(distance = 120) {
-  const m = new Match('versus', defaults(), [aj, churumbel])
-  m.phase = 'playing'
-  m.players[0].x = 110
-  m.players[1].x = 110 + distance
-  return m
+  return startDuel({ left: 110, gap: distance, fighters: [aj, churumbel] })
 }
-function frames(m: Match, n: number, a = input()) {
-  for (let j = 0; j < n; j++) m.step([a, input()])
-}
-test('AJ uses his own palette and independent moves on either side', () => {
-  assert.equal(palette([churumbel, aj], 1), 'aj')
-  assert.equal(palette([aj, aj], 1), 'ajPurple')
-  const d = new Selection()
-  d.reset('versus')
-  assert.deepEqual(d.picks, [churumbel, aj])
-  d.reset('training')
-  d.cycleOpponent()
-  assert.equal(d.picks[1], aj)
-  d.reset('cpu')
-  d.cycleOpponent()
-  assert.equal(d.picks[1], aj)
+test('AJ and Churumbel keep independent move definitions', () => {
   assert.equal(churumbel.moves.slipper.name, '¡BOOOOOM!')
   assert.notEqual(moves.upper.power, aj.moves.upper.power)
 })
@@ -84,16 +65,6 @@ test('AJ sits down, throws the tissue on the sneeze and stands up in reverse ord
   }
   assert.deepEqual(stages, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 5, 4, 3, 2, 1, 0])
   assert.equal(m.players[0].action, undefined)
-})
-test('sneeze can be dodged or blocked and has a distinct projectile', () => {
-  for (const defense of [input(), input(['down']), input(['right'])]) {
-    const m = duel(240)
-    m.step([input([], ['special']), defense])
-    for (let i = 0; i < aj.moves.slipper.start; i++) m.step([input(), defense])
-    assert.ok(m.events.some((e) => e.kind === 'sneeze'))
-    for (let i = 0; i < 100; i++) m.step([input(), defense])
-    assert.equal(m.players[1].hp, defense.held.size ? 1000 : 925)
-  }
 })
 test('taunts rotate separately and the stride adds steps', () => {
   const m = duel(330)

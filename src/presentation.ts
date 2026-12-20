@@ -70,7 +70,7 @@ export class Camera {
     if (this.zoom < 0.00001) this.zoom = this.x = this.y = 0
   }
 
-  apply(c: CanvasRenderingContext2D, fraction: number) {
+  apply(c: Pick<CanvasRenderingContext2D, 'translate' | 'scale'>, fraction: number) {
     const z = this.lastZoom + fraction * (this.zoom - this.lastZoom)
     if (!z) return
     const x = this.lastX + fraction * (this.x - this.lastX)

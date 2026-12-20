@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { startDuel } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { defaults, input, churumbel, rules } from '../src/content.ts'
 import { chamuyo, fede } from '../src/fede.ts'
@@ -8,11 +9,7 @@ import { inflict, styles } from '../src/styles.ts'
 
 const idle = input()
 function duel(gap: number) {
-  const match = new Match('versus', defaults(), [fede, churumbel])
-  match.phase = 'playing'
-  match.players[0].x = 220
-  match.players[1].x = 220 + gap
-  return match
+  return startDuel({ left: 220, gap, fighters: [fede, churumbel] })
 }
 
 test('Chamuyo rewards the completed taunt once, checking range at the end', () => {

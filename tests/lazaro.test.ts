@@ -1,21 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, churumbel, palette, rules } from '../src/content.ts'
+import { startDuel } from './helpers/duel.ts'
+import { input, churumbel, rules } from '../src/content.ts'
 import { lazaro, travelBonus } from '../src/lazaro.ts'
-import { roster } from '../src/roster.ts'
 
 function duel(distance = 80) {
-  const match = new Match('versus', defaults(), [lazaro, churumbel])
-  match.phase = 'playing'
-  match.players[0].x = 160
-  match.players[1].x = 160 + distance
-  return match
+  return startDuel({ left: 160, gap: distance, fighters: [lazaro, churumbel] })
 }
-test('Lázaro is taller, has longer kicks and uses violet for a mirror', () => {
+test('Lázaro is taller and has longer kicks than Churumbel', () => {
   const [a, b] = duel().players
-  assert.ok(roster.includes(lazaro))
-  assert.equal(palette([lazaro, lazaro], 1), 'lazaroViolet')
   assert.ok(a.hurtbox.h > b.hurtbox.h)
   assert.ok(a.moves.kick.reach > b.moves.kick.reach)
 })
@@ -46,22 +39,10 @@ test('a short jump and a jump interrupted by a hit cannot grant a trip', () => {
     assert.equal(a.takeoffSide, 0)
   }
 })
-test('the drone can be dodged or blocked and never follows a crouching target', () => {
-  for (const stance of [input(), input(['down']), input(['right'])]) {
-    const m = duel(185)
-    m.step([input([], ['special']), stance])
-    for (let i = 0; i < 130; i++) m.step([input(), stance])
-    assert.equal(m.players[1].hp, rules.life - (stance.held.size ? 0 : lazaro.moves.slipper.power))
-    assert.equal(m.shots.length, 0)
-  }
-})
 test('the diving drone punishes crouch but can be jumped or blocked on either side', () => {
   for (const index of [0, 1]) {
     for (const defense of ['duck', 'guard', 'jump']) {
-      const m = new Match('versus', defaults(), [lazaro, lazaro])
-      m.phase = 'playing'
-      m.players[0].x = 180
-      m.players[1].x = 390
+      const m = startDuel({ left: 180, gap: 210, fighters: [lazaro, lazaro] })
       const victim = m.players[1 - index]
       const dir = m.players[index].face
       let previous = 98

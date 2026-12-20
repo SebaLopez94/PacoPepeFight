@@ -1,9 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Controllers } from '../src/gamepads.ts'
-import { Selection } from '../src/roster.ts'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules } from '../src/content.ts'
+import { FightControls } from '../src/fight-controls.ts'
+import { defaults, input } from '../src/content.ts'
 
 function controller(index = 0, id = 'Xbox Wireless Controller') {
   return {
@@ -112,32 +111,21 @@ test('raw Sony HID layout reads the face buttons and directional hat', () => {
   pads.poll([null, ps])
   assert.deepEqual([...pads.merge(0, input()).pressed], ['jab', 'up'])
 })
-test('empty cells cannot be locked and local cursors are independent', () => {
-  const s = new Selection()
-  s.move(1, 'up')
-  s.move(1, 'left')
-  assert.deepEqual(s.positions, [0, 11])
-  assert.equal(s.lock(1), false)
-  assert.equal(s.available, false)
-  s.move(1, 'right')
-  s.move(1, 'down')
-  assert.equal(s.lock(1), true)
-  s.move(1, 'right')
-  assert.equal(s.available, true)
-  s.move(0, 'left')
-  assert.deepEqual(s.positions, [3, 0])
-  s.reset('cpu')
-  assert.deepEqual(s.ready, [false, true])
-})
-test('one-line and two-line bubbles have separate reading times and leave the HUD free', () => {
-  const match = new Match('training', defaults())
-  match.step([input([], ['taunt']), input([], ['taunt'])])
-  for (const p of match.players) assert.equal(p.labelTime, 0)
-  assert.equal(match.players[0].speechTime, Math.round(rules.hz * 2.7))
-  assert.equal(match.players[1].speechTime, rules.hz * 2)
-  for (let i = 0; i < rules.hz * 2; i++) match.step([input(), input()])
-  assert.equal(match.players[1].speechTime, 0)
-  assert.ok(match.players[0].speechTime > 0)
-  for (let i = 0; i < rules.hz; i++) match.step([input(), input()])
-  for (const p of match.players) assert.equal(p.speechTime, 0)
+
+test('keyboard taps survive between ticks once, held keys persist and blur clears both players', () => {
+  const keys = defaults().keys
+  const controls = new FightControls()
+  const pads = new Controllers()
+  controls.press(keys[0].jab)
+  controls.release(keys[0].jab)
+  controls.press(keys[1].left)
+  const first = controls.read(keys, pads)
+  assert.deepEqual(first[0], input(['jab'], ['jab']))
+  assert.deepEqual(first[1], input(['left'], ['left']))
+  const next = controls.read(keys, pads)
+  assert.deepEqual(next[0], input())
+  assert.deepEqual(next[1], input(['left']))
+  controls.press(keys[0].super)
+  controls.clear()
+  assert.deepEqual(controls.read(keys, pads), [input(), input()])
 })

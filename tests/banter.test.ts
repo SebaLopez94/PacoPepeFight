@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { frames } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { exchange } from '../src/banter.ts'
 import { input, defaults, rules } from '../src/content.ts'
@@ -8,9 +9,6 @@ import { seba } from '../src/seba.ts'
 import { pilar } from '../src/pilar.ts'
 
 const taunt = input([], ['taunt'])
-function wait(m: Match, n: number) {
-  for (let i = 0; i < n; i++) m.step([input(), input()])
-}
 test('every pairing has distinct dialogue, followed by six personal lines per fighter', () => {
   const texts = new Set<string>()
   for (const first of roster) {
@@ -27,12 +25,12 @@ test('every pairing has distinct dialogue, followed by six personal lines per fi
       const [a, b] = m.players
       assert.equal(a.speech, pair[0])
       assert.equal(b.speechTime, 0)
-      wait(m, Math.round(rules.hz * 1.35))
+      frames(m, Math.round(rules.hz * 1.35))
       assert.equal(b.speech, pair[1])
       assert.ok(a.speechTime > 0 && b.speechTime > 0)
       assert.equal(b.action, undefined)
       for (const line of [...first.taunts, pair[0]]) {
-        wait(m, 180)
+        frames(m, 180)
         m.step([taunt, input()])
         assert.equal(a.speech, line)
       }
@@ -44,11 +42,11 @@ test('every pairing has distinct dialogue, followed by six personal lines per fi
 test('either side can open, a manual reply consumes the pending comeback', () => {
   const m = new Match('training', defaults(), [pilar, seba])
   m.step([input(), taunt])
-  wait(m, 20)
+  frames(m, 20)
   m.step([taunt, input()])
   assert.equal(m.players[0].speech, exchange('seba', 'pilar')![1])
   const duration = m.players[0].speechTime
-  wait(m, 75)
+  frames(m, 75)
   assert.equal(m.players[0].speechTime, duration - 75)
   m.step([taunt, input()])
   assert.equal(m.players[0].speech, exchange('pilar', 'seba')![0])
@@ -56,7 +54,7 @@ test('either side can open, a manual reply consumes the pending comeback', () =>
 test('an automatic reply never interrupts an attack or consumes input', () => {
   const m = new Match('training', defaults(), [seba, pilar])
   m.step([taunt, input()])
-  wait(m, 80)
+  frames(m, 80)
   m.step([input(), input([], ['punch'])])
   assert.equal(m.players[1].speech, exchange('seba', 'pilar')![1])
   assert.equal(m.players[1].action?.key, 'punch')
@@ -65,15 +63,28 @@ test('a new taunt cancels an unanswered setup, and replies cannot spill into a n
   const m = new Match('versus', defaults(), [seba, pilar])
   m.phase = 'playing'
   m.step([taunt, input()])
-  wait(m, 50)
+  frames(m, 50)
   m.step([taunt, input()])
-  wait(m, 40)
+  frames(m, 40)
   assert.equal(m.players[1].speechTime, 0)
   m.clock = 1
   m.step([input(), taunt])
-  wait(m, rules.outro + rules.intro + 100)
+  frames(m, rules.outro + rules.intro + 100)
   assert.equal(m.round, 2)
   assert.equal(m.players[0].speechTime, 0)
   m.step([taunt, input()])
   assert.equal(m.players[0].speech, seba.taunts[1])
+})
+
+test('one-line and two-line bubbles have separate reading times and leave the HUD free', () => {
+  const match = new Match('training', defaults())
+  match.step([input([], ['taunt']), input([], ['taunt'])])
+  for (const p of match.players) assert.equal(p.labelTime, 0)
+  assert.equal(match.players[0].speechTime, Math.round(rules.hz * 2.7))
+  assert.equal(match.players[1].speechTime, rules.hz * 2)
+  frames(match, rules.hz * 2)
+  assert.equal(match.players[1].speechTime, 0)
+  assert.ok(match.players[0].speechTime > 0)
+  frames(match, rules.hz)
+  for (const p of match.players) assert.equal(p.speechTime, 0)
 })

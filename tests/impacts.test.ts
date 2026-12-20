@@ -1,17 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules } from '../src/content.ts'
+import { startDuel } from './helpers/duel.ts'
+import { input, rules } from '../src/content.ts'
 import type { Button } from '../src/content.ts'
 import { Controllers } from '../src/gamepads.ts'
 
 const idle = [input(), input()]
 function duel(distance = 60) {
-  const m = new Match('versus', defaults())
-  m.phase = 'playing'
-  m.players[0].x = 220
-  m.players[1].x = 220 + distance
-  return m
+  return startDuel({ left: 220, gap: distance })
 }
 
 test('Hitstop pauses movement and clock exactly once, with the spark inside both boxes', () => {

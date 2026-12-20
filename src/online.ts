@@ -1,9 +1,9 @@
 import { ranges } from './preferences.ts'
-import type { Settings } from './content.ts'
-import type { Selection } from './roster.ts'
+import type { Direction, Selection } from './roster.ts'
+import type { Input, Settings } from './content.ts'
 import { Match } from './combat.ts'
 import { Peer } from './peer.ts'
-import { Rollback } from './rollback.ts'
+import { encode, Rollback } from './rollback.ts'
 
 // Both peers must consume buffered inputs on the same simulation tick.
 const simulationVersion = 9
@@ -35,6 +35,7 @@ export class Session {
   ready = false
   stage: number
   game?: Rollback
+  private stalledSince?: number
   constructor(id: string, draft: Selection, stage: number, settings: Settings, nav: Navigation) {
     this.nav = nav
     this.stage = stage
@@ -92,6 +93,12 @@ export class Session {
     if (this.peer.online) this.sync('pick')
     this.nav.update()
   }
+  move(direction: Direction) {
+    if (direction === 'up' || direction === 'down') return this.map(direction === 'up' ? -1 : 1)
+    const count = this.draft.fighters.length
+    const position = this.draft.positions[this.peer.seat]
+    this.pick((position + (direction === 'left' ? -1 : 1) + count) % count)
+  }
   map(delta: number) {
     if (this.peer.seat || this.locked) return
     this.stage = (this.stage + delta + this.draft.stages.length) % this.draft.stages.length
@@ -109,12 +116,33 @@ export class Session {
     else this.nav.update()
   }
   private launch() {
+    this.stalledSince = undefined
     this.votes = [false, false]
     this.localFinished = false
     this.otherScore = ''
     this.state = 'playing'
     this.game = new Rollback(new Match('versus', this.settings, this.draft.picks), this.peer.seat)
     this.nav.launch()
+  }
+  get stalled() {
+    return this.stalledSince !== undefined
+  }
+  waitTime(now: number) {
+    return this.stalledSince === undefined ? 0 : now - this.stalledSince
+  }
+  // Read controls only on a frame that can actually be sent. A prediction
+  // stall must preserve taps until the first frame after the peer catches up.
+  advance(now: number, readInput: () => Input) {
+    const net = this.game!
+    if (net.stalled) this.stalledSince ??= now
+    else {
+      const mask = encode(readInput())
+      this.peer.input(net.frame, mask)
+      net.advance(mask)
+      this.stalledSince = undefined
+    }
+    net.match.events = net.drain(net.match.events)
+    return net.match
   }
   finish() {
     if (!this.localFinished) {
@@ -139,6 +167,7 @@ export class Session {
     this.reset()
   }
   private reset() {
+    this.stalledSince = undefined
     this.state = 'room'
     this.game = undefined
     this.votes = [false, false]

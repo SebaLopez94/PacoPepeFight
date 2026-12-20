@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { input, defaults, rules as R } from '../src/content.ts'
+import { startDuel } from './helpers/duel.ts'
+import { input, rules as R } from '../src/content.ts'
 import { FixedClock, FrameMeter } from '../src/timing.ts'
 import { Camera, Presentation } from '../src/presentation.ts'
 import { Rollback, encode } from '../src/rollback.ts'
@@ -9,11 +9,7 @@ import { Rollback, encode } from '../src/rollback.ts'
 const rates = [60, 120, 144, 165]
 
 function duel() {
-  const m = new Match('versus', defaults())
-  m.phase = 'playing'
-  m.players[0].x = 240
-  m.players[1].x = 309
-  return m
+  return startDuel({ left: 240, gap: 69 })
 }
 
 test('Presentation rate never changes the 600 simulation steps, inputs, contacts or score', () => {
@@ -139,10 +135,11 @@ test('Alternating impacts cannot whip the camera or expose the edge of the stage
         x = u
         y = v
       },
-      scale: (s: number) => {
+      scale: (s: number, vertical: number) => {
+        assert.equal(s, vertical)
         z = s
       },
-    } as CanvasRenderingContext2D
+    }
     for (const fraction of [0, 0.35, 0.8, 1]) {
       camera.apply(c, fraction)
       assert.ok(x <= 0.00001 && x + R.width * z >= R.width - 0.00001)

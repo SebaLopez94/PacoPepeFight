@@ -12,11 +12,13 @@ async function run() {
       const { drawJump, jumpFrame } = await import('game/jump.ts')
       const { roster } = await import('game/roster.ts')
       const { tile } = await import('game/sprites.ts')
-      const { defaults, input, poses: cells } = await import('game/content.ts')
+      const { arenas, defaults, input, poses: cells } = await import('game/content.ts')
       const { Match } = await import('game/combat.ts')
       const { sprite } = await import('game/animation.ts')
       const { arcadeFrame, arcadeCells } = await import('game/arcade.ts')
-      const { Renderer } = await import('game/renderer.ts')
+      const { FighterPainter } = await import('game/fighter-painter.ts')
+      const { CanvasPainter } = await import('game/canvas-painter.ts')
+      const { Wardrobe } = await import('game/wear.ts')
       const assets = JSON.parse(document.getElementById('assets').textContent)
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = tile
@@ -37,21 +39,23 @@ async function run() {
           await image.decode()
           // Check actual renderer calls, including the mirrored costume. Even
           // between ticks each body must come from exactly one complete cel.
-          const view = new Renderer(
-            document.createElement('canvas'),
-            { [key]: image, [sheetName]: sheet },
-            defaults(),
+          const c = document.createElement('canvas').getContext('2d', { alpha: false })
+          c.scale(2, 2)
+          const wardrobe = new Wardrobe()
+          const view = new FighterPainter(
+            new CanvasPainter(c, { [key]: image, [sheetName]: sheet }),
+            wardrobe,
           )
           // Strike cels are lit on a transparent surface before the final
           // mirrored draw. Verify both passes and their composed scale.
-          const layer = view.wardrobe.begin()
+          const layer = wardrobe.begin()
           const draw = layer.drawImage.bind(layer)
-          const composite = view.c.drawImage.bind(view.c)
+          const composite = c.drawImage.bind(c)
           let copies = 0
-          view.c.drawImage = (source, ...args) => {
+          c.drawImage = (source, ...args) => {
             if (source === layer.canvas) {
               copies++
-              const t = view.c.getTransform()
+              const t = c.getTransform()
               const sx = (t.a * args[2]) / source.width
               const sy = (t.d * args[3]) / source.height
               if (
@@ -100,7 +104,7 @@ async function run() {
               expected =
                 typeof frame === 'number' ? frame + arcadeCells * side : cells[frame ?? sprite(p, m)]
               draws = copies = 0
-              view.drawPlayer(p, m, 0.5)
+              view.draw(p, m, 0.5, arenas[1], 0, false)
               if (draws !== 1 || copies !== 1)
                 throw Error(key + ' ' + attack + ' expected a single complete drawing')
               m.step([input(), input()])

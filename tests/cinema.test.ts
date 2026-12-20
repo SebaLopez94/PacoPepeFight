@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { startDuel } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { input, defaults, rules, churumbel } from '../src/content.ts'
 import { roster } from '../src/roster.ts'
@@ -7,10 +8,7 @@ import { roster } from '../src/roster.ts'
 function duel(index: number, side: number, hp: number, distance = 72) {
   const fighters = [churumbel, churumbel]
   fighters[side] = roster[index]
-  const m = new Match('versus', defaults(), fighters)
-  m.phase = 'playing'
-  m.players[0].x = 110
-  m.players[1].x = 110 + distance
+  const m = startDuel({ left: 110, gap: distance, fighters })
   m.players[side].energy = 100
   m.players[1 - side].hp = hp
   const keys = [input(), input()]
@@ -105,10 +103,7 @@ test('a trade cannot award a cinematic victory to either side in a draw', () => 
 test('light, low and launching attacks carry different reaction and audio cues', () => {
   const forces = []
   for (const key of ['jab', 'kick', 'heavy'] as const) {
-    const m = new Match('versus', defaults())
-    m.phase = 'playing'
-    m.players[0].x = 210
-    m.players[1].x = 278
+    const m = startDuel({ left: 210, gap: 68 })
     m.step([input(key === 'kick' ? ['down'] : [], [key]), input()])
     for (let i = 0; i < churumbel.moves[key].start; i++) m.step(idle)
     const hit = m.events.find((e) => e.kind === 'hit')

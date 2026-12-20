@@ -1,17 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, churumbel, rules } from '../src/content.ts'
+import { startDuel } from './helpers/duel.ts'
+import { input, churumbel, rules } from '../src/content.ts'
 import { sprite } from '../src/animation.ts'
 import { emilio, hydraulicBonus } from '../src/emilio.ts'
 import { inflict, styles } from '../src/styles.ts'
 
 function duel(gap = 58) {
-  const match = new Match('versus', defaults(), [emilio, churumbel])
-  match.phase = 'playing'
-  match.players[0].x = 160
-  match.players[1].x = 160 + gap
-  return match
+  return startDuel({ left: 160, gap, fighters: [emilio, churumbel] })
 }
 const idle = input()
 test('A smoke ring can be avoided low or blocked, and has its own windup', () => {

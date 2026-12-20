@@ -1,23 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { startDuel } from './helpers/duel.ts'
 import { Match } from '../src/combat.ts'
 import { sprite } from '../src/animation.ts'
-import { churumbel, defaults, input, palette, rules } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
+import { churumbel, defaults, input, rules } from '../src/content.ts'
 
-test('Churumbel occupies the first slot and has a distinct mirror palette', () => {
-  assert.equal(roster[0], churumbel)
-  assert.equal(churumbel.rows, 8)
-  const pair = [churumbel, churumbel]
-  assert.notEqual(palette(pair, 0), palette(pair, 1))
-})
 for (const side of [0, 1]) {
   test('J' + (side + 1) + ' points and shouts exactly on the projectile frame', () => {
     for (const distance of [49, 260]) {
-      const match = new Match('versus', defaults())
-      match.phase = 'playing'
-      match.players[0].x = 110
-      match.players[1].x = 110 + distance
+      const match = startDuel({ left: 110, gap: distance })
       const p = match.players[side]
       const frames: string[] = []
       let sounds = 0
