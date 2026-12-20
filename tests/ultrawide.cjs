@@ -72,41 +72,58 @@ async function run() {
     await p.waitForFunction((last) => window.streetDraws > last, paused)
 
     // Let each venue run through two full shuffles without waiting on the wall clock.
-    const variants = await p.evaluate(async () => {
-      const { Street } = await import('game/street.ts')
+    const events = await p.evaluate(async () => {
+      const { Street, scenery } = await import('game/street.ts')
       const { arenas } = await import('game/content.ts')
       const atlas = new Image()
       atlas.src = JSON.parse(document.getElementById('assets').textContent).street
       await atlas.decode()
-      if (atlas.width !== 448 || atlas.height !== 896) throw Error('Street sprite atlas')
+      if (atlas.width !== 448 || atlas.height !== 1456) throw Error('Street sprite atlas')
       const canvas = document.createElement('canvas')
       canvas.width = 2560
       canvas.height = 720
       const c = canvas.getContext('2d')
       c.setTransform(2, 0, 0, 2, 640, 0)
-      const titles = new Set()
-      // Capture the first line of each gag, including signs with subtitles.
-      let first
-      c.fillText = (text) => {
-        first ??= text
+      c.fillText = c.strokeText = (text) => {
+        throw Error('Unexpected scenery text: ' + text)
+      }
+      const draw = c.drawImage.bind(c)
+      const frames = new Set()
+      c.drawImage = (sheet, x, y, ...rest) => {
+        const index = (4 * y + x) / 112
+        if (!Number.isInteger(index) || index < 0 || index >= 52) throw Error('Invalid frame')
+        frames.add(index)
+        draw(sheet, x, y, ...rest)
+      }
+      // One distinctive frame from each scene. The closed loo is permanent.
+      const expected = {
+        bar: [34, 51, 47],
+        islantilla: [24, 41, 43],
+        colombinas: [48, 17, 35],
+        malpica: [32, 36, 46],
       }
       return arenas.map(({ image }) => {
         const street = new Street()
-        titles.clear()
+        frames.clear()
+        const order = []
+        let last = -1
         for (let i = 0; i < 80 * 5; i++) {
-          first = undefined
+          scenery(c, image, i * 200)
           street.advance(0.2)
-          street.draw(c, atlas, image, 0)
-          if (first) titles.add(first)
+          street.draw(c, atlas, image, i < 200 ? 0 : 1, i < 200)
+          if (street.event !== last && street.event >= 0) order.push(street.event)
+          last = street.event
           if (c.getTransform().e !== 640 || c.globalAlpha !== 1) throw Error('Canvas state leaked')
         }
-        return titles.size
+        if (!expected[image].every((id) => frames.has(id))) throw Error('Missing gag in ' + image)
+        return order
       })
     })
-    assert.ok(
-      variants.every((count) => count >= 6),
-      JSON.stringify(variants),
-    )
+    for (const order of events) {
+      assert.equal(new Set(order.slice(0, 3)).size, 3)
+      assert.equal(new Set(order.slice(3, 6)).size, 3)
+      assert.notEqual(order[2], order[3])
+    }
     assert.deepEqual(errors, [])
     console.log('Panoramas, safe area and live resize OK')
   } finally {

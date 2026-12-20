@@ -55,3 +55,69 @@ test('the drone can be dodged or blocked and never follows a crouching target', 
     assert.equal(m.shots.length, 0)
   }
 })
+test('the diving drone punishes crouch but can be jumped or blocked on either side', () => {
+  for (const index of [0, 1]) {
+    for (const defense of ['duck', 'guard', 'jump']) {
+      const m = new Match('versus', defaults(), [lazaro, lazaro])
+      m.phase = 'playing'
+      m.players[0].x = 180
+      m.players[1].x = 390
+      const victim = m.players[1 - index]
+      const dir = m.players[index].face
+      let previous = 98
+      let tagged = false
+      for (let tick = 0; tick < 160; tick++) {
+        const cmd = tick ? input() : input([dir > 0 ? 'left' : 'right'], ['special'])
+        const defend =
+          defense === 'duck'
+            ? input(['down'])
+            : defense === 'guard'
+              ? input([dir > 0 ? 'right' : 'left'])
+              : input([], tick === 36 ? ['up'] : [])
+        m.step(index ? [defend, cmd] : [cmd, defend])
+        const shot = m.shots[0]
+        if (shot) {
+          const altitude = rules.ground - shot.y
+          assert.ok(altitude <= previous && altitude >= 23)
+          assert.equal(shot.dx, dir * 4.2)
+          assert.equal(shot.sideBAge, undefined)
+          previous = altitude
+        }
+        if (m.events.some((e) => e.kind === 'hit')) {
+          assert.equal(victim.reaction?.response, 'leg')
+          assert.equal(victim.condition?.kind, 'spam')
+          tagged = true
+        }
+      }
+      assert.equal(previous, 23)
+      assert.equal(m.shots.length, 0)
+      assert.equal(tagged, defense === 'duck')
+      assert.equal(victim.hp, rules.life - (defense === 'duck' ? 76 : 0))
+    }
+  }
+})
+
+test('queued diving drone remembers back after release', () => {
+  const m = duel(52)
+  m.step([input([], ['jab']), input()])
+  m.step([input(['left'], ['special']), input()])
+  for (let i = 0; i < 10 && m.players[0].action?.key !== 'slipper'; i++) m.step([input(), input()])
+  assert.equal(m.players[0].action?.diving, true)
+})
+
+test('five cabaret hits follow the brass accents and retain the original total damage', () => {
+  const m = duel(138)
+  m.players[0].energy = 100
+  const beats = []
+  for (let tick = 0; tick < 170 && !m.finale; tick++) {
+    m.step([input([], tick ? [] : ['super']), input()])
+    const accent = m.events.find((e) => e.kind === 'cabaret')
+    if (accent) {
+      beats.push(accent.force)
+      assert.ok(m.events.some((e) => e.kind === 'hit' && e.attack === 'super'))
+    }
+  }
+  assert.deepEqual(beats, [0, 1, 2, 3, 4])
+  assert.equal(m.players[1].hp, rules.life - 338)
+  assert.equal(m.finale?.ko, false)
+})

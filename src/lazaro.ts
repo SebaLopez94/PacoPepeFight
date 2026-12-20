@@ -2,7 +2,12 @@ import { moves } from './content.ts'
 import type { Profile } from './content.ts'
 
 export const travelBonus = 15
-export const boarding = ['IA · BUSCANDO', 'ESCALA', 'SIN VUELTA', 'BANGKOK']
+export const boarding = ['CHECK-IN', 'TURBULENCIAS', 'MALI', 'DAO', '¡BANGKOK!']
+export const lowFlight = { name: '¡Tobillos low cost!', speed: 4.2, descent: 18 }
+export function droneAltitude(age: number) {
+  const u = Math.min(1, Math.max(0, age / lowFlight.descent))
+  return 98 - 75 * u * u * (3 - 2 * u)
+}
 export const lazaro: Profile = {
   id: 'lazaro',
   name: 'Lázaro',
@@ -10,29 +15,29 @@ export const lazaro: Profile = {
   portrait: 'lazaroPortrait',
   colors: ['lazaro', 'lazaroViolet'],
   rows: 8,
-  intro: 'Dos escalas y catorce horas de vuelo. Como dures un minuto, te cobro el viaje.',
-  win: 'Me han cobrao por facturar la maleta. A ti te han dao por perdido.',
+  intro: 'He pillao dos entradas para el cabaré de Bangkok. De vuelta, solo una.',
+  win: 'Tu madre quería que volvieras entero. Pero en urna me salías por veinte pavos.',
   passive: 'Culo inquieto',
   description: 'Salta por encima del rival y aterriza al otro lado para ganar 15 de energía.',
   ability: 'travel',
   taunts: [
     'He cruzao medio puto mundo\npa pegarle a uno de Huelva.',
     'Le pedí a la IA un rival digno.\nMe ha dao tu dirección pa evitarla.',
-    'Te he grabao con el dron.\nDesde arriba das más pena.',
-    'Tú presumes de calle y te pierdes\nen la puta zona de embarque.',
     '¿Te ha dao mi rodilla?\n¡Y eso que voy en turista!',
-    'En Bangkok por dos euros\nme dan más guerra, cabrón.',
+    'He marcao «viajo con cenizas».\nTú no me hagas quedar mal.',
+    'En Bangkok me conocen por mi nombre.\nA ti, por la ficha dental.',
+    'Mali y Dao te dedican el bis.\nEl minuto de silencio va aparte.',
   ],
   moves: {
     ...moves,
     jab: { ...moves.jab, name: '¿Tú de quién eres?', reach: 73, power: 44 },
     punch: { ...moves.punch, name: '¡Si fuimos juntos al cole!', reach: 84, power: 97 },
     kick: { ...moves.kick, name: 'Dos metros en Ryanair', reach: 95, power: 58 },
-    heavy: { ...moves.heavy, name: 'Una clase de muay thai', reach: 104, power: 124 },
-    grab: { ...moves.grab, name: '¡Hombre, cabrón, cuánto tiempo!' },
+    heavy: { ...moves.heavy, name: 'Muay thai de Groupon', reach: 104, power: 124 },
+    grab: { ...moves.grab, name: '¡Abrazo de repatriación!' },
     slipper: {
       ...moves.slipper,
-      name: '¡Es mi primer vuelo!',
+      name: '¡Dron sin licencia!',
       pose: 'launch',
       speed: 5.6,
       power: 76,
@@ -40,23 +45,23 @@ export const lazaro: Profile = {
     },
     ram: {
       ...moves.ram,
-      name: '¡Cierro el portátil y salgo!',
+      name: '¡Portatilazo en turista!',
       pose: 'notebook',
       reach: 72,
       advance: 8.2,
       power: 112,
     },
-    upper: { ...moves.upper, name: '¡Al compartimento superior!', reach: 64, power: 122 },
+    upper: { ...moves.upper, name: '¡Despegue de mandíbula!', reach: 64, power: 122 },
     super: {
       ...moves.super,
-      name: '¡Solo ida a Bangkok!',
+      name: 'Bangkok de despedida',
       pose: 'code',
       start: 14,
-      beat: 13,
-      active: 13 * boarding.length,
+      beat: 10,
+      active: 10 * boarding.length,
       advance: 0,
       reach: 169,
-      power: 56,
+      power: 42,
       finisher: 170,
       stun: 20,
       push: 0.35,

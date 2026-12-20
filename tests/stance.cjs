@@ -33,14 +33,35 @@ async function run() {
           // Check actual renderer calls, including the mirrored costume. Even
           // between ticks each body must come from exactly one complete cel.
           const view = new Renderer(document.createElement('canvas'), { [key]: image }, defaults())
-          const draw = view.c.drawImage.bind(view.c)
+          // Strike cels are lit on a transparent surface before the final
+          // mirrored draw. Verify both passes and their composed scale.
+          const layer = view.wardrobe.begin()
+          const draw = layer.drawImage.bind(layer)
+          const composite = view.c.drawImage.bind(view.c)
+          let copies = 0
+          view.c.drawImage = (source, ...args) => {
+            if (source === layer.canvas) {
+              copies++
+              const t = view.c.getTransform()
+              const sx = (t.a * args[2]) / source.width
+              const sy = (t.d * args[3]) / source.height
+              if (
+                Math.abs(sx * (224 / 170) - (side ? -2 : 2)) > 1e-5 ||
+                Math.abs(sy * (224 / 170) - 2) > 1e-5 ||
+                t.b ||
+                t.c
+              )
+                throw Error(key + ' distorted costume layer')
+            }
+            composite(source, ...args)
+          }
           const side = fighter.colors.indexOf(key)
           let draws, expected
-          view.c.drawImage = (source, ...args) => {
+          layer.drawImage = (source, ...args) => {
             if (source === image) {
               draws++
               const [x, y, w, h, , , dw, dh] = args
-              const t = view.c.getTransform()
+              const t = layer.getTransform()
               if (
                 x !== (expected % 3) * tile ||
                 y !== Math.floor(expected / 3) * tile ||
@@ -48,8 +69,8 @@ async function run() {
                 h !== tile ||
                 dw !== 170 ||
                 dh !== 170 ||
-                t.a !== (side ? -2 : 2) ||
-                t.d !== 2 ||
+                Math.abs(t.a - tile / 170) > 1e-5 ||
+                Math.abs(t.d - tile / 170) > 1e-5 ||
                 t.b ||
                 t.c
               )
@@ -64,16 +85,17 @@ async function run() {
             const p = m.players[side]
             for (let tick = 0; p.action && tick < 60; tick++) {
               expected = cells[sprite(p, m)]
-              draws = 0
+              draws = copies = 0
               view.drawPlayer(p, m, 0.5)
-              if (draws !== 1) throw Error(key + ' ' + attack + ' expected a single complete drawing')
+              if (draws !== 1 || copies !== 1)
+                throw Error(key + ' ' + attack + ' expected a single complete drawing')
               m.step([input(), input()])
             }
           }
           for (const pose of poses) {
-            function render(t) {
+            function render(t, health = 1) {
               ctx.clearRect(-tile / 2, -tile, tile, tile)
-              drawStance(ctx, image, fighter.id, pose, tile, t, 0)
+              drawStance(ctx, image, fighter.id, pose, tile, t, 0, undefined, undefined, health)
               return new Uint32Array(ctx.getImageData(0, 0, tile, tile).data.buffer)
             }
             const start = render(0)
@@ -108,6 +130,12 @@ async function run() {
                 throw Error(key + ' ' + pose + ' moving legs or chair')
               if (!next.subarray(0, 130 * tile).some((v, i) => v !== start[i]))
                 throw Error(key + ' ' + pose + ' frozen upper body')
+            }
+            if (pose === 'idle') {
+              const tired = render(0.4, 0.1)
+              if (tired.subarray(floor).some((v, i) => v !== start[floor + i]))
+                throw Error(key + ' feet moved when tired')
+              if (!tired.some((v, i) => v !== start[i])) throw Error(key + ' missing breath')
             }
             if (render(0).some((v, i) => v !== start[i]))
               throw Error(key + ' ' + pose + ' pose depends on frame history')

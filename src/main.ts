@@ -85,6 +85,7 @@ const web = location.protocol === 'https:' || location.protocol === 'http:'
 let capture = false,
   versusTime = 0,
   noticeTimer = 0
+let advanced = false
 let guideReturn: Page = 'modes',
   settingsReturn: Page = 'home'
 const held = new Set<string>(),
@@ -229,6 +230,11 @@ function back() {
       go('fight')
       break
     case 'guide':
+      if (advanced) {
+        advanced = false
+        go('guide', 1)
+        break
+      }
       go(guideReturn, guideReturn === 'pause' ? 1 : 4)
       break
     case 'results':
@@ -692,6 +698,7 @@ function guide() {
             '</div><span>' +
             style.detail +
             (f.id === 'seba' ? ' Atrás + ' + comboKeys(i,['slipper'])[0] + ' lanza la cara B, que acelera.' : '') +
+            (f.id === 'lazaro' ? ' Atrás + ' + comboKeys(i, ['slipper'])[0] + ' lanza el dron rasante. Salta o bloquea.' : '') +
             '</span><small class="payoff">Remate con ' + style.label + ' <kbd>' +
             comboKeys(i, [style.follow])[0] +
             '</kbd> · ' +
@@ -712,7 +719,7 @@ function guide() {
       .map((map, i) => {
         const pad = pads.names()[i]
         const labels = list.map((a) => {
-          const action = a === 'right' && i === 1 ? 'left' : a
+          const action = !advanced && a === 'right' && i === 1 ? 'left' : a
           if (!pad) return keyName(map[action])
           if (action === 'left' || action === 'right' || action === 'up' || action === 'down')
             return keyName('Arrow' + action[0].toUpperCase() + action.slice(1))
@@ -721,6 +728,21 @@ function guide() {
         return '<b>' + labels.map((label) => '<kbd>' + label + '</kbd>').join(' + ') + '</b>'
       })
       .join('')
+  if (advanced) {
+    const sequence = (name:string,...keys:Button[]) => line(name,...keys).replaceAll(' + ', ' → ')
+    return layer('Técnicas de combate',
+      '<div class="panel guide techniques"><section><span>Movimiento</span><b class="red">J1</b><b class="blue">J2</b>' +
+      sequence('Tras conectar el gancho · combo aéreo', 'jab', 'punch') +
+      sequence('Patada fuerte a la pared y remate', 'heavy', 'jab') +
+      line('Cancelar especial en curso · 25 %', 'taunt') +
+      line('Rompecombos desde el 2.º golpe · 50 %', 'punch', 'heavy') +
+      line('Mantén y suelta cuando el aro sea dorado', 'punch','heavy').replaceAll(' + ',' / ') +
+      line('Al caer · elige dirección o suelta', 'left','right').replaceAll(' + ',' / ') +
+      '</section><p>El gancho permite dos golpes extra. La pared permite uno tras una patada fuerte o embestida.</p>' +
+      '<p>Para una contra perfecta, conecta un golpe normal en los tres últimos fotogramas de preparación del rival.</p>' +
+      '<p>La carga da un 35 % más de daño. Las definitivas no se pueden cancelar.</p></div>' +
+      menu([option('Volver',back)]),hints(),'compact')
+  }
   return layer(
     'Cómo jugar',
     '<div class="panel guide' +
@@ -751,7 +773,10 @@ function guide() {
       '</p>' +
       (paused ? '<aside>' + tips + '</aside>' : '') +
       '</div>' +
-      menu([option('Volver', back)]),
+      menu([option('Volver', back),option('Técnicas de combate', () => {
+        advanced=true
+        go('guide')
+      })],'guide-actions'),
     hints(),
     'compact',
   )
@@ -973,6 +998,7 @@ function pageHtml() {
     go('select')
   }
   const showGuide = () => {
+    advanced = false
     guideReturn = page
     go('guide')
   }

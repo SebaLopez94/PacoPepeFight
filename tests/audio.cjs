@@ -11,7 +11,40 @@ async function check() {
     await page.goto(pathToFileURL(path.resolve('PacoPepeFights.html')).href)
     const result = await page.evaluate(async () => {
       const { Sound } = await import('game/audio.ts')
+      const { Instruments } = await import('game/instruments.ts')
       const { defaults, arenas } = await import('game/content.ts')
+      const bank = JSON.parse(document.getElementById('samples').textContent)
+      const sampler = new Instruments()
+      for (const [family, count] of Object.entries({
+        jab: 4,
+        punch: 4,
+        heavy: 4,
+        body: 3,
+        block: 3,
+        fall: 3,
+        swing: 3,
+        sole: 2,
+        sand: 2,
+      })) {
+        let last
+        for (let i = 0; i < 32; i++) {
+          const next = sampler.vary(family, count)
+          if (!bank[next] || next === last) throw Error('Invalid sample sequence: ' + next)
+          last = next
+        }
+      }
+      // Check every take, including rare character cues, in the standalone file.
+      const clips = Object.keys(bank)
+      const slot = 4800
+      const audition = new OfflineAudioContext(1, clips.length * slot, 24000)
+      clips.forEach((name, i) =>
+        sampler.sample(audition.destination, (i * slot) / 24000, name, 1, 1, 0.19),
+      )
+      const pcm = (await audition.startRendering()).getChannelData(0)
+      for (const [i, name] of clips.entries()) {
+        if (!pcm.subarray(i * slot, (i + 1) * slot).some((v) => Math.abs(v) > 0.001))
+          throw Error('Silent take: ' + name)
+      }
       const tracks = ['menu', ...arenas.map((a) => a.image)]
       const rate = 44100
       let now = 0
@@ -74,6 +107,7 @@ async function check() {
         return Math.sqrt(block.reduce((sum, n) => sum + n * n, 0) / block.length)
       }
       return {
+        clips: clips.length,
         music: tracks.map((track, i) => [track, rms(i * 4 + 0.3, 1.6), rms(i * 4 + 2.3, 1.6)]),
         pause: rms(end - 3.6, 1.5),
         resumed: rms(end - 1.6, 1.5),

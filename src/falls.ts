@@ -124,11 +124,13 @@ export function drawRecovery(
   const kind = fallStyle(r)
   const sweep = kind === 'sweep'
   const ko = p.hp === 0
-  const duration = riseTicks[p.profile.id]
-  const rebound = kind === 'upper' ? 6 : 5
+  // Keep the hip close to the floor as the supporting hand takes the weight.
+  const duration = r.roll ? 10 : riseTicks[p.profile.id]
+  const rebound = r.roll ? 2 : kind === 'upper' ? 6 : 5
+  if (r.roll) c.rotate(0.13 * r.roll * p.face * Math.sin(Math.PI * Math.min(floor / duration, 1)))
   const t = Math.min(1, floor / rebound)
   const rise = clamp((floor - rebound) / (duration - rebound), 0, 1)
-  const distance = kind === 'drive' ? 12 : kind === 'throw' ? 8 : sweep ? 5 : 3
+  const distance = r.roll ? 0 : kind === 'drive' ? 12 : kind === 'throw' ? 8 : sweep ? 5 : 3
   const slide = distance * (1 - (1 - Math.min(1, floor / 9)) ** 3) * (ko ? 1 : 1 - ease(rise))
   const room = r.direction > 0 ? R.width - R.edge - p.x : p.x - R.edge
   c.translate(p.face * r.direction * Math.min(slide, Math.max(0, room)), 0)

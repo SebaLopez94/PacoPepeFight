@@ -1413,3 +1413,20 @@ canvas.sprite.animated {
   padding: 10px 20px;
   color: var(--gold);
 }
+#screen[data-page='guide'] .guide-actions {
+  width: 850px;
+  flex-direction: row;
+}
+#screen[data-page='guide'] .guide-actions .option:first-child { width: 46%; }
+#screen[data-page='guide'] .techniques {
+  width: 1040px;
+  grid-template-columns: 2.4fr 1fr 1fr;
+  gap: 12px;
+}
+#screen[data-page='guide'] .techniques p {
+  margin: 0;
+  text-align: left;
+  border-top: 1px solid #ffffff30;
+  padding-top: 8px;
+  color: #ffe3a2;
+}

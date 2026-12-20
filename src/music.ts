@@ -21,7 +21,7 @@ const scores: Record<Track, Score> = {
   menu: {
     bpm: 105,
     swing: 0.15,
-    lead: 'synth',
+    lead: 'electric',
     backing: 'keys',
     chords: [
       [38, 53, 60, 64, 69],
@@ -278,7 +278,7 @@ export class Music {
       this.bus = ctx.createGain()
       this.bus.connect(this.filter)
       this.bus.gain.setValueAtTime(0.35, now)
-      const trim = { menu: 1, bar: 0.93, islantilla: 1, colombinas: 0.9, malpica: 0.81 }
+      const trim = { menu: 0.94, bar: 0.94, islantilla: 0.94, colombinas: 0.87, malpica: 0.62 }
       this.bus.gain.linearRampToValueAtTime(trim[track], now + 0.22)
       this.track = track
       this.next = now + 0.045
@@ -330,12 +330,12 @@ export class Music {
     if (!breakdown && (score.kick.includes(i) || (danger && i === 10)))
       play(rave ? 'stomp' : 'kick', rave ? 0.55 : 0.49, rave ? 36 : 37)
     if (i === 0 && bar % 4 === 0 && bar !== 0) {
-      play('hat', 0.18, 30, 0.4, 0.32)
+      play('hat', 0.18, 47, 0.4, 0.32)
       play('swish', 0.13, 52, 0.28, -0.38)
     }
     if (i % 8 === 4 && !breakdown) {
       if (!rave) play('snare', beach ? 0.19 : 0.28, beach ? 41 : 38)
-      play('clap', track === 'bar' || rave ? 0.34 : 0.21, 39 + (bar % 2), undefined, 0.16, 0.009)
+      play('clap', track === 'bar' || rave ? 0.25 : 0.13, 39 + (bar % 2), undefined, 0.16, 0.009)
     }
     if (fill && (i === 15 || (i === 14 && (danger || bar % 8 === 7))))
       play('snare', i === 15 ? 0.17 : 0.11, 42 - (i - 14) * 4, 0.11, i === 14 ? -0.22 : 0.22)
@@ -359,13 +359,18 @@ export class Music {
         ? score.chords[(index + 1) % 4][0] - 1
         : chord[0] + (i === 6 || i === 7 || i === 12 ? 7 : i === 3 || i === 11 ? 12 : 0)
       const span = (score.bass.find((pos) => pos > i) ?? 16) - i
-      play(rave ? 'acid' : 'bass', rave ? 0.34 : 0.39, note, Math.min(3.2, span) * unit)
+      play(
+        rave ? 'acid' : 'bass',
+        rave ? 0.34 : note >= 43 ? 0.29 : 0.4,
+        note,
+        Math.min(3.2, span) * unit,
+      )
     }
     if (score.stabs.includes(i) || (breakdown && i === 0)) {
       for (let k = 1; k < chord.length; k++)
         play(
           score.backing,
-          rave ? 0.09 : 0.106,
+          rave ? 0.056 : 0.127,
           chord[k],
           unit * (breakdown ? 7 : track === 'menu' ? 5 : 1.8),
           (k - 2.5) * 0.24,
@@ -390,7 +395,8 @@ export class Music {
     if (n < 0) return
     const note = phrase[n][1]
     const length = Math.min(5, (phrase[n + 1]?.[0] ?? 16) - i) * unit
-    play(score.lead, score.lead === 'nylon' ? 0.32 : 0.245, note, length, 0.09)
+    const level = { menu: 0.31, bar: 0.32, islantilla: 0.38, colombinas: 0.18, malpica: 0.245 }
+    play(score.lead, level[track], note, length, 0.09)
     play(score.lead, 0.062, note + 0.06, length, -0.46, 3 * unit)
     if ((danger || bar >= 12) && n % 2 === 0) play('keys', 0.14, note - 12, length, 0.4)
   }

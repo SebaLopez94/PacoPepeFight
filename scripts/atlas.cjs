@@ -2,7 +2,170 @@
 const sharp = require('sharp')
 const size = 224
 const packSeba = () => packFighter(['seba0','seba1','seba2','seba3','seba6'],'seba','sebaJade')
+async function cabaret() {
+  await sharp('art/bangkok.png').resize(960, 540).webp({ quality: 92 }).toFile('assets/bangkok.webp')
+  // Register each pose on the supporting boot, including the extended kick.
+  const source = sharp('art/cabaret.png').ensureAlpha()
+  const pieces = []
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 3; col++) {
+      const left = [0, 400, 760][col], top = row * 610
+      const width = [400, 360, 494][col], height = [589, 1208][row] - top
+      const raw = { width, height, channels: 4 }
+      const data = await source.clone().extract({ left, top, width, height }).raw().toBuffer()
+      for (let i = 0; i < data.length; i += 4) {
+        const edge = Math.max(data[i], data[i + 2])
+        if (data[i + 1] > edge + 19) data[i + 3] = 0
+        data[i + 1] = Math.min(edge, data[i + 1])
+      }
+      const h = Math.round(height * 0.35)
+      const input = await sharp(data, {raw}).resize({height: h}).png().toBuffer()
+      const anchor = [175, 550, 906][col]
+      pieces.push({input, top: (row + 1) * size - h, left: col * size + 96 - Math.round((anchor-left)*0.35)})
+    }
+  }
+  await sharp({create: { width: size * 3, height: size * 2, channels: 4, background: '#00000000' }})
+    .composite(pieces).webp({quality: 97}).toFile('assets/cabaret.webp')
+}
+function recolor(data, info, primary, heads) {
+  const aj = primary === 'aj' || primary === 'ajBed'
+  const fede = primary === 'fede', paco = primary === 'paco', emilio = primary === 'emilio'
+  const juan = primary === 'juan', churumbel = primary === 'churumbel', lazaro = primary === 'lazaro'
+  const coca = primary === 'coca', seba = primary === 'seba', pilar = primary === 'pilar'
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2]
+    if (paco) {
+      // Recolor the teal trousers and the machine housing, leaving the coat white.
+      if (g > r * 1.35 && b > r * 1.5 && b > 28 && g > b * 0.6) {
+        data[i] = Math.min(255, b * 1.35)
+        data[i + 1] = Math.round(g * 0.52)
+        data[i + 2] = Math.min(255, b * 1.22)
+      }
+      continue
+    }
+    if (fede) {
+      // The alternate strip is violet. Keep the national flag in its original colours.
+      const flag = i / 4 % info.width >= 448 && Math.floor(i / 4 / info.width) >= 1568 &&
+        Math.floor(i / 4 / info.width) < 1633
+      if (!flag && b > r * 1.08 && b > g * 1.04 && b > 80) {
+        data[i] = Math.round(b * 0.72)
+        data[i + 1] = Math.round(g * 0.36)
+        data[i + 2] = Math.min(255, b * 1.07)
+      }
+      continue
+    }
+    if (emilio) {
+      // Swap the cream cotton for red in mirror matches.
+      if (b > 98 && r > 121 && g > r * 0.69 && b > r * 0.64 && b > g * 0.72) {
+        data[i] = Math.min(255, b * 1.12)
+        data[i + 1] = r * 0.34
+        data[i + 2] = g * 0.43
+      }
+      continue
+    }
+    if (juan) {
+      // Only shift the cool grey fabric. Skin and lip highlights stay warm.
+      if (b > g && b >= r * 0.91 && b > 24 && g < 212) {
+        const x = (i / 4) % info.width
+        const y = Math.floor(i / 4 / info.width)
+        const [hx, hy] = heads[Math.floor(y / size) * 3 + Math.floor(x / size)]
+        if (((x % size) - hx) ** 2 + ((y % size) - hy) ** 2 < 19 ** 2) continue
+        data[i] = Math.round(r * 0.41)
+        data[i + 1] = Math.min(255, Math.round(g * 1.24))
+        data[i + 2] = Math.min(255, Math.round(b * 1.67))
+      }
+      continue
+    }
+    if (lazaro) {
+      // Keep the orange backpack and switch the teal shirt in mirror matches.
+      if (g > r * 1.17 && b > r * 1.15 && g > b * 0.89 && b > 28) {
+        data[i] = Math.min(255, Math.round(b * 1.14))
+        data[i + 1] = Math.round(g * 0.56)
+        data[i + 2] = Math.min(255, Math.round(b * 1.46))
+      }
+      continue
+    }
+    if (coca) {
+      if (g > r * 1.5 && b > r * 1.4 && g > b * 0.85 && g > 28) {
+        data[i] = Math.min(255, Math.round(g * 1.5))
+        data[i + 1] = Math.round(g * 0.43)
+        data[i + 2] = Math.round(b * 0.48)
+      }
+      continue
+    }
+    if (pilar) {
+      if (b > r * 1.16 && b > g * 1.07 && b > 36) {
+        data[i] = Math.round(r * 0.6)
+        data[i + 1] = Math.min(255, b * 1.35)
+        data[i + 2] = Math.min(255, b * 1.1)
+      }
+      continue
+    }
+    if (seba) {
+      if (b > r * 1.18 && b > g * 1.25 && b > 25) {
+        data[i] = Math.round(r * 0.41)
+        data[i + 1] = Math.min(255, b * 1.52)
+        data[i + 2] = Math.round(b * 1.21)
+      }
+      continue
+    }
+    if (aj) {
+      if (g > r * 1.4 && g > b * 1.1 && g > 32) {
+        data[i] = Math.round(g * 0.89)
+        data[i + 1] = Math.round(g * 0.34)
+        data[i + 2] = Math.min(255, Math.round(g * 1.32))
+      }
+      continue
+    }
+    // Ruby tracksuit for player two. Leave skin, gold and tattoos alone.
+    if (churumbel && b > r * 1.14 && b > g * 1.36 && b > 24) {
+      data[i] = Math.min(255, b * 1.8)
+      data[i + 1] = Math.round(g * 0.56)
+      data[i + 2] = Math.round(b * 0.63)
+    }
+  }
+}
+
+// One whole airborne strike per fighter. Register the knuckle at (186,111)
+// so the contact stays within the 46px aerial hitbox in either direction.
+async function airStrikes() {
+  const { roster } = await import('../src/roster.ts')
+  const sheet = sharp('art/airStrike.png').ensureAlpha()
+  const fistX = [345,742,1133,1537,1920,330,734,1132,1536,1927]
+  const fistY = [134,131,129,130,141,503,501,508,506,513]
+  const layers = []
+  for (let i = 0; i < roster.length; i++) {
+    const x = (i%5)*396, y=i<5?0:396
+    const width=396, height=396
+    const data=await sheet.clone().extract({left:x, top:y, width, height}).raw().toBuffer()
+    for(let j=0;j<data.length;j+=4){
+      if(Math.min(data[j],data[j+2])-data[j+1]>95) data[j+3]=0
+    }
+    const scale=[.446,.44,.448,.44,.435,.47,.434,.45,.46,.452][i]
+    const w=Math.round(width*scale)
+    const raw={width,height,channels:4}
+    const input=await sharp(data,{raw}).resize(w).raw().toBuffer()
+    const tile={width:w,height:w,channels:4}
+    const localX= Math.round(186-(fistX[i]-x)*scale)
+    const localY= Math.round(111-(fistY[i]-y)*scale)
+    for(let palette=0;palette<2;palette++){
+      if (palette) recolor(input,tile,roster[i].id,[[85,33]])
+      // Trim the unused border before positioning inside a tile.
+      const cropped=await sharp(input,{raw:tile}).extract({left:0,top:0,width:Math.min(w,size-localX),height:Math.min(w,size-localY)}).png().toBuffer()
+      layers.push({input:cropped,left:palette*size+localX,top:i*size+localY})
+    }
+  }
+  await sharp({create:{width:size*2,height:size*roster.length,channels:4,background:'#00000000'}})
+    .composite(layers).webp({lossless:true}).toFile('assets/airStrike.webp')
+}
+
 async function pack() {
+  if(process.argv.includes('--air')||process.argv.length===2){
+    await airStrikes()
+    if(process.argv.includes('--air'))return
+  }
   if (process.argv.includes('--seba')) return packSeba()
   if (process.argv.includes('--fede') || process.argv.length === 2) {
     await sharp('art/fede4.png').resize(384).webp({ quality: 96 }).toFile('assets/fedePortrait.webp')
@@ -43,6 +206,7 @@ async function pack() {
     }
   }
   if (process.argv.includes('--lazaro') || process.argv.length === 2) {
+    await cabaret()
     await sharp('art/lazaro4.png').resize(256).webp({ quality: 95 }).toFile('assets/lazaroPortrait.webp')
     await packFighter(['lazaro0', 'lazaro1', 'lazaro2', 'lazaro3'], 'lazaro', 'lazaroViolet')
     if (process.argv.includes('--lazaro')) return
@@ -358,100 +522,7 @@ async function packFighter(sheets, primary, alternate) {
     .webp({ lossless: true })
     .toFile('assets/' + primary + '.webp')
   const { data, info } = await sharp(atlas).raw().toBuffer({ resolveWithObject: true })
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i],
-      g = data[i + 1],
-      b = data[i + 2]
-    if (paco) {
-      // Recolor the teal trousers and the machine housing, leaving the coat white.
-      if (g > r * 1.35 && b > r * 1.5 && b > 28 && g > b * 0.6) {
-        data[i] = Math.min(255, b * 1.35)
-        data[i + 1] = Math.round(g * 0.52)
-        data[i + 2] = Math.min(255, b * 1.22)
-      }
-      continue
-    }
-    if (fede) {
-      // The alternate strip is violet. Keep the national flag in its original colours.
-      const flag = i / 4 % info.width >= 448 && Math.floor(i / 4 / info.width) >= 1568 &&
-        Math.floor(i / 4 / info.width) < 1633
-      if (!flag && b > r * 1.08 && b > g * 1.04 && b > 80) {
-        data[i] = Math.round(b * 0.72)
-        data[i + 1] = Math.round(g * 0.36)
-        data[i + 2] = Math.min(255, b * 1.07)
-      }
-      continue
-    }
-    if (emilio) {
-      // Swap the cream cotton for red in mirror matches.
-      if (b > 98 && r > 121 && g > r * 0.69 && b > r * 0.64 && b > g * 0.72) {
-        data[i] = Math.min(255, b * 1.12)
-        data[i + 1] = r * 0.34
-        data[i + 2] = g * 0.43
-      }
-      continue
-    }
-    if (juan) {
-      // Only shift the cool grey fabric. Skin and lip highlights stay warm.
-      if (b > g && b >= r * 0.91 && b > 24 && g < 212) {
-        const x = (i / 4) % info.width
-        const y = Math.floor(i / 4 / info.width)
-        const [hx, hy] = heads[Math.floor(y / size) * 3 + Math.floor(x / size)]
-        if (((x % size) - hx) ** 2 + ((y % size) - hy) ** 2 < 19 ** 2) continue
-        data[i] = Math.round(r * 0.41)
-        data[i + 1] = Math.min(255, Math.round(g * 1.24))
-        data[i + 2] = Math.min(255, Math.round(b * 1.67))
-      }
-      continue
-    }
-    if (lazaro) {
-      // Keep the orange backpack and switch the teal shirt in mirror matches.
-      if (g > r * 1.17 && b > r * 1.15 && g > b * 0.89 && b > 28) {
-        data[i] = Math.min(255, Math.round(b * 1.14))
-        data[i + 1] = Math.round(g * 0.56)
-        data[i + 2] = Math.min(255, Math.round(b * 1.46))
-      }
-      continue
-    }
-    if (coca) {
-      if (g > r * 1.5 && b > r * 1.4 && g > b * 0.85 && g > 28) {
-        data[i] = Math.min(255, Math.round(g * 1.5))
-        data[i + 1] = Math.round(g * 0.43)
-        data[i + 2] = Math.round(b * 0.48)
-      }
-      continue
-    }
-    if (pilar) {
-      if (b > r * 1.16 && b > g * 1.07 && b > 36) {
-        data[i] = Math.round(r * 0.6)
-        data[i + 1] = Math.min(255, b * 1.35)
-        data[i + 2] = Math.min(255, b * 1.1)
-      }
-      continue
-    }
-    if (seba) {
-      if (b > r * 1.18 && b > g * 1.25 && b > 25) {
-        data[i] = Math.round(r * 0.41)
-        data[i + 1] = Math.min(255, b * 1.52)
-        data[i + 2] = Math.round(b * 1.21)
-      }
-      continue
-    }
-    if (aj) {
-      if (g > r * 1.4 && g > b * 1.1 && g > 32) {
-        data[i] = Math.round(g * 0.89)
-        data[i + 1] = Math.round(g * 0.34)
-        data[i + 2] = Math.min(255, Math.round(g * 1.32))
-      }
-      continue
-    }
-    // Ruby tracksuit for player two. Leave skin, gold and tattoos alone.
-    if (churumbel && b > r * 1.14 && b > g * 1.36 && b > 24) {
-      data[i] = Math.min(255, b * 1.8)
-      data[i + 1] = Math.round(g * 0.56)
-      data[i + 2] = Math.round(b * 0.63)
-    }
-  }
+  recolor(data, info, primary, heads)
   await sharp(data, { raw: info })
     .webp({ lossless: true })
     .toFile('assets/' + alternate + '.webp')

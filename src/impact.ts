@@ -46,9 +46,9 @@ export class ImpactFX {
   private axisX = 0
   private axisY = 0
   private focus = 320
-  tick(m: Match, poseOf: (p: Fighter, m: Match) => Pose, shake: boolean) {
+  tick(m: Match, poseOf: (p: Fighter, m: Match) => Pose, shake: boolean, cinematic = true) {
     this.update(m, poseOf)
-    this.track(m, shake)
+    this.track(m, shake, cinematic)
   }
   private update(m: Match, poseOf: (p: Fighter, m: Match) => Pose) {
     this.zoom *= 0.84
@@ -83,6 +83,30 @@ export class ImpactFX {
         }
         continue
       }
+      if (e.kind === 'wall' || e.kind === 'break' || e.kind === 'cancel') {
+        const small = e.kind === 'cancel'
+        const face = e.kind === 'wall' ? (e.x > 320 ? -1 : 1) : m.players[e.player].face
+        const duration = small ? 8 : 15
+        this.sparks.push({
+          x: e.x,
+          y: e.y,
+          face,
+          force: small ? 0.55 : 1.28,
+          guard: e.kind !== 'wall',
+          life: duration,
+          duration,
+          angle: 0,
+          counter: false,
+        })
+        if (!small) {
+          this.axisX = face
+          this.axisY = 0
+          this.focus = e.x
+          this.shake = 3.1
+          this.impulseAge = 0
+        }
+        continue
+      }
       if (e.kind !== 'hit' && e.kind !== 'block') continue
       const guard = e.kind === 'block',
         force = e.force ?? 0.5
@@ -114,11 +138,21 @@ export class ImpactFX {
       })
     }
   }
-  private track(m: Match, shake: boolean) {
+  private track(m: Match, shake: boolean, cinematic: boolean) {
     const [a, b] = m.players
     const superMove = a.action?.key === 'super' ? a : b.action?.key === 'super' ? b : undefined
     let zoom = shake ? this.zoom : 0
     let x = this.focus
+    if (cinematic && m.phase === 'playing' && m.mode !== 'training' && m.clock <= 10 * R.hz) {
+      const tension = clamp((10 * R.hz - m.clock) / (7 * R.hz), 0, 1)
+      const space = clamp((485 - Math.abs(a.x - b.x)) / 230, 0, 1)
+      zoom += 0.105 * tension * tension * (3 - 2 * tension) * space
+      x = (a.x + b.x) / 2
+    }
+    if (cinematic && m.slow) {
+      zoom += 0.065 * Math.min(1, m.slow / 7)
+      x = (a.x + b.x) / 2
+    }
     if (superMove) {
       const action = superMove.action!
       const move = superMove.moves.super

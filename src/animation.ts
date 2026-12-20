@@ -107,9 +107,11 @@ export function sprite(p: Fighter, m: Match): Pose {
       return move.pose
     }
     if (move.pose === 'code') {
-      if (frame < 0) return 'code'
-      if (frame < move.active)
-        return frame % move.beat! < 7 || frame >= move.active - move.beat! ? 'board' : 'code'
+      if (frame < 0) return 'pilot'
+      if (frame < move.active) {
+        const beat = Math.floor(frame / move.beat!)
+        return beat < 2 ? 'launch' : beat === 2 ? 'code' : 'board'
+      }
       return frame < move.active + 13 ? 'board' : 'idle'
     }
     if (move.pose === 'paperPlane' && frame < 0) return 'fold'

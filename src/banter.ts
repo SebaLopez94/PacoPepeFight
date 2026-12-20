@@ -150,10 +150,10 @@ const exchanges: Record<string, Record<string, Exchange>> = {
     ],
     lazaro: ['¡Hostia! ¿Tú de dónde eres?', 'De Huelva. ¿Tú eres el cabrón\nque me subalquila mi piso?'],
     juan: ['En Tailandia se come con la mano.', '¡PUES ALLÍ LA METES!'],
-    emilio: ['¿Has pinchao en Ibiza?', 'Una tubería.\nSalí hasta en el periódico.'],
+    emilio: ['¿Tú pinchas en funerales?', 'Sí. ¿Te apunto como DJ\no como difunto?'],
     paco: [
-      '¿Eso lleva inteligencia artificial?',
-      'En cuanto lo sueltes,\nserá lo más listo de los dos.',
+      'Paco, ¿tu seguro de viaje\nme cubre en Bangkok?',
+      'Sí, con dos metros de tierra.\nLa lápida te la haces tú.',
     ],
     fede: ['¿Has follao en un avión?', 'Casi. Me bajé el pantalón\ny era el control de seguridad.'],
   },

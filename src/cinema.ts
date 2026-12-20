@@ -5,7 +5,7 @@ import { kaleidoscope, bigLeaf } from './trip.ts'
 import { clamp, palette, poses, rules as R } from './content.ts'
 import type { Pose } from './content.ts'
 import type { Fighter, Match } from './combat.ts'
-import { drone } from './drone.ts'
+import { dancer } from './cabaret.ts'
 import { stamp } from './stickers.ts'
 import { vinyl } from './indie.ts'
 
@@ -64,10 +64,10 @@ const themes: Record<string, { shade: string; color: string; title: string[]; ko
     ko: 'NO REDONDEO.',
   },
   lazaro: {
-    shade: '#00686d',
-    color: '#67ffdf',
-    title: ['¡SOLO IDA', 'A BANGKOK!'],
-    ko: 'TE HE FACTURADO COMO EQUIPAJE',
+    shade: '#9e1056',
+    color: '#ffdc5d',
+    title: ['BANGKOK', 'DE DESPEDIDA'],
+    ko: '¡EN URNA ME CABES EN EL EQUIPAJE DE MANO!',
   },
   coca: {
     shade: '#5422b5',
@@ -260,9 +260,9 @@ function moon(c: Pen, t: number, art: Art) {
     rect(c, 16 + i * 38, y, 10, 42, '#3ac9b565')
   }
   c.save()
-  c.translate(535,86)
-  c.scale(4,4)
-  vinyl(c,t*.43)
+  c.translate(535, 86)
+  c.scale(4, 4)
+  vinyl(c, t * 0.43)
   c.restore()
   c.save()
   c.translate(-53 + ease(t / 16) * 18, 25 + 6 * Math.cos(t / 7))
@@ -347,53 +347,62 @@ function grade(c: Pen, t: number) {
   caption(c, 'SUSPENSO', 0, 41, 21, '#fff')
   c.restore()
 }
-function bangkok(c: Pen, t: number) {
-  circle(c, 448, 182, 98, '#ff9348')
-  circle(c, 448, 182, 87, '#ffdf78')
-  for (let i = 0; i < 6; i++) rect(c, 337, 193 + i * 13, 224, 1 + i, '#f57846')
-  for (const [x, y, w] of [
-    [48, 201, 57],
-    [213, 227, 64],
-    [337, 196, 76],
-    [488, 238, 56],
-    [589, 170, 70],
-  ]) {
-    rect(c, x - w / 2, y + 22, w, 330 - y, ink)
-    path(c, [x - 4, y, x, y - 83, x + 4, y], yellow)
-    for (let i = 2; i >= 0; i--) {
-      const r = w * (0.44 + i * 0.18),
-        h = y + i * 21
-      path(
-        c,
-        [
-          x - r,
-          h - 8,
-          x - r + 7,
-          h - 1,
-          x,
-          h - 38,
-          x + r - 7,
-          h - 1,
-          x + r,
-          h - 8,
-          x + r - 4,
-          h + 7,
-          x - r + 4,
-          h + 7,
-        ],
-        yellow,
-      )
-      path(c, [x - r + 6, h + 7, x, h - 30, x + r - 6, h + 7], ink)
+function bangkok(c: Pen, art: Art, t: number) {
+  // Mirror the velvet wings into the spare space on wide displays.
+  const width = c.canvas.width / 2
+  c.drawImage(art.bangkok, 0, 0, 640, 360)
+  for (const dir of [-1, 1]) {
+    c.save()
+    c.translate(320 + dir * 320, 0)
+    c.scale(dir, 1)
+    for (let x = 0; x < (width - 640) / 2; x += 116) {
+      c.drawImage(art.bangkok, 0, 0, 87, 540, x, 0, 58, 360)
+      c.save()
+      c.translate(x + 116, 0)
+      c.scale(-1, 1)
+      c.drawImage(art.bangkok, 0, 0, 87, 540, 0, 0, 58, 360)
+      c.restore()
     }
-    for (let j = -1; j <= 1; j++) rect(c, x + j * 16 - 3, y + 61, 6, 17, '#fe9743')
+    c.restore()
+    const foot = 320 + dir * (121 + 64 * Math.cos(t * 0.076))
+    const light = 320 - dir * 200
+    path(
+      c,
+      [light, 0, light + 14, 0, foot + 74, 310, foot - 74, 310],
+      dir > 0 ? '#31afff39' : '#ff558a42',
+    )
   }
-  rect(c, -20, 300, 680, 38, ink)
-  for (let j = 0; j < 20; j++) rect(c, ((j * 44 + t * 3) % 700) - 40, 309, 22, 4, yellow)
+  caption(c, 'BANGKOK', 320, 58, 23, yellow, 196, 4)
+  caption(c, '★ LADYBOY CABARET ★', 320, 81, 14, cream, 216, 4)
+  const offset = 103 + 55 * (1 - ease(t / 13)) + 21 * ease((t - 23) / 9)
+  dancer(c, art.cabaret, 0, 380 - offset, 308, 242, 1, t - 15)
+  dancer(c, art.cabaret, 1, 380 + offset, 308, 242, -1, t - 15)
+}
+
+function basicFare(c: Pen, t: number) {
+  const arrive = ease((t - 33) / 12)
   c.save()
-  c.translate(173, 51)
-  rect(c, -123, -22, 246, 44, yellow)
-  rect(c, -120, -19, 240, 38, ink)
-  caption(c, 'HUELVA  >  BKK', 0, 0, 23, cream)
+  c.translate(380, 309 - Math.sin(arrive * Math.PI) * 18)
+  c.scale(arrive, arrive)
+  // Gilded urn with a luggage tag, delivered on the last beat.
+  path(c, [-22, -70, 22, -70, 18, -57, 30, -40, 15, -9, 21, 0, -21, 0, -15, -9, -30, -40, -18, -57], ink)
+  path(c, [-15, -66, 15, -66, 12, -56, 25, -40, 11, -10, -11, -10, -25, -40, -12, -56], '#db8035')
+  path(c, [-14, -52, 8, -52, 12, -37, 6, -14, -8, -14, -20, -39], yellow)
+  rect(c, -19, -68, 38, 5, yellow)
+  rect(c, -16, -7, 32, 4, yellow)
+  circle(c, 0, -73, 5, yellow)
+  rect(c, -18, -45, 36, 19, ink)
+  caption(c, 'BKK', 0, -35, 12, cream)
+  c.restore()
+  c.save()
+  c.translate(380, 166 - (1 - arrive) * 45)
+  c.scale(0.78, 0.9)
+  c.rotate(-0.06)
+  rect(c, -105, -37, 210, 74, ink)
+  rect(c, -102, -34, 204, 68, cream)
+  caption(c, 'REPATRIACIÓN   6.000 €', 0, -16, 14, ink, 191)
+  rect(c, -98, -3, 196, 33, '#aa103a')
+  caption(c, 'EN URNA   19,99 €', 0, 14, 19, cream, 185)
   c.restore()
 }
 // The last croquette goes up on contact and lands back on the saucer.
@@ -475,13 +484,7 @@ function knockout(c: Pen, id: string, t: number) {
     caption(c, 'FIN DE OBRA', 0, 1, 21, ink, 163, 0)
     c.restore()
   } else if (id === 'lazaro') {
-    c.save()
-    c.translate(350, 223 - 46 * u)
-    c.rotate(-0.16)
-    rect(c, -85, -19, 170, 38, ink)
-    rect(c, -82, -16, 164, 32, '#d72d32')
-    caption(c, 'EXCESO DE PESO', 0, 0, 16, cream)
-    c.restore()
+    basicFare(c, t)
   } else if (id === 'pilar') {
     c.beginPath()
     c.ellipse(386, 189, 111, 75, -0.18, -Math.PI, Math.PI * (2 * u - 1))
@@ -553,7 +556,7 @@ export function finale(
   c.translate(320, 180)
   c.scale(zoom, zoom)
   c.translate(-320, -180)
-  if (id !== 'coca') {
+  if (id !== 'coca' && id !== 'lazaro') {
     shade(c, theme.shade, theme.color, 410, 178)
     rays(c, theme.color, t, 420, 173)
   }
@@ -622,26 +625,15 @@ export function finale(
     ty = 312 - 94 * Math.sin(launch * Math.PI)
     angle = launch * 1.4
   } else if (id === 'lazaro') {
-    bangkok(c, t)
-    pose = t < 13 ? 'code' : f.ko && t > 36 ? 'selfie' : 'board'
-    size = 224
-    x = 158
-    tx = 411 + 93 * launch
-    ty = 302 - 98 * launch + Math.sin(t / 4) * 4
-    angle = 0.24 * Math.sin(t / 5) * launch
-    scale = 192 - 54 * launch
-    const liftY = ty - scale * 0.96 - 23
-    const dx = tx - 234 * (1 - ease(t / 15))
-    if (t >= 15) {
-      for (const side of [-1, 1]) {
-        path(c, [dx + side * 22, liftY + 9, tx + side * 15, ty - scale * 0.63], ink, 5)
-        path(c, [dx + side * 22, liftY + 9, tx + side * 15, ty - scale * 0.63], yellow, 2)
-      }
-    }
-    c.save()
-    c.translate(dx, liftY)
-    drone(c, t, 2.65)
-    c.restore()
+    bangkok(c, art, t)
+    pose = t < 11 ? 'code' : t < 29 ? 'board' : 'selfie'
+    size = 202
+    x = 113
+    tx = 380
+    const travel = unit((t - 15) / (f.ko ? 18 : 28))
+    ty = f.ko ? 306 - 432 * travel : 306 - 120 * Math.sin(travel * Math.PI)
+    angle = -travel * Math.PI * 2
+    scale = 185 - (f.ko ? 80 * travel : 0)
   } else if (id === 'seba') {
     moon(c, t, art)
     pose = t < 11 ? 'headphones' : 'pressing'
@@ -694,8 +686,9 @@ export function finale(
   const extend = id === 'paco' && t >= 9 && t < 35
   if (!extend) cineFighter(c, art, m, f.owner, pose, x + 12 * Math.sin(hit * Math.PI), y, size)
   if (t >= 15 && t < 27) {
-    star(c, 423, 183, 146 * (1 - hit), theme.color)
-    if (flash) star(c, 423, 183, 110 * (1 - hit), cream)
+    const impactX = id === 'lazaro' ? 380 : 423
+    star(c, impactX, 183, 146 * (1 - hit), theme.color)
+    if (flash) star(c, impactX, 183, 110 * (1 - hit), cream)
   }
   const fallen = f.ko && launch > 0.94 && !['seba', 'coca', 'lazaro'].includes(id)
   cineFighter(c, art, m, victim, fallen ? 'ko' : 'hurt', tx, ty, scale, fallen ? 0 : angle, true)
@@ -718,11 +711,11 @@ export function finale(
   if (id === 'seba') {
     c.save()
     c.translate(335, 65)
-    if (p.face < 0) c.scale(-1,1)
-    rect(c,-101,-27,202,54,ink)
-    rect(c,-98,-24,196,48,'#502068')
-    caption(c,t < 15 ? '10 OYENTES' : '11 OYENTES',0,-10,15,'#7effce',176,0)
-    caption(c,t < 15 ? 'MI GRUPO FAVORITO' : '¡SE HAN VENDIDO!',0,9,18,cream,185,0)
+    if (p.face < 0) c.scale(-1, 1)
+    rect(c, -101, -27, 202, 54, ink)
+    rect(c, -98, -24, 196, 48, '#502068')
+    caption(c, t < 15 ? '10 OYENTES' : '11 OYENTES', 0, -10, 15, '#7effce', 176, 0)
+    caption(c, t < 15 ? 'MI GRUPO FAVORITO' : '¡SE HAN VENDIDO!', 0, 9, 18, cream, 185, 0)
     c.restore()
   }
   if (id === 'pilar' && t >= 10) grade(c, t)
@@ -737,7 +730,7 @@ export function finale(
         r = (t - 15) * (2 + (j % 7))
       rect(
         c,
-        421 + r * Math.cos(a),
+        (id === 'lazaro' ? 380 : 421) + r * Math.cos(a),
         177 + r * Math.sin(a) + (t - 15) ** 2 * 0.038,
         4 + (j % 5),
         4,

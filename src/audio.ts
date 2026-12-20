@@ -14,6 +14,9 @@ export class Sound {
   private lastMove = -1
   private suspended = false
   private riff = 0
+  private track: Track = 'menu'
+  private surfAt = 0
+  private ambience?: GainNode
   settings: Settings
   constructor(settings: Settings) {
     this.settings = settings
@@ -169,90 +172,93 @@ export class Sound {
       position.connect(this.fx)
       bus = position
     }
+    const fx = (sample: string, level: number, rate = 1, delay = 0, duration = Infinity) =>
+      this.instruments.sample(bus, now + delay, sample, level, rate, duration)
+    const take = (key: string, count = 3) => this.instruments.vary(key, count)
+    const pitch = 0.964 + Math.random() * 0.072
+    const step = () => take(this.track === 'islantilla' ? 'sand' : 'sole', 2)
     if (name === 'move' || name === 'ok' || name === 'back') {
       if (name === 'move') {
         if (now - this.lastMove < 0.045) return
         this.lastMove = now
-        this.instruments.play(bus, now, 'keys', 0.14, 79, 0.085)
-        this.tone(bus, now, 1600, 620, 0.041, 0.11, 'noise')
+        fx('move', 0.24, pitch)
       } else {
-        const notes = name === 'ok' ? [69, 76, 81] : [74, 67]
-        notes.forEach((note, i) => this.instruments.play(bus, now + i * 0.052, 'keys', 0.2, note, 0.26))
-        this.instruments.play(bus, now, 'conga', 0.14, 57)
+        fx(name === 'ok' ? 'select' : 'back', 0.29, name === 'ok' ? 1.08 : 0.79)
+        if (name === 'ok') fx('coin', 0.18, 1.08, 0.034)
       }
       return
     }
     if (name === 'start' || name === 'finish') {
       const start = name === 'start'
-      this.accent(now, start ? 0.58 : 0.3, start ? 0.13 : 0.55)
-      this.instruments.play(bus, now, 'kick', 0.51, start ? 40 : 33)
-      this.instruments.play(bus, now, 'guard', 0.33, start ? 72 : 54)
-      const notes = start ? [57, 64, 69] : [62, 57, 53, 50]
-      notes.forEach((note, i) => {
-        const at = now + (start ? i * 0.062 : 0.09 + i * 0.129)
-        this.instruments.play(bus, at, 'brass', 0.29, note, start ? 0.25 : 0.5)
-        this.instruments.play(bus, at, 'keys', 0.17, note + 12, 0.5)
-      })
-      if (!start) this.instruments.play(bus, now + 0.48, 'bass', 0.47, 38)
+      this.accent(now, start ? 0.44 : 0.27, start ? 0.44 : 0.69)
+      fx('bell', start ? 0.32 : 0.41, start ? 1.45 : 1.14)
+      if (start) fx('fight', 0.82, 1, 0.028)
+      else {
+        fx('bell', 0.28, 1.14, 0.176)
+        fx('bell', 0.21, 1.14, 0.36)
+        fx('cheer', 0.43, pitch, 0.095)
+        if (this.track === 'colombinas') fx('firework', 0.29, 0.94, 0.33)
+      }
       return
     }
     if (name === 'super' || name === 'climax') {
       this.accent(now, 0.34, 0.48)
-      this.instruments.play(bus, now, 'swish', 0.29, name === 'super' ? 45 : 51)
+      fx('swish', 0.38, name === 'super' ? 0.55 : 0.78)
     }
     if (name === 'record') {
-      // Stylus drop and a short backspin.
-      this.instruments.play(bus, now, 'swish', 0.26, 65)
-      this.instruments.play(bus, now + 0.103, 'swish', 0.16, 56)
-      this.tone(bus, now, 3600, 1100, 0.065, 0.22, 'noise')
-      this.tone(bus, now + 0.03, 260, 1160, 0.115, 0.115, 'triangle')
-      this.tone(bus, now + 0.115, 1300, 140, 0.18, 0.16, 'triangle')
-      this.tone(bus, now + 0.045, 520, 5300, 0.22, 0.11, 'noise')
+      fx('page', 0.54, 1.3)
+      fx('blade', 0.33, 0.79, 0.07)
+      fx('swing1', 0.27, 0.85, 0.155)
+      return
+    }
+    if (name === 'break' || name === 'wall') {
+      fx('heavy4',0.61,name==='wall' ? .74 : 1.12)
+      fx('clank',0.33,.75,.03)
+      fx('fall1',0.35,.8,.075)
+      return
+    }
+    if (name === 'cancel' || name === 'charged' || name === 'perfect') {
+      fx('blade',0.33,name==='cancel' ? 1.35 : .72)
+      if (name==='perfect') {
+        this.accent(now,0.52,0.34)
+        fx('bell',0.45,0.79,.04)
+      } else if(name==='charged') fx('latch',.4,1.12)
+      return
+    }
+    if (name === 'cabaret') {
+      const note = [62, 65, 69, 72, 74][force] ?? 62
+      this.instruments.play(bus, now, 'brass', 0.37, note, force === 4 ? 0.36 : 0.14)
+      fx(force % 2 ? 'tamb' : 'conga', 0.3, 0.9 + force * 0.06)
+      if (force === 4) fx('snare', 0.35)
       return
     }
     if (name === 'groove') {
-      // One picked bass note per confirmed beat, including on block.
-      const hz = [110, 164.81, 196, 185, 82.41][force] ?? 110
-      this.tone(bus, now, hz * 1.04, hz, 0.36, 0.33, 'triangle')
-      this.tone(bus, now + 0.009, hz * 2, hz * 1.996, 0.27, 0.11, 'sawtooth')
-      this.tone(bus, now + 0.01, 4900, 510, 0.09, 0.16, 'noise')
-      this.tone(bus, now + 0.065, hz * 3, hz * 3.012, 0.32, 0.115, 'sine')
-      if (force === 4) this.tone(bus, now, 196, 39, 0.32, 0.36, 'sine')
+      const note = [45, 52, 55, 54, 40][force] ?? 45
+      this.instruments.play(bus, now, 'bass', 0.58, note, 0.26)
+      this.instruments.play(bus, now + 0.012, 'electric', 0.31, note + 12, 0.3)
+      if (force === 4) this.instruments.play(bus, now, 'kick', 0.4, 34)
       return
     }
-    if (name === 'brew' || name === 'sip') {
-      const sip = name === 'sip'
-      this.tone(bus, now, sip ? 860 : 5400, sip ? 2400 : 1450, 0.26, sip ? 0.15 : 0.31, 'noise')
-      for (let j = 0; j < 3; j++)
-        this.tone(bus, now + j * 0.046, 360 + j * 88, 660 + j * 150, 0.09, 0.12, 'sine')
-      this.tone(bus, now + 0.18, 1920, 1910, 0.33, 0.09, 'sine')
-      this.tone(bus, now + 0.182, 2750, 2745, 0.18, 0.05, 'sine')
+    if (name === 'brew' || name === 'sip' || name === 'pour') {
+      fx(name === 'sip' ? 'gulp' : name, name === 'sip' ? 0.61 : 0.51, pitch)
+      fx('cup', 0.16, pitch * 1.12, name === 'sip' ? 0.29 : 0.054)
       return
     }
     if (name === 'kickDrum') {
-      this.tone(bus, now, 255, 42, 0.083, 0.46, 'sine')
-      this.tone(bus, now + 0.03, 59, 46, 0.31, 0.36, 'sine')
-      this.tone(bus, now + 0.035, 93, 48, 0.23, 0.14, 'sawtooth')
-      this.tone(bus, now + 0.16, 8700, 4800, 0.095, 0.19, 'noise')
-      this.tone(bus, now + 0.16, 100, 92, 0.14, 0.12, 'square')
+      this.instruments.play(bus, now, 'stomp', 0.58, 37)
+      fx('tamb', 0.24, 1.1, 0.12, 0.17)
       return
     }
     if (name === 'hydraulic') {
-      this.tone(bus, now, 74, 128, 0.34, 0.12, 'sawtooth')
-      this.tone(bus, now, 460, 3100, 0.24, 0.31, 'noise')
-      this.tone(bus, now + 0.14, 115, 37, 0.25, 0.38, 'triangle')
+      fx('clank', 0.42, 0.65)
+      fx('latch', 0.29, 0.69, 0.08)
+      fx('tin', 0.21, 0.66, 0.21)
       return
     }
     if (name === 'boom') return this.boom(bus, now, 0.48)
     if (name === 'snap') {
-      this.tone(bus, now, 1680, 220, 0.11, 0.26, 'triangle')
-      this.tone(bus, now, 3320, 710, 0.09, 0.38, 'noise')
-      return
-    }
-    if (name === 'pour') {
-      this.tone(bus, now, 2300, 820, 0.22, 0.15, 'noise')
-      for (let i = 0; i < 4; i++)
-        this.tone(bus, now + 0.043 * i, 350 + i * 87, 870 + i * 95, 0.066, 0.19, 'sine')
+      fx('snap', 0.46, 1.18 * pitch)
+      fx('move', 0.35, 0.86, 0.025)
       return
     }
     if (name === 'voiceNote') {
@@ -261,46 +267,33 @@ export class Sound {
       return
     }
     if (name === 'arrival') {
-      const motif: Record<string, number[]> = {
-        fede: [392, 523, 659, 587, 523],
-        emilio: [932, 932, 466],
-        paco: [392, 659, 784, 1319],
-        juan: [196, 147],
-        aj: [784, 523, 659],
-        coca: [330, 415, 494],
-        seba: [554, 831, 1108],
-        churumbel: [1047, 1568],
-        pilar: [1319, 1319],
-        lazaro: [165, 247, 330],
+      fx(step(), 0.42, 0.9)
+      fx('sleeve', 0.32, pitch, 0.04)
+      fx(step(), 0.29, pitch, 0.16)
+      const prop: Record<string, string> = {
+        emilio: 'clank',
+        aj: 'sniff',
+        paco: 'back',
+        seba: 'page',
+        lazaro: 'select',
+        pilar: 'snap',
+        churumbel: 'coins',
+        coca: 'breath',
+        fede: 'cup',
+        juan: 'drop',
       }
-      for (const [i, n] of (motif[fighter] ?? [440, 660]).entries())
-        this.instruments.play(bus, now + i * 0.082, 'keys', 0.17, 69 + 12 * Math.log2(n / 440), 0.29)
-      if (fighter === 'emilio') this.play('hydraulic')
-      if (fighter === 'lazaro') this.play('drone')
-      if (fighter === 'coca') this.tone(bus, now + 0.25, 340, 122, 0.24, 0.31, 'noise')
-      if (fighter === 'pilar') this.play('chalk')
+      fx(prop[fighter] ?? 'drop', 0.27, 1.13, 0.14)
       return
     }
     if (name === 'super') {
-      this.tone(bus, now, 80, 31, 0.54, 0.42, 'sine')
-      this.tone(bus, now, 490, 7000, 0.3, 0.36, 'noise')
-      const notes: Record<string, number[]> = {
-        churumbel: [147, 196, 293],
-        fede: [392, 523, 659, 784, 1047],
-        emilio: [147, 294, 587, 1175],
-        paco: [523, 784, 1047, 262],
-        juan: [196, 233, 294, 392],
-        aj: [780, 780, 988],
-        coca: [185, 277, 370, 554],
-        seba: [220, 330, 392, 370],
-        lazaro: [659, 988, 1319, 988],
-        pilar: [1175, 880, 1175],
-      }
-      for (const [i, n] of (notes[fighter] ?? [220, 330, 440]).entries())
-        this.tone(bus, now + i * 0.104, n, n, 0.32, 0.14, fighter === 'aj' ? 'sine' : 'triangle')
+      fx('firework', 0.42, 0.81)
+      fx('blade', 0.33, 0.58, 0.065)
+      fx('body1', 0.42, 0.62, 0.04)
+      if (fighter === 'seba') this.play('record', force, attack, fighter, event)
     } else if (name === 'climax') {
-      this.tone(bus, now, 151, 31, 0.52, 0.65, 'sine')
-      this.tone(bus, now, 1950, 90, 0.29, 0.49, 'noise')
+      fx('heavy4', 0.58, 0.67)
+      fx('firework', 0.53, 0.81, 0.065)
+      fx('body3', 0.51, 0.64, 0.018)
       if (fighter === 'emilio') {
         this.play('kickDrum')
         this.play('hydraulic')
@@ -311,7 +304,12 @@ export class Sound {
         this.play('trip')
         this.tone(bus, now, 767, 54, 0.78, 0.26, 'triangle')
       }
-      if (fighter === 'lazaro') this.play('drone')
+      if (fighter === 'lazaro') {
+        fx('cheer', 0.43, 1.07, 0.04, 1.1)
+        fx('coins', 0.38, 1.26, 0.32)
+        this.instruments.play(bus, now, 'brass', 0.32, 69, 0.39)
+        this.instruments.play(bus, now, 'brass', 0.31, 74, 0.39)
+      }
       if (fighter === 'pilar') this.play('bell')
       if (fighter === 'churumbel') this.boom(bus, now, 0.79)
     } else if (name === 'drone') {
@@ -321,95 +319,64 @@ export class Sound {
       this.tone(bus, now, 990, 988, 0.175, 0.1, 'sine')
       this.tone(bus, now + 0.095, 742, 740, 0.25, 0.085, 'sine')
     } else if (name === 'bell') {
-      for (const delay of [0, 0.15]) {
-        this.tone(bus, now + delay, 1175, 1169, 0.45, 0.17, 'sine')
-        this.tone(bus, now + delay, 2550, 2542, 0.22, 0.06, 'sine')
-      }
+      fx('bell', 0.41, 1.78)
+      fx('bell', 0.28, 1.78, 0.16)
     } else if (name === 'chalk') {
-      this.tone(bus, now, 3500, 1, 0.09, 0.25, 'noise')
-      this.tone(bus, now + 0.05, 1650, 1140, 0.07, 0.05, 'triangle')
+      fx('page', 0.35, 1.44)
+      fx('move', 0.34, 1.7)
     } else if (name === 'smoke') {
-      this.tone(bus, now, 840, 1, 0.3, 0.55, 'noise')
-      this.tone(bus, now + 0.07, 360, 92, 0.32, 0.18, 'sine')
+      fx('breath', 0.55, 1.28)
+      fx('sleeve', 0.22, 0.72)
     } else if (name === 'trip') {
       for (const [i, n] of [196, 294, 370, 587].entries())
         this.tone(bus, now + 0.062 * i, n * 0.67, n * 1.12, 0.43, 0.115, 'sine')
       this.tone(bus, now, 420, 1450, 0.28, 0.21, 'noise')
-    } else if (name === 'sniff') {
-      this.tone(bus, now, 1280, 3800, 0.14, 0.36, 'noise')
-      this.tone(bus, now + 0.04, 306, 105, 0.17, 0.16, 'triangle')
+    } else if (name === 'sniff' || name === 'sneeze') {
+      fx(name, name === 'sniff' ? 0.52 : 0.69, pitch)
     } else if (name === 'signature') {
-      for (const [i, n] of [523, 784, 1046].entries())
-        this.tone(bus, now + 0.052 * i, n, n, 0.25, 0.13, 'triangle')
+      fx('coins', 0.42, 1.23)
     } else if (name === 'guitar') {
-      const root = [110, 130.81, 146.83, 164.81, 220][this.riff++ % 5]
-      for (const ratio of [1, 1.5, 2]) {
-        this.tone(bus, now, root * ratio * 1.03, root * ratio, 0.43, 0.16, 'sawtooth')
-      }
-      this.tone(bus, now, 3400, 1, 0.058, 0.28, 'noise')
-    } else if (name === 'sneeze') {
-      this.tone(bus, now, 1150, 1, 0.12, 0.6, 'noise')
-      this.tone(bus, now + 0.07, 3400, 1, 0.28, 0.75, 'noise')
-      this.tone(bus, now, 470, 104, 0.25, 0.25, 'triangle')
+      const note = [45, 48, 50, 52, 57][this.riff++ % 5]
+      for (const interval of [0, 7, 12])
+        this.instruments.play(bus, now + interval * 0.0018, 'electric', 0.35, note + interval, 0.39)
     } else if (name === 'hit') {
-      // Pitch follows the striking limb. A counter has a separate bright edge.
-      const foot = attack === 'kick' || attack === 'heavy'
+      const weight = Math.min(force, 1.35)
       const body = attack === 'ram' || attack === 'grab'
-      const weight = Math.min(1.35, force)
-      const pitch = 60 + Math.random() * 2 - 1 - (foot ? 3 : body ? 5 : 0) - (event?.low ? 2 : 0)
-      this.instruments.play(bus, now, 'smack', (body ? 0.18 : 0.27) + 0.13 * weight, pitch)
-      this.instruments.play(bus, now + 0.006, 'thud', 0.21 + 0.27 * weight, pitch + 5 - 6 * weight)
-      if (weight > 0.68) {
-        this.accent(now, weight > 1 ? 0.52 : 0.72, 0.085)
-        this.tone(bus, now + 0.017, 100, 36, 0.25, 0.24 * weight, 'sine')
-        this.instruments.play(bus, now + 0.031, 'smack', 0.115 * weight, pitch - 8)
-      }
-      if (event?.counter) {
-        this.instruments.play(bus, now, 'guard', 0.34, 76)
-        this.tone(bus, now + 0.012, 1750, 890, 0.18, 0.125, 'sine')
-      }
-      if (fighter === 'paco') {
-        // A spring releases and bounces once before the ordinary impact fades.
-        this.tone(bus, now, 680, 98, 0.15, 0.19, 'triangle')
-        this.tone(bus, now + 0.095, 133, 460, 0.12, 0.12, 'sine')
-      }
-      if (fighter === 'juan') {
-        this.tone(bus, now, 4800, 1700, 0.045, 0.6, 'noise')
-        this.tone(bus, now + 0.017, 2300, 620, 0.08, 0.28 + 0.15 * force, 'noise')
-        this.tone(bus, now, 320, 68, 0.09 + 0.07 * force, 0.26 + 0.24 * force, 'sine')
-        return
-      }
-      if (attack === 'upper') this.tone(bus, now + 0.012, 600, 2400, 0.13, 0.18, 'noise')
+      const foot = attack === 'kick' || attack === 'heavy'
+      const rate = pitch * (body ? 0.87 : foot ? 0.91 : event?.low ? 0.95 : 1)
+      const family = weight > 0.86 ? 'heavy' : weight > 0.48 ? 'punch' : 'jab'
+      fx(take(family, 4), 0.46 + 0.13 * weight, rate * (family === 'jab' ? 1.13 : 1))
+      fx(take('body'), (body ? 0.36 : 0.2) + weight * 0.18, rate * (1.12 - weight * 0.26), 0.003)
+      if (weight > 0.68) this.accent(now, weight > 1 ? 0.49 : 0.71, 0.105)
+      if (event?.counter) fx('snap', 0.39, 1.13, 0.008)
+      if (fighter === 'paco') fx('clank', 0.18, 1.25, 0.04)
+      if (fighter === 'juan') fx('snap', 0.27, 0.95)
+      if (attack === 'upper') fx('swish', 0.26, 0.84, 0.03)
     } else if (name === 'block') {
-      this.instruments.play(bus, now, 'guard', 0.33 + force * 0.23, 60 + Math.random() * 2)
-      this.instruments.play(bus, now + 0.009, 'thud', 0.12 + force * 0.17, 69, 0.1)
+      fx(take('block'), 0.44 + force * 0.23, pitch)
+      fx('drop', 0.33, pitch * 1.12, 0.014)
+      fx('sleeve', 0.26, pitch, 0.024)
     } else if (name === 'takeoff') {
-      this.tone(bus, now, 780, 2900, 0.11, 0.2 * force, 'noise')
-      this.tone(bus, now + 0.018, 480, 1150, 0.13, 0.13 * force, 'noise')
-    } else if (name === 'land' && attack) {
-      // Body contact, fabric dragging, then the softer second tap of the heels.
-      this.instruments.play(bus, now, 'thud', 0.52 * force, 54)
-      this.instruments.play(bus, now + 0.036, 'swish', 0.12 * force, 57)
-      this.tone(bus, now, 580, 94, 0.16, 0.63 * force, 'noise')
-      this.tone(bus, now + 0.018, 1450, 330, attack === 'heavy' ? 0.26 : 0.16, 0.18 * force, 'noise')
-      const heels = now + (attack === 'upper' ? 0.104 : 0.084)
-      this.tone(bus, heels, 146, 60, 0.09, 0.19 * force, 'triangle')
-      this.tone(bus, heels, 960, 270, 0.08, 0.24 * force, 'noise')
+      fx(step(), 0.39 * force, pitch)
+      fx('sleeve', 0.3 * force, pitch, 0.027)
     } else if (name === 'land') {
-      // Toe contact, heel thump and a short scrape as the weight settles.
-      const heel = now + 0.022
-      this.tone(bus, now, 2400, 580, 0.074, 0.29 * force, 'noise')
-      this.tone(bus, heel, 135, 42, 0.12 + force * 0.1, 0.36 * force, 'sine')
-      this.tone(bus, heel, 550, 170, 0.19, 0.55 * force, 'noise')
-      this.tone(bus, heel + 0.035, 1620, 370, 0.16, 0.18 * force, 'noise')
+      if (attack) {
+        fx(take('fall'), 0.56 * force, pitch * 0.91)
+        fx(take('body'), 0.49 * force, pitch * 0.76, 0.008)
+        fx('scuff', 0.3 * force, pitch, attack === 'upper' ? 0.103 : 0.077)
+      } else {
+        fx(step(), 0.45 * force, pitch)
+        fx('scuff', 0.34 * force, pitch * 0.94, 0.028)
+      }
     } else if (name === 'swing' || name === 'throw') {
-      this.instruments.play(bus, now, 'swish', 0.105 + 0.11 * force, 73 - 16 * force)
-      if (name === 'throw') this.tone(bus, now, 670, 140, 0.27, 0.13, 'triangle')
+      fx(take('swing'), 0.21 + 0.15 * force, pitch * (1.19 - 0.38 * force))
+      fx('sleeve', 0.17 + 0.12 * force, pitch, 0.012)
+      if (name === 'throw') fx('swish', 0.27, 0.88, 0.04)
+    } else if (name === 'coin' || name === 'profit') {
+      fx(name === 'coin' ? 'coin' : 'coins', 0.51, pitch)
     } else {
       const notes: Record<string, number[]> = {
         goal: [659, 784, 1046],
-        coin: [988, 1319],
-        profit: [659, 831, 988, 1319, 1976],
         level: [523, 659, 784, 1046, 1568],
       }
       notes[name]?.forEach((f, i) =>
@@ -419,7 +386,31 @@ export class Sound {
   }
   update(track: Track = 'menu', mix: Mix = 'normal') {
     const s = this.settings
-    if (this.ctx?.state !== 'running' || this.suspended || s.mute || !s.music || !s.sound) return
-    this.music?.update(track, mix)
+    if (this.ctx?.state !== 'running' || this.suspended) return
+    const now = this.ctx.currentTime
+    if (track !== this.track) {
+      this.ambience?.gain.setTargetAtTime(0, now, 0.07)
+      this.ambience = undefined
+      this.track = track
+      this.surfAt = now
+    }
+    if (s.mute || !s.sound) return
+    if (track === 'islantilla' && s.effects && mix !== 'pause' && now >= this.surfAt) {
+      if (!this.ambience) {
+        this.ambience = this.ctx.createGain()
+        this.ambience.connect(this.fx!)
+      }
+      this.instruments.sample(
+        this.ambience,
+        now,
+        'surf',
+        0.115,
+        0.88 + Math.random() * 0.16,
+        Infinity,
+        -0.23,
+      )
+      this.surfAt = now + 7 + Math.random() * 5
+    }
+    if (s.music) this.music?.update(track, mix)
   }
 }

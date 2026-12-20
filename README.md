@@ -53,6 +53,22 @@ Si aparece **RECONECTANDO**, deja abierta la pestaña. El juego intenta recupera
 
 Mantén la dirección contraria al rival para **bloquear**. Acércate y usa el **agarre** para romper su guardia. Pulsa dos veces una dirección lateral para correr. Puedes reasignar las teclas en **Ajustes**.
 
+### Técnicas de combate
+
+Abre **Cómo jugar → Técnicas de combate** para consultar las teclas actuales o los botones de los mandos conectados. La tabla usa las teclas iniciales.
+
+| Técnica | J1 | J2 | Cuándo usarla |
+|---|---|---|---|
+| Combo aéreo | S + R → F → G | ↓ + U → J → K | Pulsa el puño rápido al acertar el gancho y el fuerte al conectar en el aire. El límite es de dos golpes extra. |
+| Rebote | B → F | M → J | Acorrala al rival con una patada fuerte de pie o una embestida. Conecta un golpe normal cuando rebote y antes de que caiga. |
+| Cancelación | Q | O | Durante el proyectil, la embestida o el gancho, gasta 25 de energía para volver a actuar. Se mantienen los proyectiles ya lanzados. |
+| Contra perfecta | Golpe normal | Golpe normal | Interrumpe un ataque normal en los tres últimos fotogramas de preparación. El juego sigue leyendo el mando durante la cámara lenta. |
+| Rompecombos | G + B | K + M | Desde el segundo impacto recibido, pulsa ambos botones durante el aturdimiento para separar a los luchadores por 50 de energía. |
+| Recuperación | A / D | ← / → | Al aterrizar tras el derribo, mantén la dirección hacia la que quieras salir o suelta ambas para levantarte en el sitio. |
+| Carga | Mantén G o B | Mantén K o M | De pie, suelta cuando el aro se vuelva dorado para infligir un 35 % más. El golpe sale automáticamente al completar la carga. |
+
+El desgaste aumenta al llegar al 75 %, 50 % y 25 % de vida. La respiración se acelera al bajar del 34 %. Los golpes fuertes pueden soltar objetos personales. La iluminación y las sombras siguen al escenario y a los luchadores. En los diez últimos segundos de una ronda cronometrada la cámara se acerca si caben ambos personajes.
+
 **Tu primer combo con Paco Pepe**
 
 Entra en Entrenamiento, acércate al rival y pulsa **F → G → R**. Enlaza cada golpe al conectar el anterior. La barra señala en amarillo el siguiente botón. Si aciertas, la manteca de la tostada frena al rival cuando intenta retroceder.
@@ -95,7 +111,7 @@ En combate, pulsa **Esc → Cómo jugar** para consultar las técnicas y los com
 | Seba | Vinilo original | La caja de importación | V60 sin declarar | Diez oyentes al mes |
 | Pilar | ¡Sacad medio folio! | ¡Parte directo a iSéneca! | ¡Levanta la mano! | Go, went… ¡a septiembre! |
 | Juan de la Palmilla | La larga | Con carrerilla | Por debajo de la barbilla | ¡No hay juego pa nadie, compi! |
-| Lázaro | ¡Es mi primer vuelo! | ¡Cierro el portátil y salgo! | ¡Al compartimento superior! | ¡Solo ida a Bangkok! |
+| Lázaro | ¡Dron sin licencia! | ¡Portatilazo en turista! | ¡Despegue de mandíbula! | Bangkok de despedida |
 | Fede | ¡Tomá mate! | ¡Sale el asadito! | ¡Al Obelisco! | Te la hago corta |
 | Paco Pepe | Tostá a domicilio | Aspiradora sin frenos | Paraguas de interior | El apagaluces |
 | Emilio El Palini | La última calá | ¡Que va la pala! | Cucharón pa arriba | ¡Máquina a 180 BPM! |
@@ -133,7 +149,9 @@ F y G dan guantazos, V y B dan un revés y un manotazo fuerte. También agachado
 
 La pasiva **Culo inquieto** alarga su salto hacia delante. Salta cerca del rival y aterriza al otro lado sin recibir un golpe para sumar 15 de energía. El contador de cruces se reinicia cada ronda. Sus piernas le dan más alcance, aunque de pie es más fácil alcanzarlo en el aire.
 
-Pulsa Q para posar con el móvil y R para lanzar el dron. Con la barra llena, a media distancia, pulsa T para que la IA reserve el vuelo a Bangkok. Si rematas la ronda, el dron se lleva al rival como equipaje.
+Pulsa **R** para lanzar el dron recto a media altura. **Atrás + R** lo hace bajar hasta los tobillos en 0,3 s. Es más lento y alcanza al rival agachado. Salta o bloquea para evitarlo. Con **avance + R** embiste con el portátil, con **abajo + R** despega con el gancho y con **Q** posa para el selfie.
+
+Con la barra llena pulsa **T** a media distancia. Dos pasadas de dron dan paso a Mali y Dao, que se turnan para patear y cierran el quinto golpe juntas en el cabaré de Bangkok. Si hay K.O., Lázaro elige la tarifa de repatriación más barata.
 
 ### Churumbel · El gitano de Málaga
 
@@ -191,7 +209,7 @@ En Ajustes puedes desactivar Sacudida de cámara para quitar la ondulación y re
 
 En Entrenamiento, acércate al rival y pulsa **T** (J1), **I** (J2) o **R2 / RT**. El retrato aparece al gastar la barra. El remate se activa al conectar el último golpe de la serie o al ganar la ronda con cualquiera de sus impactos. Durante la escena se detiene el reloj. Si el rival bloquea, esquiva o interrumpe el ataque, conserva la posibilidad de contraatacar.
 
-Para ver el desenlace exclusivo, juega contra la CPU o en Dos jugadores y acaba la ronda con el definitivo. En Entrenamiento el rival se recupera. Churumbel apunta con las dos manos y grita «¡BOOOOOM!», AJ termina el solo con un estornudo, Coca abre un túnel psicodélico, Seba manda al rival contra un vinilo gigante, Pilar estampa el 4,9, Lázaro factura al rival como equipaje y Juan se queda con la última croqueta. El Palini remata la sesión con el cucharón de la excavadora.
+Para ver el desenlace exclusivo, juega contra la CPU o en Dos jugadores y acaba la ronda con el definitivo. En Entrenamiento el rival se recupera. Churumbel apunta con las dos manos y grita «¡BOOOOOM!», AJ termina el solo con un estornudo, Coca abre un túnel psicodélico, Seba manda al rival contra un vinilo gigante, Pilar estampa el 4,9, Lázaro se trae al rival en urna y Juan se queda con la última croqueta. El Palini remata la sesión con el cucharón de la excavadora.
 
 Los golpes fuertes dejan una estela. La fuerza del impacto determina el sonido, el retroceso visual y la vibración. Puedes desactivar los destellos y la vibración en Ajustes. F2 oculta los planos cinematográficos mientras inspeccionas las colisiones.
 
@@ -208,7 +226,7 @@ La respuesta aparece automáticamente tras 1,35 segundos de combate y deja al ri
 
 Islantilla está seleccionada al abrir el juego. Cambia de escenario con las flechas o la cruceta y confirma con Intro, × o A. Con ratón, pasa por encima para cambiar de vista previa y pulsa sobre la foto para entrar. La revancha y el reinicio mantienen el escenario. Para ocultar los fuegos, desactiva «Destellos» en Ajustes.
 
-El juego aprovecha automáticamente la anchura adicional hasta 32:9. La zona de combate, el marcador y los menús siguen centrados. Cada mapa tiene tres escenas aleatorias con distintas bromas. Son locales y decorativas, así que los dos jugadores online pueden ver bromas distintas. Activa la preferencia de movimiento reducido del sistema para ocultarlas.
+El juego aprovecha automáticamente la anchura adicional hasta 32:9. La zona de combate, el marcador y los menús siguen centrados. Cada mapa alterna tres bromas visuales sin diálogos ni carteles añadidos. Incluyen humor negro, desnudos de caricatura, insinuaciones sexuales y referencias a drogas. Son locales y decorativas, así que los dos jugadores online pueden ver bromas distintas. Activa la preferencia de movimiento reducido del sistema para ocultarlas.
 
 - En Ajustes puedes cambiar teclas, sonido, dificultad, rondas y efectos. Asignar una tecla ocupada intercambia ambas teclas. Prueba las combinaciones en esa pantalla para detectar limitaciones del teclado.
 - El sonido empieza tras la primera interacción. Los ajustes se conservan en el navegador cuando el almacenamiento local está disponible. Las reglas de partida se aplican al iniciar un combate nuevo.
@@ -257,7 +275,7 @@ Para las pruebas de navegador, compila primero e instala Chrome o usa Edge con `
 | src/paco.ts | Perfil del inventor, aparatos y dibujo de la tostada |
 | src/emilio.ts y src/excavator.ts | Perfil de Emilio, brazo hidráulico, humo y efectos de DJ |
 | src/juan.ts | Guantazos, paciencia y poses de Juan |
-| src/lazaro.ts y src/drone.ts | Perfil de Lázaro, salto, escala en Bangkok y dron |
+| src/lazaro.ts, src/drone.ts y src/cabaret.ts | Perfil de Lázaro, vuelos del dron y cabaré de Bangkok |
 | src/coca.ts | Perfil de Coca, ataques y recuperación de energía |
 | src/aj.ts | Perfil de AJ, técnicas, frases y parámetros del contador de pasos |
 | src/pilar.ts | Perfil de Pilar, verbos irregulares, frases y avisos |

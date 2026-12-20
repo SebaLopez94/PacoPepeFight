@@ -1,3 +1,16 @@
+import {
+  cancelCost,
+  breakCost,
+  chargeReady,
+  normal,
+  wantsBreak,
+  canCancel,
+  windUp,
+  launchFollow,
+  clearFall,
+  wall,
+  escape,
+} from './techniques.ts'
 import { chamuyo } from './fede.ts'
 import { prototypes, patentBonus } from './paco.ts'
 import { Footwork } from './footwork.ts'
@@ -11,20 +24,22 @@ import { blockLine } from './ringside.ts'
 import type { Condition } from './styles.ts'
 import { beach } from './coca.ts'
 import { interest, sideB } from './seba.ts'
-import { travelBonus } from './lazaro.ts'
+import { travelBonus, lowFlight, droneAltitude } from './lazaro.ts'
 import { report } from './pilar.ts'
 import { rules as R, clamp, input, churumbel } from './content.ts'
 import type { Attack, Button, Input, Mode, Settings, Profile, Pose } from './content.ts'
 
-type Command = { key: Attack; low: boolean; limited?: boolean }
+type Command = { key: Attack; low: boolean; limited?: boolean; diving?: boolean }
 type Pending = Command & { expires: number; link: boolean; next?: Command }
 type Action = {
   key: Attack
   limited?: boolean
+  diving?: boolean
   age: number
   lastHit: number
   low: boolean
   air: boolean
+  charge?: number
   kickback?: { at: number; strength: number }
 }
 export type Box = { x: number; y: number; w: number; h: number }
@@ -55,6 +70,12 @@ export type Effect = {
     | 'climax'
     | 'drone'
     | 'boarding'
+    | 'cabaret'
+    | 'break'
+    | 'cancel'
+    | 'perfect'
+    | 'wall'
+    | 'charged'
     | 'boom'
     | 'snap'
     | 'kickDrum'
@@ -74,7 +95,15 @@ export type Effect = {
   y: number
   player: number
 }
-type Projectile = { owner: number; x: number; y: number; dx: number; life: number; sideBAge?: number }
+type Projectile = {
+  owner: number
+  x: number
+  y: number
+  dx: number
+  life: number
+  sideBAge?: number
+  diveAge?: number
+}
 type ResponsePose = 'face' | 'body' | 'leg' | 'upper' | 'stagger' | 'guard'
 type Impact = {
   response: ResponsePose
@@ -82,6 +111,8 @@ type Impact = {
   y: number
   direction: number
   air: boolean
+  charged: boolean
+  perfect: boolean
   projectile: boolean
   owner: number
   key: Attack
@@ -132,7 +163,12 @@ export class Fighter {
     attack?: Attack
     step?: number
     grounded?: number
+    roll?: number
   }
+  juggle = 0
+  wallReady = false
+  bounced = false
+  recoverDir = 0
   hp = R.life
   energy = 0
   stun = 0
@@ -319,6 +355,8 @@ export class Match {
   age = 0
   clock: number
   freeze = 0
+  slow = 0
+  halfStep = false
   // Timed in display ticks, outside the round clock. A KO uses the outro instead.
   finale?: { owner: number; ko: boolean; age: number; length: number }
   tick = 0
@@ -355,6 +393,29 @@ export class Match {
     const distance = Math.abs(target.x - p.x)
     const forward = p.face === 1 ? 'right' : 'left',
       back = p.face === 1 ? 'left' : 'right'
+    // Decide once at each opening, with no extra rolls during hitstop.
+    if (!this.freeze && level && !(this.slow % 2)) {
+      if (
+        p.stun &&
+        target.combo === 2 &&
+        p.stun === p.reaction?.duration &&
+        p.energy >= breakCost &&
+        this.random() < (level === 2 ? 0.55 : 0.18)
+      )
+        return input([], ['heavy', 'punch'])
+      if (p.down && p.vy < 0) return input([distance < 105 ? back : forward])
+      const a = p.action
+      if (
+        a &&
+        a.lastHit >= 0 &&
+        target.juggle &&
+        (target.bounced ? target.stun === target.reaction?.duration : a.age === p.moves[a.key].start) &&
+        !p.pending &&
+        this.random() < (level === 2 ? 0.86 : 0.5)
+      ) {
+        return input([], [target.juggle === 2 ? 'jab' : 'punch'])
+      }
+    }
     if (
       !this.freeze &&
       p.progress &&
@@ -402,7 +463,10 @@ export class Match {
       const roll = this.random()
       if (roll < 0.15) pressed.push('up')
       else if (roll < 0.38) {
-        if (distance > 176 && !p.moves.slipper.reach) held.pop()
+        if (distance > 176 && !p.moves.slipper.reach) {
+          held.pop()
+          if (p.profile.id === 'lazaro' && target.low) held.push(back)
+        }
         pressed.push('special')
       }
     } else if (this.random() < [0.62, 0.81, 0.96][level]) {
@@ -449,6 +513,7 @@ export class Match {
     p.action = {
       key,
       limited: pending.limited,
+      diving: pending.diving,
       age: 0,
       lastHit: -1,
       low: low && !air && !specialKeys.includes(key) && key !== 'grab' && key !== 'taunt',
@@ -487,11 +552,13 @@ export class Match {
     if (key === 'taunt') this.provoke(p)
     if (specialKeys.includes(key) || key === 'grab')
       p.announce(
-        pending.limited
-          ? sideB.name
-          : p.angry && key === 'super'
-            ? 'La última croqueta'
-            : p.moves[key].name,
+        pending.diving
+          ? lowFlight.name
+          : pending.limited
+            ? sideB.name
+            : p.angry && key === 'super'
+              ? 'La última croqueta'
+              : p.moves[key].name,
         key === 'super' ? 90 : 68,
       )
   }
@@ -515,6 +582,10 @@ export class Match {
     if (p.speechTime > 0) p.speechTime--
     if (!p.action && !p.stun && !p.guard && p.x !== other.x) p.face = Math.sign(other.x - p.x)
     if (p.stun || p.guard) {
+      if (p.down && p.height && p.vy < 0)
+        p.recoverDir = Number(keys.held.has('right')) - Number(keys.held.has('left'))
+      // A relaunch can outlast the nominal stun. Get up only after ground contact.
+      if (p.down && p.height && p.stun === 1) p.stun++
       if (p.stun && --p.stun === 0) {
         if (!p.reaction?.launch) p.reaction = undefined
         p.down = false
@@ -528,6 +599,10 @@ export class Match {
     if (p.action) {
       const a = p.action,
         m = p.moves[a.key]
+      if (windUp(p, keys)) {
+        if (a.charge === chargeReady) this.emit('charged', p)
+        return
+      }
       a.age++
       if (a.age >= m.start + m.active + m.recovery) {
         if (
@@ -594,7 +669,11 @@ export class Match {
     if (pending && !(pending.key === 'punch' && p.condition?.kind === 'detention')) {
       const cancel =
         p.action && p.action.lastHit >= 0 && canLink(p, p.action.key, pending.key, p.progress)
-      if (!p.action || cancel) this.begin(p, pending)
+      const chase = launchFollow(p, other, pending.key)
+      if (!p.action || cancel || chase) {
+        if (chase && p.height) p.vx = p.face * 2.35
+        this.begin(p, pending)
+      }
     }
     if (!p.action) return
     const a = p.action,
@@ -602,15 +681,17 @@ export class Match {
       frame = a.age - m.start
     if (frame === 0) {
       if (a.key === 'slipper' && !m.reach) {
+        const speed = a.diving ? lowFlight.speed : m.speed
         this.shots.push({
           owner: p.id,
           x: p.x + p.face * (releaseX[m.pose] ?? 42),
           y:
             p.y -
             (m.pose === 'toaster' ? 104 : m.pose === 'finger' ? 103 : m.pose === 'smokeRing' ? 114 : 98),
+          diveAge: a.diving ? 0 : undefined,
           sideBAge: a.limited ? 0 : undefined,
-          dx: p.face * (a.limited ? sideB.slow : (m.speed ?? R.throwSpeed)),
-          life: m.speed ? Math.ceil(R.width / m.speed) : R.throwLife,
+          dx: p.face * (a.limited ? sideB.slow : (speed ?? R.throwSpeed)),
+          life: speed ? Math.ceil(R.width / speed) : R.throwLife,
         })
         this.emit(projectileSound[m.pose] ?? 'throw', p)
       } else if (m.power) this.emit('swing', p, p.y - 80, a.key, m.power / 135)
@@ -626,7 +707,8 @@ export class Match {
       if (m.pose === 'monologue' && m.beat && frame % m.beat === 0) this.emit('voiceNote', p)
       if (m.pose === 'mix' && m.beat && frame % m.beat === 0) this.emit('kickDrum', p)
       if (m.pose === 'doubleShot' && m.beat && frame % m.beat === 0) this.emit('snap', p)
-      if (m.pose === 'code' && m.beat && frame % m.beat === 0) this.emit('boarding', p)
+      if (m.pose === 'code' && m.beat && frame % m.beat === 0)
+        this.emit('cabaret', p, p.y - 94, a.key, frame / m.beat)
       if (m.pose === 'solo' && m.beat && frame % m.beat === 0) this.emit('guitar', p)
       if (m.pose === 'order' && m.beat && frame % m.beat === 0)
         this.emit(frame + m.beat >= m.active ? 'bell' : 'chalk', p)
@@ -659,8 +741,22 @@ export class Match {
       const verticalSpeed = p.vy
       p.height += verticalSpeed * dt
       p.vy -= R.gravity * dt
+      if (this.phase === 'playing' && wall(p)) {
+        this.emit('wall', p, p.y - 62)
+        this.freeze = Math.max(this.freeze, 4)
+        this.players[1 - p.id].announce('¡REBOTE!', 36)
+      }
       if (p.height <= 0) {
-        if (p.reaction?.launch) p.reaction.grounded = 0
+        if (p.reaction?.launch) {
+          p.reaction.grounded = 0
+          if (p.hp) p.recoil = 0
+          if (p.hp && p.recoverDir && this.phase === 'playing') {
+            p.recoil = p.recoverDir * 5.7
+            p.stun = Math.max(p.stun, 7)
+            p.reaction.roll = p.recoverDir
+          }
+          clearFall(p)
+        }
         const force = clamp(-verticalSpeed / R.jump, 0.25, 1.3)
         if (p.flight) {
           p.flight.landed = this.tick
@@ -702,10 +798,11 @@ export class Match {
         right = Math.min(box.x + box.w, hurt.x + hurt.w)
       const top = Math.max(box.y, hurt.y),
         bottom = Math.min(box.y + box.h, hurt.y + hurt.h)
-      const low = !shot && !!p.action?.low
+      const low = shot ? shot.diveAge !== undefined && shot.y >= R.ground - 50 : !!p.action?.low
       let height = (top + bottom) / 2
       if (shot) height = shot.y
       else if (key === 'upper') height = t.y - 111
+      else if (p.action?.air && (key === 'jab' || key === 'punch')) height = top + 4
       else if (low && (key === 'jab' || key === 'punch')) height = top
       else if (!low && p.profile.ability === 'patience') height = t.y - 108
       else if (!low && (key === 'kick' || key === 'heavy')) height = top + (bottom - top) * 0.1
@@ -714,7 +811,8 @@ export class Match {
       let response: ResponsePose = 'face'
       if (blocked) response = 'guard'
       else if (key === 'upper') response = 'upper'
-      else if (low && (key === 'kick' || key === 'heavy')) response = 'leg'
+      else if (t.juggle && !shot) response = 'face'
+      else if (low && (shot || key === 'kick' || key === 'heavy')) response = 'leg'
       else if (low || key === 'ram' || key === 'grab' || t.y - y < hurt.h * 0.6) response = 'body'
       else if (key === 'punch' || (!p.moves[key].down && p.moves[key].push >= 4)) response = 'stagger'
       hits.push({
@@ -723,6 +821,16 @@ export class Match {
         y,
         direction,
         air: !!p.action?.air && !shot,
+        charged: !shot && (p.action?.charge ?? 0) >= chargeReady,
+        perfect:
+          !blocked &&
+          !shot &&
+          normal(key) &&
+          !!t.action &&
+          normal(t.action.key) &&
+          t.action.age < t.moves[t.action.key].start &&
+          t.moves[t.action.key].start - t.action.age <= 3 &&
+          !t.action.charge,
         projectile: !!shot,
         owner: p.id,
         key,
@@ -737,7 +845,8 @@ export class Match {
       const t = this.players[1 - p.id],
         a = p.action,
         box = p.hitbox
-      if (!a || !box || t.down || (a.key === 'grab' && t.height)) continue
+      if (!a || !box || (a.key === 'grab' && t.height)) continue
+      if (t.down && !(t.height && t.juggle && normal(a.key) && (a.air || t.bounced))) continue
       const move = p.moves[a.key]
       const frame = a.age - move.start
       const segment = move.beat ? Math.floor(frame / move.beat) : 0
@@ -750,6 +859,7 @@ export class Match {
       for (const s of this.shots) {
         if (s.sideBAge !== undefined && s.sideBAge++ === sideB.leadIn)
           s.dx = Math.sign(s.dx) * sideB.fast
+        if (s.diveAge !== undefined) s.y = R.ground - droneAltitude(++s.diveAge)
         s.x += s.dx
         const target = this.players[1 - s.owner]
         const box = { x: s.x - 11, y: s.y - 6, w: 22, h: 12 }
@@ -821,6 +931,7 @@ export class Match {
       return
     }
     const factor = (hit.rage ? R.rageFactor : 1) * (hit.counter ? R.counterFactor : 1)
+    const scaling = hit.charged ? 1.35 : 1
     const chain = hit.key === 'super' ? 1 : Math.max(0.55, R.comboScale ** p.combo)
     const bonus = p.profile.ability === 'interest' ? interest(p.combo) : 1
     const style = p.style
@@ -893,11 +1004,21 @@ export class Match {
     const damage =
       extra +
       Math.round(
-        (hit.last ? (m.finisher ?? m.power) : m.power) * factor * chain * bonus * (complete ? 1.22 : 1),
+        (hit.last ? (m.finisher ?? m.power) : m.power) *
+          factor *
+          scaling *
+          chain *
+          bonus *
+          (complete ? 1.22 : 1),
       )
     p.combo++
     if (['jab', 'punch', 'kick', 'heavy'].includes(hit.key)) p.announce(m.name, 57)
-    if (hit.counter) p.announce('¡Contraataque!')
+    if (hit.charged) p.announce('¡A PLENA CARGA!')
+    if (hit.perfect) {
+      this.slow = 12
+      this.emit('perfect', p, hit.y, hit.key)
+      p.announce('¡CONTRA PERFECTA!', 65)
+    } else if (hit.counter) p.announce('¡Contraataque!')
     t.hp = Math.max(0, t.hp - damage)
     if (t.hp && t.profile.ability === 'patience' && !t.angry && ++t.patienceHits === patience.hits)
       t.losePatience(outbursts[0])
@@ -944,9 +1065,25 @@ export class Match {
     t.backing = false
     t.low = false
     t.vx = 0
-    t.down = payoff === 'dazed' || !!m.down || hit.last || !t.hp
+    const follow = t.down && t.height > 0 && t.juggle > 0
+    t.down = follow || payoff === 'dazed' || !!m.down || hit.last || !t.hp
     if (t.down)
       t.vy = payoff === 'rubble' ? 6.3 : hit.key === 'upper' ? 5.6 : hit.low ? 2.8 : hit.last ? 5.1 : 4.2
+    if (follow) {
+      t.juggle--
+      t.vy = t.juggle ? 4.1 : 2.4
+      t.recoil = dir * (t.juggle ? 1.5 : 6)
+      t.stun = Math.max(t.stun, 20)
+      p.announce(t.bounced ? '¡CONTRA LA PARED!' : '¡COMBO AÉREO!', 48)
+    } else {
+      clearFall(t)
+      if (t.hp && hit.key === 'upper') {
+        t.juggle = 2
+        t.recoil = dir * 2.15
+      }
+      if (hit.charged) t.recoil *= 1.45
+      t.wallReady = !!t.hp && !hit.low && (hit.key === 'heavy' || hit.key === 'ram')
+    }
     const force = !t.hp || hit.last ? 1.35 : clamp(damage / 135, hit.counter ? 1 : 0.32, 1.15)
     t.reaction = {
       response: hit.response,
@@ -961,11 +1098,15 @@ export class Match {
     if (hit.key === 'super' && (hit.last || !t.hp)) {
       this.freeze = Math.max(this.freeze, R.finisherStop)
       const ko = !t.hp && this.mode !== 'training'
-      this.finale = { owner: p.id, ko, age: 0, length: ko ? R.finisherKO : R.finisher }
+      // Hold the fare gag inside the existing KO outro, without delaying the next round.
+      const length = ko ? (p.profile.id === 'lazaro' ? 108 : R.finisherKO) : R.finisher
+      this.finale = { owner: p.id, ko, age: 0, length }
     }
   }
   private endRound() {
     this.comeback = undefined
+    this.slow = 0
+    this.halfStep = false
     const [a, b] = this.players
     this.winner = a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1
     if (!this.finale?.ko || this.finale.owner !== this.winner) this.finale = undefined
@@ -984,10 +1125,13 @@ export class Match {
   }
   step(keys: Input[]) {
     this.events.length = 0
-    for (const p of this.players) {
-      p.previousX = p.x
-      p.previousY = p.y
-    }
+    this.halfStep = false
+    const skip = this.slow > 0 && !this.freeze && this.slow % 2 === 1
+    if (!skip)
+      for (const p of this.players) {
+        p.previousX = p.x
+        p.previousY = p.y
+      }
     if (this.phase === 'finished') return
     // Let the hit read before the wipe. KO hitstop is part of the existing
     // outro budget, so a finishing blow doesn't postpone the next round.
@@ -1035,6 +1179,29 @@ export class Match {
       const keys = inputs[p.id]
       if (p.pending && p.pending.expires <= this.tick) p.pending = undefined
       if (!keys.pressed.size) continue
+      const other = this.players[1 - p.id]
+      if (p.stun && other.combo >= 2 && wantsBreak(keys)) {
+        if (p.energy < breakCost) {
+          p.announce('Falta energía · 50 %', 28)
+          continue
+        }
+        escape(p, other)
+        this.freeze = Math.max(this.freeze, 6)
+        this.shots = this.shots.filter((s) => s.owner !== other.id)
+        this.emit('break', p)
+        continue
+      }
+      if (keys.pressed.has('taunt') && canCancel(p)) {
+        if (p.energy < cancelCost) {
+          p.announce('Falta energía · 25 %', 28)
+          continue
+        }
+        p.energy -= cancelCost
+        p.action = p.pending = undefined
+        p.announce('¡CANCELADO!', 32)
+        this.emit('cancel', p)
+        continue
+      }
       if (keys.pressed.has('up')) p.jumpUntil = this.tick + R.jumpBuffer
       const dir = Number(keys.pressed.has('right')) - Number(keys.pressed.has('left'))
       if (dir && !p.height && p.condition?.kind !== 'spam') {
@@ -1046,14 +1213,23 @@ export class Match {
       const key = selectAttack(p, keys)
       if (key) {
         // Remember the variation on the button edge, including queued cancels.
-        const limited =
-          key === 'slipper' && p.profile.id === 'seba' && keys.held.has(p.face > 0 ? 'left' : 'right')
-        queueAttack(p, { key, low: keys.held.has('down'), limited }, this.tick)
+        const back = key === 'slipper' && keys.held.has(p.face > 0 ? 'left' : 'right')
+        const limited = back && p.profile.id === 'seba'
+        const diving = back && p.profile.id === 'lazaro'
+        queueAttack(p, { key, low: keys.held.has('down'), limited, diving }, this.tick)
       }
     }
     if (this.freeze) {
       this.freeze--
       return
+    }
+    // Keep sampling button edges at 60 Hz during the six half-speed steps.
+    if (this.slow) {
+      this.slow--
+      if (skip) {
+        this.halfStep = true
+        return
+      }
     }
     this.tick++
     const left = this.players[0].x,

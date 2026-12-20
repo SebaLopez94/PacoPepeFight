@@ -275,6 +275,7 @@ export function drawStance(
   player: number,
   step?: ReturnType<Footwork['sample']>,
   load?: { bend: number; details: Detail[]; settle: number },
+  health = 1,
 ) {
   const skin = skinFor(image, poses[pose], id)
   const t = seconds + player * 0.81
@@ -301,6 +302,16 @@ export function drawStance(
     : 0
   if (step && moving) drawStep(skin, rig, id, pose, t, step)
   if (moving < 1) breatheAtRest(skin, rig, t, 1 - moving)
+  if (health < 0.34 && moving < 1) {
+    // Drop the guard on each exhale. Head and hands ride the chest as rigid units.
+    const pant = (1 - moving) * clamp((0.34 - health) / 0.14, 0, 1)
+    const breath = pant * (2.3 + 2 * Math.sin(seconds * 6.96 + player))
+    for (const p of skin.joints) {
+      const w = smooth((rig.hip - p.v) / (rig.hip - rig.neck))
+      p.y += breath * w
+      p.x += 1.1 * pant * w
+    }
+  }
   if (load) {
     const { bend, details, settle } = load
     // Load both knees together. Carry the torso rigidly and leave the soles
