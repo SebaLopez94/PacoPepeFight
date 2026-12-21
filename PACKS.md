@@ -23,6 +23,16 @@ Con Node 24 o superior y las dependencias del proyecto instaladas, ejecuta `npm 
 4. Escoge de uno a cuatro escenarios. Cada clave `image` se usa una sola vez. Puedes sustituir el fondo con `background`, `wide`, `late` y `wideLate`, elegir música y desactivar los adornos originales con `ambient: false`. La demo incluye un objeto animado en `event`.
 5. Ejecuta el validador sobre tu carpeta antes de distribuirla. Para una prueba web local copia solo el manifiesto y los gráficos referenciados a `dist/packs/los-del-bar/` y abre [el nuevo juego](http://127.0.0.1:4173/play/?pack=los-del-bar). La ruta local de `liga` lee directamente de `content/liga`.
 
+## Consultar las opciones de combate
+
+Ejecuta `npm run --silent combat:catalog` con Node 24 o superior para leer en JSON las versiones del contrato, los identificadores de habilidad y las opciones de definitiva. El comando usa el esquema y los kits del motor. No genera archivos ni necesita un servidor.
+
+- Selecciona `combat.ability` por `abilities[].id`. Cada entrada incluye el nombre y la descripción de la pasiva para el editor. Cambiar el texto de `combat.passive` solo cambia la etiqueta.
+- Si `special` vale `projectile`, puedes personalizar el dibujo de `appearance.projectile`. Si vale `lunge`, prepara una pose de ataque cuerpo a cuerpo y omite el proyectil.
+- Elige `combat.ultimate` de `ultimates` u omite el campo para conservar la definitiva del kit. Las opciones de este catálogo corresponden a la revisión del motor desde la que se ejecuta.
+
+El catálogo sirve para construir un selector. Valida el paquete terminado con `npm run validate:game -- ruta/al/juego`.
+
 ## Formato de un luchador
 
 El [original](content/paco/game.json) y la [demo](content/liga/game.json) comparten el [esquema JSON v2](contracts/game.schema.json). Ambos usan `schemaVersion: 2`, `engineVersion: "1"` y `balanceVersion: 1`. Cada juego tiene su propia `contentVersion`. El motor solo acepta v2.
