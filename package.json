@@ -12,6 +12,7 @@
     "check:resources": "node tests/resources.cjs",
     "build": "node scripts/build.mjs",
     "validate:game": "node scripts/pack.mjs",
+    "combat:catalog": "node scripts/combat-catalog.mjs",
     "build:game": "node scripts/build.mjs",
     "demo": "npm run dev",
     "check:packs": "npm run build && node scripts/build.mjs content/liga && node tests/packs.cjs",
