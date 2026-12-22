@@ -12,6 +12,7 @@ Localiza el contrato en [PACKS.md](PACKS.md), `contracts/game.schema.json` y `co
 2. Para una opción nueva de combate revisa el esquema, el catálogo, la compilación y el comportamiento en partida. Conserva los paquetes anteriores y revisa la versión de balance si cambian las reglas.
 3. Para un cambio visual mantén el contacto, el alcance, el daño y los tiempos de la simulación. Comprueba también un fallo, un bloqueo y una corrección de red si afecta a los impactos.
 4. Si cambia un contrato público, actualiza el ejemplo y las instrucciones de [PACKS.md](PACKS.md). No edites a mano los archivos generados en `dist`.
+5. Las webs que crean juegos solo importan `sdk/`. Puedes reorganizar `src/` si `sdk/index.ts` conserva sus nombres y resultados. Si cambia algo que esas webs vean, sube `version` y anótalo en [CHANGELOG.md](CHANGELOG.md). No modifiques `tests/fixtures/packs` para que pase una prueba.
 
 ## Verificación
 

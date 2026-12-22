@@ -100,6 +100,30 @@ El [archivo de límites](contracts/limits.json) define los presupuestos. Tanto `
 
 Usa `npm test` para las reglas y `npm run check:packs` para Chrome. Esta última prueba incluye dos tamaños de reparto, el modo de movimiento reducido, el foco por teclado, el invitado móvil y los ataques definitivos de los 20 robots en el archivo exportado. Para comprobar la versión original ejecuta también `npm run smoke`, `npm run check:online` y `npm run check:mobile` después del build. `npm run bench` mide trabajo de renderizado de una secuencia y no mide los FPS reales en un móvil.
 
+## Entrada para otras aplicaciones
+
+Una web que crea o sirve juegos solo necesita [sdk/index.ts](sdk/index.ts). Los archivos de `src/` son internos y pueden cambiar de carpeta o de forma. Con Node 24 se importa directamente, sin compilar.
+
+| Función | Uso |
+| --- | --- |
+| `contract` | Versión del motor (`release`) y versiones del esquema, del motor compatible y del balance. |
+| `catalog()` | Habilidades y definitivas admitidas, igual que `npm run combat:catalog`. |
+| `checkPack(datos)` | Comprueba un manifiesto. Lanza un error con la ruta del campo incorrecto. |
+| `previewPack(datos)` | Nombres, combo, celdas por paso y alcance de cada golpe, para enseñar los movimientos sin abrir el juego. |
+| `simulateFight(datos, { pair, seed })` | Enfrenta a dos luchadores controlados por la CPU y devuelve el resultado. La misma semilla repite el combate. |
+| `samplePack()` y `limits` | Copia de la demo y límites de tamaño. |
+| `hostPage(html, { base, seat })` | Prepara `dist/play/index.html` para servirlo bajo otra ruta. |
+
+`checkFolder(ruta)`, en [sdk/files.mjs](sdk/files.mjs), revisa también los gráficos y necesita Sharp.
+
+Con `base: '/prueba/abc'` el reproductor pide el juego, los gráficos compartidos, las salas y el relay bajo esa ruta. Con `seat: true` la invitación añade `?seat=` con el código de la sala, para que el servidor reconozca al invitado antes de entregarle el juego. Sin opciones se usa la raíz del dominio.
+
+### Versiones
+
+`version` de `package.json` identifica el motor y [CHANGELOG.md](CHANGELOG.md) explica qué cambia para los juegos personalizados. `dist/play/release.json` publica los mismos datos. Una web puede conservar el `dist/play/` de cada versión y servir cada juego con la suya.
+
+Los juegos de [tests/fixtures/packs](tests/fixtures/packs) representan los que ya están publicados. Si un cambio los rompe, la prueba falla antes de integrarlo. Añade otro cuando el formato gane una opción y no modifiques los existentes para que pase una prueba.
+
 ## Integración en una VPS
 
 Sirve el mismo `dist/play/` en todos los subdominios y conserva las rutas bajo `/play/`. Al abrir `/play/` sin parámetros, el navegador solicita `/packs/current/game.json` en ese dominio. El backend debe resolver el juego desde el dominio autorizado y servir las imágenes bajo la misma ruta. La variante `?pack=los-del-bar` utiliza `/packs/los-del-bar/`. Un identificador por sí solo no controla el acceso.

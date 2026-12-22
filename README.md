@@ -275,6 +275,7 @@ El motor avanza a **60 pasos por segundo**. El navegador dibuja con Canvas 2D a 
 | [art/](art/) | Ilustraciones y hojas de sprites originales en PNG |
 | [assets/](assets/) | Retratos, escenarios, atlas WebP y [muestras de audio con sus créditos](assets/audio/CREDITS.md) |
 | [content/](content/) | Manifiesto original y demo de Liga de Chatarra |
+| [sdk/](sdk/) | [Entrada pública](PACKS.md#entrada-para-otras-aplicaciones) para las webs que crean o sirven juegos |
 | [contracts/](contracts/) | Esquema de los juegos personalizados, habilidades y límites de tamaño y duración |
 | [api/](api/) y [server/](server/) | Funciones de Vercel, reservas de plazas y retransmisión por WebSocket |
 | [scripts/](scripts/) | Compilación, validación de recursos, servidor local y simulación de enfrentamientos |
@@ -314,7 +315,7 @@ npm run build
 npm run smoke
 ```
 
-`npm run check` comprueba los tipos de `src/`. `npm test` ejecuta las pruebas de Node, incluidas las de combate, controles, salas y sincronización. `npm run smoke` abre el HTML compilado con Playwright y recorre los menús, los escenarios y las acciones de los personajes.
+`npm run check` comprueba los tipos de `src/` y `sdk/`. `npm test` ejecuta las pruebas de Node, incluidas las de combate, controles, salas y sincronización. `npm run smoke` abre el HTML compilado con Playwright y recorre los menús, los escenarios y las acciones de los personajes.
 
 Para las pruebas de navegador instala Chrome o selecciona Edge con `$env:BROWSER = "msedge"` en PowerShell. Las capturas se guardan en `.qa/`. Las pruebas de red arrancan su propio servidor local.
 

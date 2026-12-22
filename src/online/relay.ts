@@ -1,3 +1,5 @@
+import { hostPath } from '../core/host.ts'
+
 type Seat = { id: string; seat: number; key: string; scope: string }
 type Events = {
   open: () => void
@@ -27,7 +29,7 @@ export class Relay {
   }
   connect() {
     if (this.stopped) return
-    const url = new URL('/api/relay', location.origin)
+    const url = new URL(hostPath('/api/relay'), location.origin)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     if (!this.limit) this.limit = window.setTimeout(() => this.events.fail(noRelay), 17000)
     let socket: WebSocket

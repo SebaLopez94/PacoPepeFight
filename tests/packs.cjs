@@ -6,7 +6,21 @@ const fs = require('node:fs')
 async function test() {
   const { gameServer } = await import('../scripts/serve.mjs')
   fs.mkdirSync('.qa', { recursive: true })
+  const { hostPage } = await import('../sdk/index.ts')
   const server = gameServer()
+  // A second site serves the same player under its own path.
+  const base = '/test/demo-1'
+  const unmount = (req) => {
+    if (req.url.startsWith(base + '/')) req.url = req.url.slice(base.length)
+  }
+  server.prependListener('request', (req, res) => {
+    if (req.url.startsWith(base + '/play/?')) {
+      const end = res.end.bind(res)
+      res.end = (html) => end(hostPage(String(html), { base, seat: true }))
+    }
+    unmount(req)
+  })
+  server.prependListener('upgrade', unmount)
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const url = 'http://127.0.0.1:' + server.address().port + '/play/?pack=liga'
   const browser = await chromium.launch({ channel: process.env.BROWSER || 'chrome', headless: true })
@@ -68,6 +82,37 @@ async function test() {
     await shared.reload()
     await screen(shared, 'home')
     await shared.close()
+    const hosted = new URL(base + '/play/?pack=liga', url).href
+    const pair = [await client(), await client()]
+    const mounted = []
+    for (const player of pair) {
+      player.on('request', (req) => mounted.push(req.url()))
+      player.on('websocket', (ws) => mounted.push(ws.url()))
+    }
+    const [owner, friend] = pair
+    await owner.addInitScript(() => {
+      navigator.clipboard.writeText = async (text) => void (window.copied = text)
+    })
+    await owner.goto(hosted)
+    await press(owner, 'Jugar')
+    await press(owner, 'Jugar online')
+    await press(owner, 'Crear sala')
+    await owner.locator('[data-copy]').click()
+    const invite = new URL(await owner.evaluate(() => window.copied))
+    assert.equal(invite.pathname, base + '/play/')
+    assert.equal(invite.hash, '#sala=' + invite.searchParams.get('seat'))
+    await friend.goto(invite.href)
+    await press(friend, 'Unirse a sala')
+    await press(friend, 'Nitro')
+    await press(friend, 'Estoy listo')
+    await press(owner, 'Estoy listo')
+    for (const player of pair) await screen(player, 'fight')
+    const outside = mounted.filter(
+      (u) => /^(https?|ws):/.test(u) && !new URL(u).pathname.startsWith(base),
+    )
+    assert.deepEqual(outside, [])
+    assert.ok(mounted.some((u) => u.startsWith('ws:') && u.endsWith(base + '/api/relay')))
+    for (const player of pair) await player.close()
     // A second roster on the exact same HTML. No engine build between games.
     const data = JSON.parse(fs.readFileSync('content/liga/game.json', 'utf8'))
     data.fighters = data.fighters.slice(0, 2)
@@ -107,6 +152,7 @@ async function test() {
     assert.equal(await p.locator('button.selected').getAttribute('aria-label'), 'Cómo jugar')
     await press(p, 'Contra CPU')
     assert.equal(await p.locator('.slot:not(:disabled)').count(), 2)
+    await p.screenshot({ path: '.qa/pack-row.png' })
     assert.equal(await p.locator('.slot[aria-pressed=true]').count(), 1)
     assert.equal(await p.locator('.preview.red .identity text').textContent(), '純 & Sol')
     await p.keyboard.press('ArrowUp')

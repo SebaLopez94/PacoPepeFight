@@ -1,6 +1,7 @@
 import { FightControls } from './input/fight-controls.ts'
 import { FightAnnouncements, menuAccent, rememberFocus } from './ui/accessibility.ts'
 import { loadGame, AssetStore } from './packs/assets.ts'
+import { host } from './core/host.ts'
 import { FighterPreviews } from './ui/previews.ts'
 import { actions, defaults, rules as R } from './core/content.ts'
 import type { Mode } from './core/content.ts'
@@ -654,6 +655,8 @@ function connect(id: string) {
 async function copyInvite() {
   if (!session?.peer.waiting) return
   const url = new URL(location.pathname + location.search, location.origin)
+  // A private site can recognise the guest before it serves the game.
+  if (host.seat) url.searchParams.set('seat', session.peer.id)
   url.hash = 'sala=' + session.peer.id
   try {
     await navigator.clipboard.writeText(url.href)

@@ -2007,3 +2007,19 @@ body.tactile.zoomed, .tactile.zoomed :is(#surface, #game, #touch:not([hidden])) 
     transition: none !important;
   }
 }
+
+/* A portable game with 2-4 fighters has a single row. Use its full width for the
+   portraits without changing keyboard positions or button ids. */
+.custom-game .roster:not(:has(> .slot:nth-child(5))) {
+  display: flex;
+  height: 260px;
+}
+.custom-game .roster:not(:has(> .slot:nth-child(5))):has(> .slot:nth-child(3):enabled) {
+  height: 185px;
+}
+.custom-game .roster:not(:has(> .slot:nth-child(5))) > .slot {
+  flex: 1 1 0%;
+}
+.custom-game .roster:not(:has(> .slot:nth-child(5))) > .slot:disabled {
+  display: none;
+}

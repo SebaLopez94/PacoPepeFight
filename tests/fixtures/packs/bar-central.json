@@ -1,0 +1,770 @@
+{
+  "schemaVersion": 2,
+  "engineVersion": "1",
+  "balanceVersion": 1,
+  "gameId": "bar-central",
+  "contentVersion": 1,
+  "online": true,
+  "title": "Los del Bar Central",
+  "accent": "#ffcf43",
+  "cover": "menu.webp",
+  "layouts": {
+    "spring-barrage-far-gwdwsdswdd": {
+      "idle": {
+        "frames": [0, 1, 0, 1],
+        "fps": 4,
+        "y": 12
+      },
+      "walk": {
+        "frames": [2, 1, 3, 0],
+        "fps": 12,
+        "y": 12
+      },
+      "low": {
+        "frames": [4],
+        "y": 12
+      },
+      "jump": {
+        "frames": [5],
+        "y": 12
+      },
+      "guard": {
+        "frames": [6],
+        "y": 12
+      },
+      "hurt": {
+        "frames": [7],
+        "y": 12
+      },
+      "ko": {
+        "frames": [8],
+        "y": 2
+      },
+      "victory": {
+        "frames": [9, 9, 10, 10],
+        "fps": 5,
+        "y": 12
+      },
+      "jab": {
+        "frames": [6, 11, 12, 11, 6, 6, 0],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "punch": {
+        "frames": [4, 4, 1, 11, 13, 11, 1, 1, 0],
+        "contactFrame": 4,
+        "y": 12
+      },
+      "kick": {
+        "frames": [14, 15, 14, 0],
+        "contactFrame": 1,
+        "y": 12
+      },
+      "heavy": {
+        "frames": [4, 4, 1, 14, 16, 14, 1, 1, 0],
+        "contactFrame": 4,
+        "y": 12
+      },
+      "grab": {
+        "frames": [2, 1, 17, 11, 3, 0],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "special": {
+        "frames": [11, 18, 19, 18, 0],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "dashAttack": {
+        "frames": [2, 4, 2, 20, 3, 11, 3, 0],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "uppercut": {
+        "frames": [4, 4, 4, 11, 21, 11, 1, 0],
+        "contactFrame": 4,
+        "y": 12
+      },
+      "ultimate": {
+        "frames": [6, 11, 22, 11, 6, 0],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "taunt": {
+        "frames": [0, 23, 0],
+        "contactFrame": 1,
+        "y": 12
+      },
+      "lowPunch": {
+        "frames": [4, 11, 12, 11, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "lowKick": {
+        "frames": [4, 14, 15, 14, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airPunch": {
+        "frames": [5, 11, 13, 11, 5],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airKick": {
+        "frames": [5, 14, 16, 14, 5],
+        "contactFrame": 2,
+        "y": 12
+      }
+    },
+    "bounce-barrage-far-dwdwsdsgdd": {
+      "idle": {
+        "frames": [0, 1, 1, 0],
+        "fps": 6,
+        "y": 12
+      },
+      "walk": {
+        "frames": [2, 1, 3, 0],
+        "fps": 11,
+        "y": 12
+      },
+      "low": {
+        "frames": [4],
+        "y": 12
+      },
+      "jump": {
+        "frames": [5],
+        "y": 12
+      },
+      "guard": {
+        "frames": [6],
+        "y": 12
+      },
+      "hurt": {
+        "frames": [7],
+        "y": 12
+      },
+      "ko": {
+        "frames": [8],
+        "y": 2
+      },
+      "victory": {
+        "frames": [9, 9, 10, 10],
+        "fps": 7,
+        "y": 12
+      },
+      "jab": {
+        "frames": [11, 12, 11, 0],
+        "contactFrame": 1,
+        "y": 12
+      },
+      "punch": {
+        "frames": [4, 4, 1, 11, 13, 11, 1, 1, 0],
+        "contactFrame": 4,
+        "y": 12
+      },
+      "kick": {
+        "frames": [14, 15, 14, 0],
+        "contactFrame": 1,
+        "y": 12
+      },
+      "heavy": {
+        "frames": [4, 4, 1, 14, 16, 14, 1, 1, 0],
+        "contactFrame": 4,
+        "y": 12
+      },
+      "grab": {
+        "frames": [2, 1, 17, 11, 3, 0],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "special": {
+        "frames": [11, 18, 19, 18, 0],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "dashAttack": {
+        "frames": [2, 4, 2, 20, 3, 11, 3, 0],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "uppercut": {
+        "frames": [6, 4, 11, 21, 11, 6, 6, 0],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "ultimate": {
+        "frames": [6, 11, 22, 11, 6, 0],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "taunt": {
+        "frames": [0, 23, 0],
+        "contactFrame": 1,
+        "y": 12
+      },
+      "lowPunch": {
+        "frames": [4, 11, 12, 11, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "lowKick": {
+        "frames": [4, 14, 15, 14, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airPunch": {
+        "frames": [5, 11, 13, 11, 5],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airKick": {
+        "frames": [5, 14, 16, 14, 5],
+        "contactFrame": 2,
+        "y": 12
+      }
+    },
+    "guard-rush-close-gggggggggd": {
+      "idle": {
+        "frames": [0, 1, 1, 0],
+        "fps": 4,
+        "y": 12
+      },
+      "walk": {
+        "frames": [2, 6, 3, 6],
+        "fps": 8,
+        "y": 12
+      },
+      "low": {
+        "frames": [4],
+        "y": 12
+      },
+      "jump": {
+        "frames": [5],
+        "y": 12
+      },
+      "guard": {
+        "frames": [6],
+        "y": 12
+      },
+      "hurt": {
+        "frames": [7],
+        "y": 12
+      },
+      "ko": {
+        "frames": [8],
+        "y": 2
+      },
+      "victory": {
+        "frames": [9, 9, 10, 10],
+        "fps": 5,
+        "y": 12
+      },
+      "jab": {
+        "frames": [6, 11, 12, 11, 6, 6, 6],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "punch": {
+        "frames": [6, 4, 11, 13, 11, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "kick": {
+        "frames": [6, 14, 15, 14, 6, 6, 6],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "heavy": {
+        "frames": [6, 4, 14, 16, 14, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "grab": {
+        "frames": [6, 4, 17, 11, 6, 6, 6],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "special": {
+        "frames": [6, 4, 18, 19, 3, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "dashAttack": {
+        "frames": [6, 4, 2, 20, 3, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "uppercut": {
+        "frames": [6, 4, 11, 21, 11, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "ultimate": {
+        "frames": [6, 4, 2, 22, 3, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "taunt": {
+        "frames": [6, 23, 0],
+        "contactFrame": 1,
+        "y": 12
+      },
+      "lowPunch": {
+        "frames": [4, 11, 12, 11, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "lowKick": {
+        "frames": [4, 14, 15, 14, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airPunch": {
+        "frames": [5, 11, 13, 11, 5],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airKick": {
+        "frames": [5, 14, 16, 14, 5],
+        "contactFrame": 2,
+        "y": 12
+      }
+    },
+    "guard-wave-far-gggggggggd": {
+      "idle": {
+        "frames": [0, 1, 1, 0],
+        "fps": 4,
+        "y": 12
+      },
+      "walk": {
+        "frames": [2, 6, 3, 6],
+        "fps": 8,
+        "y": 12
+      },
+      "low": {
+        "frames": [4],
+        "y": 12
+      },
+      "jump": {
+        "frames": [5],
+        "y": 12
+      },
+      "guard": {
+        "frames": [6],
+        "y": 12
+      },
+      "hurt": {
+        "frames": [7],
+        "y": 12
+      },
+      "ko": {
+        "frames": [8],
+        "y": 2
+      },
+      "victory": {
+        "frames": [9, 9, 10, 10],
+        "fps": 5,
+        "y": 12
+      },
+      "jab": {
+        "frames": [6, 11, 12, 11, 6, 6, 6],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "punch": {
+        "frames": [6, 4, 11, 13, 11, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "kick": {
+        "frames": [6, 14, 15, 14, 6, 6, 6],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "heavy": {
+        "frames": [6, 4, 14, 16, 14, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "grab": {
+        "frames": [6, 4, 17, 11, 6, 6, 6],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "special": {
+        "frames": [6, 11, 18, 19, 18, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "dashAttack": {
+        "frames": [6, 4, 2, 20, 3, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "uppercut": {
+        "frames": [6, 4, 11, 21, 11, 6, 6, 6],
+        "contactFrame": 3,
+        "y": 12
+      },
+      "ultimate": {
+        "frames": [6, 4, 18, 18, 22, 18, 6, 6, 6],
+        "contactFrame": 4,
+        "y": 12
+      },
+      "taunt": {
+        "frames": [6, 23, 0],
+        "contactFrame": 1,
+        "y": 12
+      },
+      "lowPunch": {
+        "frames": [4, 11, 12, 11, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "lowKick": {
+        "frames": [4, 14, 15, 14, 4],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airPunch": {
+        "frames": [5, 11, 13, 11, 5],
+        "contactFrame": 2,
+        "y": 12
+      },
+      "airKick": {
+        "frames": [5, 14, 16, 14, 5],
+        "contactFrame": 2,
+        "y": 12
+      }
+    }
+  },
+  "fighters": [
+    {
+      "id": "f0",
+      "identity": {
+        "name": "Marisa",
+        "shortName": "Marisa",
+        "title": "La que llega primero"
+      },
+      "appearance": {
+        "portrait": "face-0.webp",
+        "atlas": "fighter-0.webp",
+        "accent": "#ff5949",
+        "layout": "spring-barrage-far-gwdwsdswdd",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 14,
+            "color": "#ff5949"
+          },
+          {
+            "action": "ring",
+            "at": 6,
+            "duration": 12,
+            "color": "#ff5949"
+          },
+          {
+            "action": "spark",
+            "at": 12,
+            "duration": 10,
+            "color": "#ff5949"
+          }
+        ],
+        "projectile": "shot-0.webp"
+      },
+      "combat": {
+        "ability": "steps",
+        "ultimate": "barrage",
+        "passive": "Prisa",
+        "combo": "Tres paradas",
+        "payoff": "¡Llegué!",
+        "block": "¡Ni hablar!"
+      },
+      "dialogue": {
+        "intro": "Hoy no me voy sin ganar.",
+        "victory": "Apúntalo en mi cuenta.",
+        "defeat": "Estaba en fuera de juego.",
+        "taunts": [
+          "¿Quién paga esta ronda?",
+          "Anda, siéntate.",
+          "Eso no vale."
+        ],
+        "rivals": {
+          "f1": {
+            "opening": "¿Otra vez tú por aquí?",
+            "reply": "Alguien tenía que ganar."
+          },
+          "f2": {
+            "opening": "¿Vienes a perder o a mirar?",
+            "reply": "Vengo a cobrar lo de ayer."
+          },
+          "f3": {
+            "opening": "¿Hoy también vas a llorar?",
+            "reply": "Solo si me das lástima."
+          }
+        }
+      },
+      "attackNames": {
+        "jab": "Codazo",
+        "punch": "Espresso · Martillo",
+        "kick": "Espresso · Patada",
+        "heavy": "Espresso · Tijera",
+        "grab": "Espresso · Presa",
+        "special": "Café con hielo",
+        "dashAttack": "Espresso · Carga",
+        "uppercut": "Espresso · Gancho",
+        "ultimate": "Cuenta pendiente",
+        "taunt": "Espresso · Desafío"
+      }
+    },
+    {
+      "id": "f1",
+      "identity": {
+        "name": "Tomás",
+        "shortName": "Tomás",
+        "title": "El de las apuestas"
+      },
+      "appearance": {
+        "portrait": "face-1.webp",
+        "atlas": "fighter-1.webp",
+        "accent": "#1acbbf",
+        "layout": "bounce-barrage-far-dwdwsdsgdd",
+        "effects": [
+          {
+            "action": "spark",
+            "at": 0,
+            "duration": 14,
+            "color": "#1acbbf"
+          },
+          {
+            "action": "ring",
+            "at": 6,
+            "duration": 12,
+            "color": "#1acbbf"
+          },
+          {
+            "action": "spark",
+            "at": 12,
+            "duration": 10,
+            "color": "#1acbbf"
+          }
+        ],
+        "projectile": "shot-1.webp"
+      },
+      "combat": {
+        "ability": "interest",
+        "ultimate": "barrage",
+        "passive": "Multiplicador",
+        "combo": "Serie Voltio",
+        "payoff": "¡Voltio final!",
+        "block": "¡Barrera Voltio!"
+      },
+      "dialogue": {
+        "intro": "Hoy no me voy sin ganar.",
+        "victory": "Apúntalo en mi cuenta.",
+        "defeat": "Estaba en fuera de juego.",
+        "taunts": [
+          "¿Quién paga esta ronda?",
+          "Anda, siéntate.",
+          "Eso no vale."
+        ],
+        "rivals": {
+          "f0": {
+            "opening": "¿Otra vez tú por aquí?",
+            "reply": "Alguien tenía que ganar."
+          },
+          "f2": {
+            "opening": "¿Vienes a perder o a mirar?",
+            "reply": "Vengo a cobrar lo de ayer."
+          },
+          "f3": {
+            "opening": "¿Hoy también vas a llorar?",
+            "reply": "Solo si me das lástima."
+          }
+        }
+      },
+      "attackNames": {
+        "jab": "Voltio · Directo",
+        "punch": "Voltio · Martillo",
+        "kick": "Voltio · Patada",
+        "heavy": "Voltio · Tijera",
+        "grab": "Voltio · Presa",
+        "special": "Relámpago",
+        "dashAttack": "Voltio · Carga",
+        "uppercut": "Voltio · Gancho",
+        "ultimate": "Cuenta pendiente",
+        "taunt": "Voltio · Desafío"
+      }
+    },
+    {
+      "id": "f2",
+      "identity": {
+        "name": "Lola",
+        "shortName": "Lola",
+        "title": "La del rellano"
+      },
+      "appearance": {
+        "portrait": "face-2.webp",
+        "atlas": "fighter-2.webp",
+        "accent": "#9364ff",
+        "layout": "guard-rush-close-gggggggggd",
+        "effects": [
+          {
+            "action": "ring",
+            "at": 0,
+            "duration": 16,
+            "color": "#9364ff"
+          },
+          {
+            "action": "spark",
+            "at": 8,
+            "duration": 14,
+            "color": "#9364ff"
+          },
+          {
+            "action": "ring",
+            "at": 16,
+            "duration": 12,
+            "color": "#9364ff"
+          }
+        ]
+      },
+      "combat": {
+        "ability": "patience",
+        "ultimate": "rush",
+        "passive": "Sobrecarga",
+        "combo": "Serie Voltio",
+        "payoff": "¡Voltio final!",
+        "block": "¡Barrera Voltio!"
+      },
+      "dialogue": {
+        "intro": "Hoy no me voy sin ganar.",
+        "victory": "Apúntalo en mi cuenta.",
+        "defeat": "Estaba en fuera de juego.",
+        "taunts": [
+          "¿Quién paga esta ronda?",
+          "Anda, siéntate.",
+          "Eso no vale."
+        ],
+        "rivals": {
+          "f0": {
+            "opening": "¿Otra vez tú por aquí?",
+            "reply": "Alguien tenía que ganar."
+          },
+          "f1": {
+            "opening": "¿Vienes a perder o a mirar?",
+            "reply": "Vengo a cobrar lo de ayer."
+          },
+          "f3": {
+            "opening": "¿Hoy también vas a llorar?",
+            "reply": "Solo si me das lástima."
+          }
+        }
+      },
+      "attackNames": {
+        "jab": "Voltio · Directo",
+        "punch": "Voltio · Martillo",
+        "kick": "Voltio · Patada",
+        "heavy": "Voltio · Tijera",
+        "grab": "Voltio · Presa",
+        "special": "Palma fulminante",
+        "dashAttack": "Voltio · Carga",
+        "uppercut": "Voltio · Gancho",
+        "ultimate": "Cuenta pendiente",
+        "taunt": "Voltio · Desafío"
+      }
+    },
+    {
+      "id": "f3",
+      "identity": {
+        "name": "Nico",
+        "shortName": "Nico",
+        "title": "El árbitro"
+      },
+      "appearance": {
+        "portrait": "face-3.webp",
+        "atlas": "fighter-3.webp",
+        "accent": "#ffbf24",
+        "layout": "guard-wave-far-gggggggggd",
+        "effects": [
+          {
+            "action": "rain",
+            "at": 0,
+            "duration": 19,
+            "color": "#ffbf24"
+          },
+          {
+            "action": "ring",
+            "at": 11,
+            "duration": 17,
+            "color": "#ffbf24"
+          },
+          {
+            "action": "rain",
+            "at": 22,
+            "duration": 15,
+            "color": "#ffbf24"
+          }
+        ],
+        "projectile": "shot-3.webp"
+      },
+      "combat": {
+        "ability": "discipline",
+        "ultimate": "wave",
+        "passive": "Guardia activa",
+        "combo": "Serie Voltio",
+        "payoff": "¡Voltio final!",
+        "block": "¡Barrera Voltio!"
+      },
+      "dialogue": {
+        "intro": "Hoy no me voy sin ganar.",
+        "victory": "Apúntalo en mi cuenta.",
+        "defeat": "Estaba en fuera de juego.",
+        "taunts": [
+          "¿Quién paga esta ronda?",
+          "Anda, siéntate.",
+          "Eso no vale."
+        ],
+        "rivals": {
+          "f0": {
+            "opening": "¿Otra vez tú por aquí?",
+            "reply": "Alguien tenía que ganar."
+          },
+          "f1": {
+            "opening": "¿Vienes a perder o a mirar?",
+            "reply": "Vengo a cobrar lo de ayer."
+          },
+          "f2": {
+            "opening": "¿Hoy también vas a llorar?",
+            "reply": "Solo si me das lástima."
+          }
+        }
+      },
+      "attackNames": {
+        "jab": "Voltio · Directo",
+        "punch": "Voltio · Martillo",
+        "kick": "Voltio · Patada",
+        "heavy": "Voltio · Tijera",
+        "grab": "Voltio · Presa",
+        "special": "Relámpago",
+        "dashAttack": "Voltio · Carga",
+        "uppercut": "Voltio · Gancho",
+        "ultimate": "Cuenta pendiente",
+        "taunt": "Voltio · Desafío"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "image": "islantilla",
+      "music": "islantilla",
+      "background": "stage-0.webp",
+      "ambient": false,
+      "name": "Bar Central",
+      "place": "Bar Central",
+      "time": "Ocaso",
+      "line": "La penúltima se decide a golpes."
+    }
+  ]
+}

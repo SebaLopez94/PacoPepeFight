@@ -6,7 +6,7 @@ import type { AttackName, GamePack, SpriteSpec } from './pack-schema.ts'
 import type { Attack, Move, Profile } from '../core/content.ts'
 
 // The manifest uses gameplay terms. Existing action keys stay internal to the simulation.
-const names: Record<Attack, AttackName> = {
+export const attackNames: Record<Attack, AttackName> = {
   jab: 'jab',
   punch: 'punch',
   kick: 'kick',
@@ -59,7 +59,7 @@ const ultimates = (base: Move) => ({
 
 function compileClips(layout: SpriteSpec['clips']) {
   const clips = { ...layout }
-  for (const [action, name] of Object.entries(names)) {
+  for (const [action, name] of Object.entries(attackNames)) {
     if (action === name) continue
     clips[action] = layout[name]
     delete clips[name]
@@ -71,7 +71,7 @@ export function compileFighters(game: GamePack, moves: Record<Attack, Move>) {
   const sources: Record<string, string> = Object.create(null)
   const presets = ultimates(moves.super)
   const fighters = game.fighters.map((fighter): Profile => {
-    const { id, identity, appearance: art, combat, dialogue, attackNames } = fighter
+    const { id, identity, appearance: art, combat, dialogue, attackNames: named } = fighter
     const { ability, ultimate } = combat
     const kit = kits[ability]
     const { rig, portable } = kit
@@ -97,8 +97,8 @@ export function compileFighters(game: GamePack, moves: Record<Attack, Move>) {
 
     const attacks = {} as Profile['moves']
     const overrides = kit.overrides as Partial<Record<Attack, Partial<Move>>>
-    for (const action of Object.keys(names) as Attack[]) {
-      const name = attackNames[names[action]] ?? generic[action]
+    for (const action of Object.keys(attackNames) as Attack[]) {
+      const name = named[attackNames[action]] ?? generic[action]
       const base =
         action === 'super' && ultimate ? presets[ultimate] : { ...moves[action], ...overrides[action] }
       attacks[action] = { ...base, name }
