@@ -2,9 +2,16 @@
 const sharp = require('sharp')
 const assert = require('node:assert/strict')
 async function run() {
-  const { roster } = await import('../src/roster.ts')
-  const { tile } = await import('../src/sprites.ts')
-  const { arcadeCells, arcadeOffset, cel } = await import('../src/arcade.ts')
+  const { assetFiles } = await import('../scripts/asset-files.mjs')
+  const images = assetFiles('assets', '.webp')
+  function atlas(name) {
+    const file = images.get(name + '.webp')
+    assert.ok(file, 'Missing atlas ' + name)
+    return sharp('assets/' + file)
+  }
+  const { roster } = await import('../src/ui/roster.ts')
+  const { tile } = await import('../src/animation/sprites.ts')
+  const { arcadeCells, arcadeOffset, cel } = await import('../src/animation/arcade.ts')
   let checked = 0
   assert.equal(roster[0].rows, 8, 'Churumbel sheet height')
   const sheets = roster.map((f) => [f.colors, f.rows])
@@ -15,7 +22,7 @@ async function run() {
   for (const [colors, rows] of sheets) {
     let reference
     for (const name of colors) {
-      const { data, info } = await sharp('assets/' + name + '.webp')
+      const { data, info } = await atlas(name)
         .extractChannel('alpha')
         .raw()
         .toBuffer({ resolveWithObject: true })
@@ -107,7 +114,7 @@ async function run() {
       }
     }
   }
-  const air = await sharp('assets/airStrike.webp').extractChannel('alpha').raw().toBuffer()
+  const air = await atlas('airStrike').extractChannel('alpha').raw().toBuffer()
   assert.equal(air.length, tile * tile * 2 * roster.length)
   for (let i = 0; i < roster.length; i++) {
     let count = 0

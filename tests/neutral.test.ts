@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { atmosphere } from '../src/trip.ts'
-import { compilePack, parsePack } from '../src/packs.ts'
-import { Match } from '../src/combat.ts'
-import { defaults, input } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import type { Profile } from '../src/content.ts'
+import { atmosphere } from '../src/render/effects/trip.ts'
+import { compilePack, parsePack } from '../src/packs/packs.ts'
+import { Match } from '../src/combat/combat.ts'
+import { defaults, input } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import type { Profile } from '../src/core/content.ts'
 
 // Records the colors of the shared screen effect. A canvas made on the side is only
 // needed by the psychedelic tunnel and the bending screen.

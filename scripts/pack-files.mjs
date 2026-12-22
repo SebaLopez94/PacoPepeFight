@@ -1,10 +1,11 @@
 import limits from '../contracts/limits.json' with { type: 'json' }
 import { createRequire } from 'node:module'
-import { tile, atlasColumns } from '../src/sprites.ts'
+import { tile, atlasColumns } from '../src/animation/sprites.ts'
 import { join, relative, isAbsolute } from 'node:path'
 import { realpathSync, statSync, readFileSync } from 'node:fs'
-import { compilePack } from '../src/packs.ts'
+import { compilePack } from '../src/packs/packs.ts'
 import { readGameFile } from './manifest.mjs'
+import { assetFiles } from './asset-files.mjs'
 
 export async function packFiles(directory) {
   const root = realpathSync(directory)
@@ -18,6 +19,7 @@ export async function packFiles(directory) {
 
   const game = readGameFile(file(root, 'game.json'))
   const artwork = game.gameId === 'paco' ? realpathSync(new URL('../assets/', import.meta.url)) : root
+  const builtin = game.gameId === 'paco' ? assetFiles(artwork, '.webp') : undefined
   const { fighters, sources } = compilePack(game)
   const paths = new Set(Object.values(sources))
   const assets = new Map()
@@ -31,7 +33,9 @@ export async function packFiles(directory) {
   let preloadPixels = 0
   let total = 0
   for (const path of paths) {
-    const filename = file(artwork, path)
+    const resource = builtin ? builtin.get(path) : path
+    if (!resource) throw Error('Missing built-in artwork ' + path)
+    const filename = file(artwork, resource)
     const size = statSync(filename).size
     if (size > limits.imageBytes) throw Error('File too large ' + path)
     total += size

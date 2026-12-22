@@ -1,13 +1,13 @@
-import { readManifest, onlineScope } from '../src/assets.ts'
+import { readManifest, onlineScope } from '../src/packs/assets.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { compilePack, parsePack, packScope, sharedArt } from '../src/packs.ts'
-import { clipFrame } from '../src/atlas.ts'
-import { styles } from '../src/styles.ts'
-import { Match } from '../src/combat.ts'
-import { Selection, roster } from '../src/roster.ts'
-import { defaults, input, moves } from '../src/content.ts'
+import { compilePack, parsePack, packScope, sharedArt } from '../src/packs/packs.ts'
+import { clipFrame } from '../src/animation/atlas.ts'
+import { styles } from '../src/combat/styles.ts'
+import { Match } from '../src/combat/combat.ts'
+import { Selection, roster } from '../src/ui/roster.ts'
+import { defaults, input, moves } from '../src/core/content.ts'
 import schema from '../contracts/game.schema.json' with { type: 'json' }
 import kits from '../contracts/kits.json' with { type: 'json' }
 

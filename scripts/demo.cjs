@@ -306,7 +306,7 @@ async function factory() {
 
 async function main() {
   const { formatManifest } = await import('./manifest.mjs')
-  const { parsePack } = await import('../src/pack-schema.ts')
+  const { parsePack } = await import('../src/packs/pack-schema.ts')
   await factory()
   const fighters = []
   for (const [i, name] of names.entries()) {

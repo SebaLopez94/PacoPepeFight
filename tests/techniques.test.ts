@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch, startDuel, frames, deliverRemaining } from './helpers/duel.ts'
-import { input, rules as R } from '../src/content.ts'
-import type { Button, Input } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { encode, Rollback } from '../src/rollback.ts'
-import { chargeReady, maxCharge } from '../src/techniques.ts'
+import { input, rules as R } from '../src/core/content.ts'
+import type { Button, Input } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { encode, Rollback } from '../src/online/rollback.ts'
+import { chargeReady, maxCharge } from '../src/combat/techniques.ts'
 const none = input()
 const tap = (...keys: Button[]) => input(keys, keys)
 const upper = input(['down'], ['special'])
@@ -175,7 +175,7 @@ test('Breaker clears a real juggle only on hit two with 50 energy, including del
   }
 })
 test('Closing camera eases in near timeout and gives both fighters room at long range', async () => {
-  const { ImpactFX } = await import('../src/impact.ts')
+  const { ImpactFX } = await import('../src/render/effects/impact.ts')
   const m = duel()
   const fx = new ImpactFX()
   const follow = (cinematic = true) => fx.tick(m, () => 'idle', false, cinematic)

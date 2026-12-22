@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { compilePack, parsePack } from '../src/packs.ts'
-import { defaults, input } from '../src/content.ts'
-import { Match } from '../src/combat.ts'
+import { compilePack, parsePack } from '../src/packs/packs.ts'
+import { defaults, input } from '../src/core/content.ts'
+import { Match } from '../src/combat/combat.ts'
 import kits from '../contracts/kits.json' with { type: 'json' }
 import schema from '../contracts/game.schema.json' with { type: 'json' }
 

@@ -1,10 +1,13 @@
 // Each module keeps its own scope. An import map also works directly from file://.
 import { stripTypeScriptTypes } from 'node:module'
 import { createHash } from 'node:crypto'
-import { sharedArt } from '../src/packs.ts'
+import { sharedArt } from '../src/packs/packs.ts'
+import { arenas, classicRoster } from '../src/core/content.ts'
 import schema from '../contracts/game.schema.json' with { type: 'json' }
 import { packFiles } from './pack-files.mjs'
-import { mkdirSync, copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { assetFiles } from './asset-files.mjs'
+import { posix, sep } from 'node:path'
+import { mkdirSync, copyFileSync, readFileSync, globSync, writeFileSync } from 'node:fs'
 const inline = (mime, data) => 'data:' + mime + ';base64,' + Buffer.from(data).toString('base64')
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const folder = process.argv[2]
@@ -12,12 +15,15 @@ const files = folder ? await packFiles(folder) : undefined
 const pack = files?.game.gameId === 'paco' ? undefined : files?.game
 function modules(classic) {
   const imports = {}
-  for (const name of readdirSync('src').filter((n) => n.endsWith('.ts'))) {
+  for (const file of globSync('**/*.ts', { cwd: 'src' })) {
+    const name = file.replaceAll(sep, '/')
+    const dir = posix.dirname(name)
     const source = readFileSync('src/' + name, 'utf8')
-      .replaceAll("from './", "from 'game/")
+      .replace(/from ['"](\.\.?\/[^'"]+\.ts)['"]/g, (_, spec) => "from 'game/" + posix.join(dir, spec) + "'")
       .replace(
-        /import (\w+) from '\.\.\/([^']+\.json)' with \{ type: 'json' \}/g,
-        (_, binding, path) => {
+        /import (\w+) from '(\.\.?\/[^']+\.json)' with \{ type: 'json' \}/g,
+        (_, binding, spec) => {
+          const path = posix.join('src', dir, spec)
           const value = JSON.parse(readFileSync(path, 'utf8'))
           if (!classic && path === 'content/paco/game.json') value.fighters = null
           return 'const ' + binding + '=' + JSON.stringify(value) + ';'
@@ -33,14 +39,14 @@ const graphics = new Map()
 const assets = {},
   remote = {}
 mkdirSync('dist/play/shared', { recursive: true })
-for (const name of readdirSync('assets').filter((n) => n.endsWith('.webp'))) {
-  const id = name.split('.')[0]
+for (const [name, path] of assetFiles('assets', '.webp')) {
+  const id = name.slice(0, -5)
   if (shared.has(id)) {
-    copyFileSync('assets/' + name, 'dist/play/shared/' + name)
+    copyFileSync('assets/' + path, 'dist/play/shared/' + name)
     remote[id] = '/play/shared/' + name
   }
   if (bundled && !bundled.has(id)) continue
-  const bytes = readFileSync('assets/' + name)
+  const bytes = readFileSync('assets/' + path)
   assets[id] = inline('image/webp', bytes)
   if (!pack) graphics.set(id, bytes)
 }
@@ -50,8 +56,8 @@ if (pack)
   }
 // Store only the signed PCM payload. Playback needs no network or async codec startup.
 const samples = {}
-for (const name of readdirSync('assets/audio').filter((n) => n.endsWith('.wav'))) {
-  const wav = readFileSync('assets/audio/' + name)
+for (const [name, path] of assetFiles('assets/audio', '.wav')) {
+  const wav = readFileSync('assets/audio/' + path)
   if (
     wav.toString('ascii', 8, 16) !== 'WAVEfmt ' ||
     wav.readUInt32LE(16) !== 16 ||
@@ -67,11 +73,11 @@ for (const name of readdirSync('assets/audio').filter((n) => n.endsWith('.wav'))
 }
 const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
 function template(mode, manifest) {
-  return readFileSync('src/template.html', 'utf8')
+  return readFileSync('src/ui/template.html', 'utf8')
     .replace('/* VERSION */', version)
     .replace('/* AUDIO */', () => json(samples))
     .replace('/* CREDITS */', () => readFileSync('assets/audio/CREDITS.md', 'utf8'))
-    .replace('/* STYLE */', () => readFileSync('src/game.css', 'utf8'))
+    .replace('/* STYLE */', () => readFileSync('src/ui/game.css', 'utf8'))
     .replace('/* IMPORTS */', () => json({ imports: modules(mode === 'embedded' && !manifest) }))
     .replace('/* MODE */', mode)
     .replace('/* PACK */', () => (manifest ? json(manifest) : ''))
@@ -84,6 +90,22 @@ function render(base, images) {
 // needs the lengths, in order, to slice each Blob without re-encoding it.
 function writeBundles(graphics) {
   mkdirSync('dist/art', { recursive: true })
+  // Keep the menu independent of combat. An alternate palette is only
+  // needed for a mirror match, so it has its own cache entry.
+  const groups = new Map([
+    ['cover', 'menu'],
+    ['coverWide', 'menu'],
+  ])
+  for (const stage of arenas) {
+    groups.set(stage.image, 'stages')
+    groups.set(stage.image + 'Wide', 'stages')
+  }
+  for (const fighter of classicRoster) {
+    groups.set(fighter.portrait, 'menu')
+    for (const key of fighter.colors) groups.set(key, key)
+    groups.set('arcade_' + fighter.rig, fighter.colors[0])
+  }
+  const groupOf = (id) => groups.get(id) ?? 'combat'
   const bundles = []
   let parts = [],
     size = 0
@@ -92,12 +114,17 @@ function writeBundles(graphics) {
     const hash = createHash('sha256').update(data).digest('hex').slice(0, 20)
     const url = '/art/' + hash + '.bin'
     writeFileSync('dist' + url, data)
-    bundles.push({ url, images: parts.map(([id, bytes]) => [id, bytes.length]) })
+    bundles.push({
+      url,
+      group: groupOf(parts[0][0]),
+      images: parts.map(([id, bytes]) => [id, bytes.length]),
+    })
     parts = []
     size = 0
   }
-  for (const [id, bytes] of graphics) {
-    if (size && size + bytes.length > 4 * 1024 * 1024) flush()
+  const sorted = [...graphics].sort(([a], [b]) => groupOf(a).localeCompare(groupOf(b)))
+  for (const [id, bytes] of sorted) {
+    if (size && (groupOf(parts[0][0]) !== groupOf(id) || size + bytes.length > 4 * 1024 * 1024)) flush()
     parts.push([id, bytes])
     size += bytes.length
   }

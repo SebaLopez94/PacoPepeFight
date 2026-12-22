@@ -3,9 +3,9 @@ const sharp = require('sharp')
 const size = 224
 const packSeba = () => packFighter(['seba0','seba1','seba2','seba3','seba6'],'seba','sebaJade')
 async function cabaret() {
-  await sharp('art/bangkok.png').resize(960, 540).webp({ quality: 92 }).toFile('assets/bangkok.webp')
+  await sharp('art/fighters/lazaro/bangkok.png').resize(960, 540).webp({ quality: 92 }).toFile('assets/fighters/lazaro/bangkok.webp')
   // Register each pose on the supporting boot, including the extended kick.
-  const source = sharp('art/cabaret.png').ensureAlpha()
+  const source = sharp('art/fighters/lazaro/cabaret.png').ensureAlpha()
   const pieces = []
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 3; col++) {
@@ -25,7 +25,7 @@ async function cabaret() {
     }
   }
   await sharp({create: { width: size * 3, height: size * 2, channels: 4, background: '#00000000' }})
-    .composite(pieces).webp({quality: 97}).toFile('assets/cabaret.webp')
+    .composite(pieces).webp({quality: 97}).toFile('assets/fighters/lazaro/cabaret.webp')
 }
 function recolor(data, info, primary, heads) {
   const aj = primary === 'aj' || primary === 'ajBed'
@@ -131,8 +131,8 @@ function recolor(data, info, primary, heads) {
 // One whole airborne strike per fighter. Register the knuckle at (186,111)
 // so the contact stays within the 46px aerial hitbox in either direction.
 async function airStrikes() {
-  const { roster } = await import('../src/roster.ts')
-  const sheet = sharp('art/airStrike.png').ensureAlpha()
+  const { roster } = await import('../src/ui/roster.ts')
+  const sheet = sharp('art/shared/airStrike.png').ensureAlpha()
   const fistX = [345,742,1133,1537,1920,330,734,1132,1536,1927]
   const fistY = [134,131,129,130,141,503,501,508,506,513]
   const layers = []
@@ -158,7 +158,14 @@ async function airStrikes() {
     }
   }
   await sharp({create:{width:size*2,height:size*roster.length,channels:4,background:'#00000000'}})
-    .composite(layers).webp({lossless:true}).toFile('assets/airStrike.webp')
+    .composite(layers).webp({lossless:true}).toFile('assets/shared/airStrike.webp')
+}
+
+function packPortrait(id, width = 256, quality = 95) {
+  return sharp(`art/fighters/${id}/${id}4.png`)
+    .resize(width)
+    .webp({ quality })
+    .toFile(`assets/fighters/${id}/${id}Portrait.webp`)
 }
 
 async function pack() {
@@ -172,69 +179,66 @@ async function pack() {
   }
   if (process.argv.includes('--seba')) return packSeba()
   if (process.argv.includes('--fede') || process.argv.length === 2) {
-    await sharp('art/fede4.png').resize(384).webp({ quality: 96 }).toFile('assets/fedePortrait.webp')
+    await packPortrait('fede', 384, 96)
     await packFighter(['fede0', 'fede1', 'fede2', 'fede3'], 'fede', 'fedeViolet')
     if (process.argv.includes('--fede')) return
   }
   if (process.argv.includes('--paco') || process.argv.length === 2) {
-    await sharp('art/paco4.png').resize(256).webp({ quality: 95 }).toFile('assets/pacoPortrait.webp')
+    await packPortrait('paco')
     await packFighter(['paco0', 'paco1', 'paco2', 'paco3'], 'paco', 'pacoPlum')
     if (process.argv.includes('--paco')) {
-      await sharp('art/cover.png').webp({ quality: 94 }).toFile('assets/cover.webp')
+      await sharp('art/ui/cover.png').webp({ quality: 94 }).toFile('assets/ui/cover.webp')
       return
     }
   }
   if (process.argv.includes('--emilio') || process.argv.length === 2) {
-    await sharp('art/emilio4.png').resize(256).webp({ quality: 95 }).toFile('assets/emilioPortrait.webp')
+    await packPortrait('emilio')
     await packFighter(['emilio0', 'emilio1', 'emilio2', 'emilio3'], 'emilio', 'emilioRed')
     if (process.argv.includes('--emilio')) return
   }
   if (process.argv.includes('--juan') || process.argv.length === 2) {
-    await sharp('art/juan4.png').resize(256).webp({ quality: 95 }).toFile('assets/juanPortrait.webp')
+    await packPortrait('juan')
     await packFighter(['juan0', 'juan1', 'juan2', 'juan3', 'juan5'], 'juan', 'juanBlue')
     if (process.argv.includes('--juan')) return
   }
   if (process.argv.includes('--churumbel') || process.argv.length === 2) {
-    await sharp('art/churumbel4.png')
-      .resize(256)
-      .webp({ quality: 95 })
-      .toFile('assets/churumbelPortrait.webp')
+    await packPortrait('churumbel')
     await packFighter(
       ['churumbel0', 'churumbel1', 'churumbel2', 'churumbel3'],
       'churumbel',
       'churumbelRuby',
     )
     if (process.argv.includes('--churumbel')) {
-      await sharp('art/cover.png').webp({ quality: 94 }).toFile('assets/cover.webp')
+      await sharp('art/ui/cover.png').webp({ quality: 94 }).toFile('assets/ui/cover.webp')
       return
     }
   }
   if (process.argv.includes('--lazaro') || process.argv.length === 2) {
     await cabaret()
-    await sharp('art/lazaro4.png').resize(256).webp({ quality: 95 }).toFile('assets/lazaroPortrait.webp')
+    await packPortrait('lazaro')
     await packFighter(['lazaro0', 'lazaro1', 'lazaro2', 'lazaro3'], 'lazaro', 'lazaroViolet')
     if (process.argv.includes('--lazaro')) return
   }
   if (process.argv.includes('--bed')) return packBed()
   if (!process.argv.includes('--pilar')) {
-    await sharp('art/coca4.png').resize(256).webp({ quality: 95 }).toFile('assets/cocaPortrait.webp')
+    await packPortrait('coca')
     await packFighter(['coca0', 'coca1', 'coca2', 'coca3'], 'coca', 'cocaCoral')
     if (process.argv.includes('--coca')) return
   }
-  await sharp('art/pilar4.png').resize(256).webp({ quality: 95 }).toFile('assets/pilarPortrait.webp')
+  await packPortrait('pilar')
   await packFighter(['pilar0', 'pilar1', 'pilar2', 'pilar3'], 'pilar', 'pilarMint')
   if (process.argv.includes('--pilar')) return
-  for (const name of ['bar', 'cover', 'islantilla', 'colombinas']) {
+  for (const name of ['stages/bar/bar', 'ui/cover', 'stages/islantilla/islantilla', 'stages/colombinas/colombinas']) {
     await sharp('art/' + name + '.png')
       .webp({ quality: 94 })
       .toFile('assets/' + name + '.webp')
   }
-  await sharp('art/aj4.png').resize(256).webp({ quality: 95 }).toFile('assets/ajPortrait.webp')
+  await packPortrait('aj')
   await packFighter(['aj0', 'aj1', 'aj2', 'aj3'], 'aj', 'ajPurple')
   await packBed()
-  await sharp('art/seba4.png').resize(256).webp({ quality: 95 }).toFile('assets/sebaPortrait.webp')
+  await packPortrait('seba')
   await packSeba()
-  const { data, info } = await sharp('art/seba5.png')
+  const { data, info } = await sharp('art/fighters/seba/seba5.png')
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
@@ -245,7 +249,7 @@ async function pack() {
     .resize(88)
     .png({ palette: true, colours: 48 })
     .toBuffer()
-    .then((buffer) => sharp(buffer).webp({ lossless: true }).toFile('assets/broker.webp'))
+    .then((buffer) => sharp(buffer).webp({ lossless: true }).toFile('assets/fighters/seba/broker.webp'))
 }
 const packBed = () => packFighter(['ajBridge', 'ajSneeze'], 'ajBed', 'ajBedPurple')
 // Indigo highlights in Seba's haori overlap the looser key used for AJ.
@@ -335,6 +339,7 @@ async function packFighter(sheets, primary, alternate) {
   const churumbel = primary === 'churumbel'
   const lazaro = primary === 'lazaro'
   const bed = primary === 'ajBed'
+  const folder = 'fighters/' + (bed ? 'aj' : primary)
   const aj = primary === 'aj' || bed
   const coca = primary === 'coca'
   const seba = primary === 'seba'
@@ -342,7 +347,7 @@ async function packFighter(sheets, primary, alternate) {
   const layers = []
   for (const [sheet, name] of sheets.entries()) {
     // Decode each sheet once, then crop the six non-overlapping cells from raw pixels.
-    const source = await sharp('art/' + name + '.png')
+    const source = await sharp(`art/${folder}/${name}.png`)
       .ensureAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true })
@@ -524,11 +529,11 @@ async function packFighter(sheets, primary, alternate) {
     .toBuffer()
   await sharp(atlas)
     .webp({ lossless: true })
-    .toFile('assets/' + primary + '.webp')
+    .toFile(`assets/${folder}/${primary}.webp`)
   const { data, info } = await sharp(atlas).raw().toBuffer({ resolveWithObject: true })
   recolor(data, info, primary, heads)
   await sharp(data, { raw: info })
     .webp({ lossless: true })
-    .toFile('assets/' + alternate + '.webp')
+    .toFile(`assets/${folder}/${alternate}.webp`)
 }
 pack()

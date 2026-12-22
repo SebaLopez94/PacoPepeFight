@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { input, defaults, churumbel, rules } from '../src/content.ts'
-import type { Button } from '../src/content.ts'
-import { paco, patentBonus } from '../src/paco.ts'
-import { inflict, styles } from '../src/styles.ts'
-import { sprite } from '../src/animation.ts'
+import { Match } from '../src/combat/combat.ts'
+import { input, defaults, churumbel, rules } from '../src/core/content.ts'
+import type { Button } from '../src/core/content.ts'
+import { paco, patentBonus } from '../src/fighters/paco.ts'
+import { inflict, styles } from '../src/combat/styles.ts'
+import { sprite } from '../src/animation/animation.ts'
 
 test('Patente counts different devices only on clean contact and starts again after the third', () => {
   const m = playingMatch([paco, churumbel])

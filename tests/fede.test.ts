@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { defaults, input, churumbel, rules } from '../src/content.ts'
-import { chamuyo, fede } from '../src/fede.ts'
-import { sprite } from '../src/animation.ts'
-import { inflict, styles } from '../src/styles.ts'
+import { Match } from '../src/combat/combat.ts'
+import { defaults, input, churumbel, rules } from '../src/core/content.ts'
+import { chamuyo, fede } from '../src/fighters/fede.ts'
+import { sprite } from '../src/animation/animation.ts'
+import { inflict, styles } from '../src/combat/styles.ts'
 
 const idle = input()
 function duel(gap: number) {

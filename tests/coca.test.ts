@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch, frames } from './helpers/duel.ts'
-import { input, churumbel, rules } from '../src/content.ts'
-import { coca } from '../src/coca.ts'
+import { input, churumbel, rules } from '../src/core/content.ts'
+import { coca } from '../src/fighters/coca.ts'
 
 test('Coca rests after one second and gains 10 energy per second until moving', () => {
   const m = playingMatch([coca, churumbel])

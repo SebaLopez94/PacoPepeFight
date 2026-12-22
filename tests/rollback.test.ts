@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { input, defaults } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { encode, Rollback, predictionLimit } from '../src/rollback.ts'
+import { Match } from '../src/combat/combat.ts'
+import { input, defaults } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { encode, Rollback, predictionLimit } from '../src/online/rollback.ts'
 
 test('two delayed peers agree with offline simulation, including effects and score', () => {
   for (let pair = 0; pair < roster.length; pair += 2) {

@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch, frames } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { input, defaults, rules } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { seba } from '../src/seba.ts'
-import { pilar } from '../src/pilar.ts'
+import { Match } from '../src/combat/combat.ts'
+import { input, defaults, rules } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { seba } from '../src/fighters/seba.ts'
+import { pilar } from '../src/fighters/pilar.ts'
 
 const taunt = input([], ['taunt'])
 test('every pairing has distinct dialogue, followed by six personal lines per fighter', () => {

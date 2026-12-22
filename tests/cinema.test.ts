@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { input, defaults, rules, churumbel } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
+import { Match } from '../src/combat/combat.ts'
+import { input, defaults, rules, churumbel } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
 
 function duel(index: number, side: number, hp: number, distance = 72) {
   const fighters = [churumbel, churumbel]

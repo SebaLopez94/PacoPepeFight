@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch, startDuel } from './helpers/duel.ts'
-import { input, churumbel, rules } from '../src/content.ts'
-import { interest, seba, sideB } from '../src/seba.ts'
+import { input, churumbel, rules } from '../src/core/content.ts'
+import { interest, seba, sideB } from '../src/fighters/seba.ts'
 
 function duel() {
   return startDuel({ left: 150, gap: 140, fighters: [seba, churumbel] })

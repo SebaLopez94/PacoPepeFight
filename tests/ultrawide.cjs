@@ -54,7 +54,7 @@ async function run() {
     await check(1920, 800, 'resume')
     await check(2560, 720, 'superwide')
     await p.evaluate(async () => {
-      const { Street } = await import('game/street.ts')
+      const { Street } = await import('game/render/stages/street.ts')
       const draw = Street.prototype.draw
       window.streetDraws = 0
       Street.prototype.draw = function (...args) {
@@ -73,8 +73,8 @@ async function run() {
 
     // Let each venue run through two full shuffles without waiting on the wall clock.
     const events = await p.evaluate(async () => {
-      const { Street, scenery } = await import('game/street.ts')
-      const { arenas } = await import('game/content.ts')
+      const { Street, scenery } = await import('game/render/stages/street.ts')
+      const { arenas } = await import('game/core/content.ts')
       const atlas = new Image()
       atlas.src = JSON.parse(document.getElementById('assets').textContent).street
       await atlas.decode()

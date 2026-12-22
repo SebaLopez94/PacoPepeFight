@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { defaults, input } from '../src/content.ts'
-import { FightControls } from '../src/fight-controls.ts'
-import { Controllers } from '../src/gamepads.ts'
-import { Session } from '../src/online.ts'
-import { encode, predictionLimit } from '../src/rollback.ts'
-import { Selection } from '../src/roster.ts'
+import { defaults, input } from '../src/core/content.ts'
+import { FightControls } from '../src/input/fight-controls.ts'
+import { Controllers } from '../src/input/gamepads.ts'
+import { Session } from '../src/online/online.ts'
+import { encode, predictionLimit } from '../src/online/rollback.ts'
+import { Selection } from '../src/ui/roster.ts'
 
 test('a guest tap during a prediction stall is sent once on the next available frame', () => {
   const settings = defaults()

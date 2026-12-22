@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, deliverRemaining } from './helpers/duel.ts'
-import { input, rules as R } from '../src/content.ts'
-import { FixedClock, FrameMeter } from '../src/timing.ts'
-import { Camera, Presentation } from '../src/presentation.ts'
-import { Rollback, encode } from '../src/rollback.ts'
+import { input, rules as R } from '../src/core/content.ts'
+import { FixedClock, FrameMeter } from '../src/core/timing.ts'
+import { Camera, Presentation } from '../src/render/presentation.ts'
+import { Rollback, encode } from '../src/online/rollback.ts'
 
 const rates = [60, 120, 144, 165]
 

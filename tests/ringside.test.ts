@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/combat.ts'
-import { defaults, input, arenas, rules } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { ComboReadout, blockLine, comboLine, loserLine, roundLine, side } from '../src/ringside.ts'
+import { Match } from '../src/combat/combat.ts'
+import { defaults, input, arenas, rules } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { ComboReadout, blockLine, comboLine, loserLine, roundLine, side } from '../src/render/ringside.ts'
 
 test('the combo readout survives recovery, expires on game ticks and clears on a new hit', () => {
   const match = new Match('training', defaults())

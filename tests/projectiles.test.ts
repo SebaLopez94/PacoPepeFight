@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { churumbel, input, rules } from '../src/content.ts'
-import { aj } from '../src/aj.ts'
-import { seba } from '../src/seba.ts'
-import { pilar } from '../src/pilar.ts'
-import { lazaro } from '../src/lazaro.ts'
+import { churumbel, input, rules } from '../src/core/content.ts'
+import { aj } from '../src/fighters/aj.ts'
+import { seba } from '../src/fighters/seba.ts'
+import { pilar } from '../src/fighters/pilar.ts'
+import { lazaro } from '../src/fighters/lazaro.ts'
 import { startDuel } from './helpers/duel.ts'
 
 // Ticks from the command to the damage check at each tested distance.

@@ -4,7 +4,7 @@ const fighterTest = require('./helpers/fighter.cjs')
 fighterTest('pilar', async ({ p, button, key, shot, label, mirror }) => {
   // Wait for the simulated fighter to recover, even when Chrome drops frames.
   await p.evaluate(async () => {
-    const { Match } = await import('game/combat.ts')
+    const { Match } = await import('game/combat/combat.ts')
     const step = Match.prototype.step
     Match.prototype.step = function (...args) {
       const result = step.apply(this, args)

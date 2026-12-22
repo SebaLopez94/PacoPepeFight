@@ -81,8 +81,8 @@ const proportions = [
   0.98, 0.87, 0.99, 0.99, 0.83, 1.06, 0.78, 0.68, 0.68, 0.59, 0.78, 0.79, 0.97, 0.92, 0.78, 1, 1, 1,
   1.01, 0.97, 0.91, 0.98, 0.94, 0.77, 1.1, 0.73, 0.91,
 ]
-async function sheet(id) {
-  const { data, info } = await sharp('art/arcade-' + id + '.png')
+async function sheet(id, folder = 'shared') {
+  const { data, info } = await sharp(`art/${folder}/arcade-${id}.png`)
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
@@ -91,13 +91,13 @@ async function sheet(id) {
   return ordered.map((part) => ({ part, labels, info, data }))
 }
 module.exports = async function arcade(recolor) {
-  const { roster } = await import('../src/roster.ts')
+  const { roster } = await import('../src/ui/roster.ts')
   const extras = await Promise.all([0, 1, 2, 3].map((i) => sheet('extra' + i)))
   const transitions = await Promise.all([0, 1].map((i) => sheet('ease' + i)))
   const throws = await Promise.all([0, 1].map((i) => sheet('grip' + i)))
   for (const [index, profile] of roster.entries()) {
     const id = profile.id
-    const ordered = await sheet(id)
+    const ordered = await sheet(id, 'fighters/' + id)
     const half = Math.floor(index / 5),
       start = (index % 5) * 5
     for (const k of [half, half + 2]) ordered.push(...extras[k].slice(start, start + 5))
@@ -173,6 +173,6 @@ module.exports = async function arcade(recolor) {
     })
       .composite(layers)
       .webp({ quality: 94, alphaQuality: 100, effort: 5 })
-      .toFile('assets/arcade_' + id + '.webp')
+      .toFile(`assets/fighters/${id}/arcade_${id}.webp`)
   }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { TouchCamera } from '../src/presentation.ts'
-import { viewport } from '../src/viewport.ts'
+import { TouchCamera } from '../src/render/presentation.ts'
+import { viewport } from '../src/ui/viewport.ts'
 
 test('landscape uses the full height and portrait menus use the narrow stage', () => {
   for (const [w, h] of [

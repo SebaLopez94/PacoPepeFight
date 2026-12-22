@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, finishHitstop } from './helpers/duel.ts'
-import { input, rules } from '../src/content.ts'
-import type { Button } from '../src/content.ts'
-import { Controllers } from '../src/gamepads.ts'
+import { input, rules } from '../src/core/content.ts'
+import type { Button } from '../src/core/content.ts'
+import { Controllers } from '../src/input/gamepads.ts'
 
 const idle = [input(), input()]
 function duel(distance = 60) {

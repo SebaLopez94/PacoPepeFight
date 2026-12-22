@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { defaults, input, rules, churumbel } from '../src/content.ts'
-import type { Profile } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { comboButtons, inflict } from '../src/styles.ts'
-import { transitionTicks, Venue } from '../src/venue.ts'
-import { Rollback, encode } from '../src/rollback.ts'
+import { Match } from '../src/combat/combat.ts'
+import { defaults, input, rules, churumbel } from '../src/core/content.ts'
+import type { Profile } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { comboButtons, inflict } from '../src/combat/styles.ts'
+import { transitionTicks, Venue } from '../src/render/stages/venue.ts'
+import { Rollback, encode } from '../src/online/rollback.ts'
 
 const idle = input()
 function duel(f: Profile, side: number) {

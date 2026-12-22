@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, frames } from './helpers/duel.ts'
-import { input, moves, churumbel, rules } from '../src/content.ts'
-import { aj, pedometer, sneezeCel } from '../src/aj.ts'
+import { input, moves, churumbel, rules } from '../src/core/content.ts'
+import { aj, pedometer, sneezeCel } from '../src/fighters/aj.ts'
 
 function duel(distance = 120) {
   return startDuel({ left: 110, gap: distance, fighters: [aj, churumbel] })

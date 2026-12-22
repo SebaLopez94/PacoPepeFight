@@ -150,10 +150,10 @@ async function test() {
       // Exercise the real renderer with only the exported graphics. A preset
       // must never need the original game's portraits or cinematic sheets.
       const exercised = await p.evaluate(async () => {
-        const { AssetStore, loadGame } = await import('game/assets.ts')
-        const { Match } = await import('game/combat.ts')
-        const { Renderer } = await import('game/renderer.ts')
-        const { defaults, input, palette } = await import('game/content.ts')
+        const { AssetStore, loadGame } = await import('game/packs/assets.ts')
+        const { Match } = await import('game/combat/combat.ts')
+        const { Renderer } = await import('game/render/renderer.ts')
+        const { defaults, input, palette } = await import('game/core/content.ts')
         const game = await loadGame()
         const store = new AssetStore(game)
         await store.preload()

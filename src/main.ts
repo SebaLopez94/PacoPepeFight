@@ -1,27 +1,27 @@
-import { FightControls } from './fight-controls.ts'
-import { FightAnnouncements, menuAccent, rememberFocus } from './accessibility.ts'
-import { loadGame, AssetStore } from './assets.ts'
-import { FighterPreviews } from './previews.ts'
-import { actions, defaults, rules as R } from './content.ts'
-import type { Mode } from './content.ts'
-import { Controllers, browserPads, padLabels } from './gamepads.ts'
-import { TouchControls, touchLabels } from './touch.ts'
-import { Selection, updateSelection } from './roster.ts'
-import type { Direction } from './roster.ts'
-import { Match } from './combat.ts'
-import { Renderer } from './renderer.ts'
-import { Sound } from './audio.ts'
-import { readSettings, saveSettings, keyName } from './preferences.ts'
-import { pixel, logo, icon, configureBrand, escapeText } from './lettering.ts'
-import { Session } from './online.ts'
-import { cleanCode, entrance, bindNetworkStatus, onlineHud, roomScreen, roomCode } from './lobby.ts'
-import { FixedClock, FrameMeter } from './timing.ts'
-import type { Choice, Page } from './menu.ts'
-import { option, menuButtons, layer as menuLayer, pageHints } from './menu.ts'
-import { settingsScreen, keyboardScreen, assignKey, keysIndex, settingNames } from './settings-menu.ts'
-import { padGuide, guideScreen, comboLabels } from './guide.ts'
-import { selectScreen, stageScreen, fighters, victoryScreen, pauseQuip } from './match-screens.ts'
-import { viewport } from './viewport.ts'
+import { FightControls } from './input/fight-controls.ts'
+import { FightAnnouncements, menuAccent, rememberFocus } from './ui/accessibility.ts'
+import { loadGame, AssetStore } from './packs/assets.ts'
+import { FighterPreviews } from './ui/previews.ts'
+import { actions, defaults, rules as R } from './core/content.ts'
+import type { Mode } from './core/content.ts'
+import { Controllers, browserPads, padLabels } from './input/gamepads.ts'
+import { TouchControls, touchLabels } from './input/touch.ts'
+import { Selection, updateSelection } from './ui/roster.ts'
+import type { Direction } from './ui/roster.ts'
+import { Match } from './combat/combat.ts'
+import { Renderer } from './render/renderer.ts'
+import { Sound } from './audio/audio.ts'
+import { readSettings, saveSettings, keyName } from './core/preferences.ts'
+import { pixel, logo, icon, configureBrand, escapeText } from './render/lettering.ts'
+import { Session } from './online/online.ts'
+import { cleanCode, entrance, bindNetworkStatus, onlineHud, roomScreen, roomCode } from './ui/lobby.ts'
+import { FixedClock, FrameMeter } from './core/timing.ts'
+import type { Choice, Page } from './ui/menu.ts'
+import { option, menuButtons, layer as menuLayer, pageHints } from './ui/menu.ts'
+import { settingsScreen, keyboardScreen, assignKey, keysIndex, settingNames } from './ui/settings-menu.ts'
+import { padGuide, guideScreen, comboLabels } from './ui/guide.ts'
+import { selectScreen, stageScreen, fighters, victoryScreen, pauseQuip } from './ui/match-screens.ts'
+import { viewport } from './ui/viewport.ts'
 
 const pads = new Controllers()
 const el = (id: string) => document.getElementById(id)!
@@ -29,7 +29,10 @@ const game = el('game'),
   screen = el('screen'),
   tools = el('tools')
 const announcements = new FightAnnouncements(el('fight-status'))
-const pack = await loadGame()
+const tactile =
+  matchMedia('(pointer: coarse)').matches ||
+  (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches)
+const pack = await loadGame(tactile)
 const arenas = pack.stages
 const sources = pack.sources
 const store = new AssetStore(pack)
@@ -45,20 +48,21 @@ if (custom) {
 }
 const settings = readSettings(),
   audio = new Sound(settings)
-const tactile =
-  matchMedia('(pointer: coarse)').matches ||
-  (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches)
 const touch = tactile ? new TouchControls(el('touch'), back, turnScreen) : undefined
+let touchDraft = tactile
 document.body.classList.toggle('tactile', tactile)
 const draft = new Selection(pack.fighters, arenas, pack.scope)
 if (touch) el('assets').remove()
 await store.preload()
+el('boot').remove()
 const view = new Renderer(el('world') as HTMLCanvasElement, images, settings)
 view.arena = custom ? arenas[0] : (arenas[1] ?? arenas[0])
 const frameMeter = new FrameMeter()
 const stats = el('frame-stats')
 let showStats = false
 let preparing: ReturnType<Renderer['prepare']> | undefined
+let battleLoad: ReturnType<AssetStore['battle']>
+let battleError = false
 let page: Page = 'home',
   cursor = 0,
   mode: Mode = 'versus',
@@ -154,7 +158,11 @@ function go(next: Page, index = 0) {
   hoveredSlot = undefined
   if (next === 'select') {
     if (page === 'modes') draft.reset(mode)
-    else draft.resetReady()
+    else {
+      draft.resetReady()
+      draft.chosen = [true, true]
+      draft.touchSide = 0
+    }
     if (mode === 'cpu') pads.preferFirst()
   }
   pads.clear()
@@ -169,12 +177,52 @@ function go(next: Page, index = 0) {
   cursor = next === 'stage' ? arenas.indexOf(view.arena) : index
   capture = false
   controls.clear()
-  if (next === 'stage' || next === 'versus') store.select(draft.picks)
+  if (next === 'stage' || next === 'versus') {
+    store.select(draft.picks)
+    if (!battleLoad || next === 'stage') loadBattle()
+  } else battleLoad = undefined
+  if (next === 'modes' || next === 'online' || next === 'stage' || next === 'room') {
+    store
+      .stages()
+      ?.then(() => {
+        for (const img of screen.querySelectorAll<HTMLImageElement>('img[data-stage-art]:not([src])'))
+          img.src = sources[img.dataset.stageArt!]
+      })
+      .catch(() => {
+        // Entering the stage or the fight retries any incomplete previews.
+        if (page === 'stage' || page === 'room') notify('No se pudieron cargar las vistas previas')
+      })
+  }
   if (next === 'versus') {
     versusTime = performance.now()
-    preparing = view.prepare(draft.picks)
+    preparing = battleLoad ? undefined : view.prepare(draft.picks)
   } else preparing = undefined
   render()
+}
+function loadBattle() {
+  battleError = false
+  const task = store.battle(draft.picks)
+  battleLoad = task
+  if (!task) return
+  task
+    .then(() => {
+      if (task !== battleLoad) return
+      if (page === 'versus') {
+        preparing = view.prepare(draft.picks)
+        const message = screen.querySelector('.battle-loading')
+        if (message) {
+          message.className = 'banter'
+          message.textContent = '«' + draft.picks[0].intro + '»'
+        }
+      }
+      battleLoad = undefined
+    })
+    .catch(() => {
+      if (task !== battleLoad) return
+      battleError = true
+      if (page === 'versus') render()
+      else battleLoad = undefined
+    })
 }
 function back() {
   if (session) {
@@ -248,6 +296,7 @@ function back() {
   audio.play('back')
 }
 function start() {
+  if (battleLoad) return
   match = session?.game?.match ?? new Match(mode, structuredClone(settings), draft.picks)
   store.select(match.fighters)
   view.reset()
@@ -304,6 +353,7 @@ function lockPick(player: number) {
   else render()
 }
 function confirmPicks() {
+  if (touchDraft && !draft.chosen.every(Boolean)) return
   if (draft.available) go('stage')
   else notify('Elige un luchador disponible')
 }
@@ -322,6 +372,10 @@ function cycleOpponent() {
 function refreshPicks() {
   el('notice').textContent = ''
   audio.play('move')
+  if (touchDraft) {
+    render()
+    return
+  }
   updateSelection(screen, draft)
   previews.bind(screen, draft.picks)
   if (custom) store.select(draft.picks)
@@ -495,10 +549,10 @@ function guide() {
             advanced = true
             go('guide')
           }),
-            option('Defensa', () => {
-              advanced = 'defense'
-              go('guide')
-            }),
+          option('Defensa', () => {
+            advanced = 'defense'
+            go('guide')
+          }),
         ],
         'guide-actions',
       )
@@ -506,7 +560,12 @@ function guide() {
 }
 function stages() {
   choices = arenas.map((a) => option(a.name, () => go('versus')))
-  return stageScreen(arenas, sources, hints('¡A LUCHAR!', 'HUELVA · ESPAÑA'))
+  const action = touchDraft
+    ? '<button class="option fight-now selected" data-fight aria-label="Luchar">' +
+      pixel('Luchar', 25) +
+      '</button>'
+    : ''
+  return stageScreen(arenas, sources, touchDraft ? '' : hints('¡A LUCHAR!', 'HUELVA · ESPAÑA'), action)
 }
 function resultScreen() {
   const actions = session
@@ -657,8 +716,8 @@ function pageHtml() {
         draft,
         pads.names(),
         settings,
-        tactile,
-        menu([option('Confirmar', confirmPicks)]),
+        touchDraft,
+        menu([option(touchDraft ? 'Elegir mapa' : 'Confirmar', confirmPicks)]),
       )
     case 'pads':
       return padGuide(pads.names(), menu([option('Volver', back)]), hints())
@@ -668,7 +727,12 @@ function pageHtml() {
       choices = session ? [] : [option('Saltar', start)]
       return layer(
         view.arena.name,
-        fighters(draft, mode) + '<p class="banter">«' + escapeText(draft.picks[0].intro) + '»</p>',
+        fighters(draft, mode) +
+          (battleLoad
+            ? battleError
+              ? '<button class="battle-retry" data-retry>Reintentar descarga</button>'
+              : '<p class="battle-loading" role="status">Cargando combate…</p>'
+            : '<p class="banter">«' + escapeText(draft.picks[0].intro) + '»</p>'),
         '',
       )
     case 'fight':
@@ -751,8 +815,8 @@ screen.onpointerleave = () => {
   hoveredSlot = undefined
 }
 screen.onpointermove = (e) => {
-  if (capture) return
-  if (page === 'select' && e.pointerType !== 'touch') {
+  if (capture || e.pointerType === 'touch') return
+  if (page === 'select' && !touchDraft) {
     const tile = (e.target as Element).closest<HTMLButtonElement>('[data-slot]:enabled')
     const index = tile ? Number(tile.dataset.slot) : undefined
     if (index === hoveredSlot) return
@@ -768,6 +832,19 @@ screen.onpointermove = (e) => {
 }
 screen.onclick = (e) => {
   const element = e.target as Element
+  if (element.closest('[data-retry]')) {
+    loadBattle()
+    render()
+    return
+  }
+  if (element.closest('[data-fight]')) return run()
+  const side = element.closest<HTMLElement>('[data-side]')
+  if (side) {
+    draft.touchSide = Number(side.dataset.side)
+    audio.play('move')
+    render()
+    return
+  }
   if (element.closest('[data-copy]')) return void copyInvite()
   if (element.closest('[data-leave]')) return back()
   if (session && page === 'room') {
@@ -791,6 +868,12 @@ screen.onclick = (e) => {
   }
   const tile = element.closest<HTMLButtonElement>('[data-slot]:enabled')
   if (tile) {
+    if (touchDraft) {
+      draft.chooseTouch(Number(tile.dataset.slot))
+      audio.play('ok')
+      render()
+      return
+    }
     draft.pointAt(Number(tile.dataset.slot))
     lockPick(draft.pointerPlayer)
     return
@@ -803,6 +886,10 @@ screen.onclick = (e) => {
   const b = element.closest<HTMLElement>('[data-id]')
   if (b) {
     select(Number(b.dataset.id))
+    if (touchDraft && page === 'stage') {
+      audio.play('move')
+      return
+    }
     const value = b.classList.contains('row') && b.querySelector('b')
     if (touch && value && e.detail > 0) {
       run(touch.horizontal(e, value.getBoundingClientRect()) < 0.5 ? -1 : 1)
@@ -818,7 +905,10 @@ function highlight() {
     el.classList.toggle('pressed', controls.isHeld(settings.keys[i % 2][actions[Math.floor(i / 2)]]))
   })
 }
-window.addEventListener('pointerdown', () => audio.unlock())
+window.addEventListener('pointerdown', (event) => {
+  audio.unlock()
+  if (touch && page === 'modes') touchDraft = event.pointerType !== 'mouse'
+})
 if (touch) window.addEventListener('pointerup', () => audio.unlock())
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.code === 'F11') return
@@ -1036,14 +1126,18 @@ function frame(now: number) {
   }
   if (page === 'fight') drawFight(now)
   else if (page !== 'results' && !frozenScreen())
-    view.backdrop(now, ['select', 'stage', 'versus', 'room'].includes(page))
+    view.backdrop(
+      now,
+      ['select', 'stage', 'versus', 'room'].includes(page) &&
+        !!images[view.arena.image + (view.left ? 'Wide' : '')],
+    )
   if (page === 'select' || page === 'versus') previews.draw(images, now)
   updateMusic()
   requestAnimationFrame(frame)
 }
 for (const fighter of draft.fighters) {
   for (const name of [fighter.portrait, ...fighter.colors])
-    game.style.setProperty('--art-' + name, 'url(' + sources[name] + ')')
+    if (sources[name]) game.style.setProperty('--art-' + name, 'url(' + sources[name] + ')')
 }
 screen.addEventListener('focusin', (e) => {
   if (page === 'online' && e.target instanceof HTMLInputElement) select(1)
