@@ -41,7 +41,7 @@ export class FightParticles {
       if (ev.kind !== 'hit' && ev.kind !== 'block' && ev.kind !== 'super') continue
       if (ev.kind === 'super') this.flash = 5
       const owner = m.fighters[ev.kind === 'hit' || ev.kind === 'block' ? 1 - ev.player : ev.player]
-      const accent = accents[owner.ability]
+      const accent = owner.sprites?.accent ?? accents[owner.ability]
       const force = ev.force ?? 1
       for (let j = 0; j < 4 + 13 * force; j++) {
         const directed = ev.direction && j % 3

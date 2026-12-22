@@ -191,7 +191,9 @@ export function smokeWave(c: Pen, t: number, reach: number) {
 let waves: HTMLCanvasElement | undefined
 export function atmosphere(c: Pen, m: Match, t: number, motion: boolean) {
   if (m.phase !== 'playing') return
-  const active = m.players.find((p) => p.profile.rig === 'coca' && p.action?.key === 'super')
+  const active = m.players.find((p) => !p.profile.sprites && p.profile.rig === 'coca' && p.action?.key === 'super')
+  // The opponent caused the condition. Only Coca bends the whole screen.
+  const tripping = m.players.some((p, i) => p.condition?.kind === 'haze' && !m.players[1 - i].profile.sprites)
   if (active) {
     const f = active.action!.age - active.moves.super.start
     const alpha = clamp(Math.min((f + 16) / 14, (active.moves.super.active + 13 - f) / 14), 0, 1)
@@ -201,7 +203,7 @@ export function atmosphere(c: Pen, m: Match, t: number, motion: boolean) {
       kaleidoscope(c, t, motion)
       c.restore()
     }
-  } else if (m.players.some((p) => p.condition?.kind === 'haze')) {
+  } else if (tripping) {
     c.save()
     const left = Math.max(...m.players.map((p) => (p.condition?.kind === 'haze' ? p.condition.left : 0)))
     const amp = Math.min(1, left / 25)
@@ -236,15 +238,17 @@ export function atmosphere(c: Pen, m: Match, t: number, motion: boolean) {
   }
   for (const p of m.players)
     if (p.cloud) {
+      // A custom fighter leaves a plain mist in their own accent color.
+      const accent = p.profile.sprites?.accent
       c.save()
       c.translate(p.cloud.x, 310)
       for (let j = 0; j < 27; j++) {
         const y = (j * 31 + t * 0.91) % 120,
           x = 47 * Math.sin(j * 27 + y / 32)
         c.globalAlpha = 0.49 * (1 - y / 135) * Math.min(1, p.cloud.life / 28)
-        oval(c, x, -y, 22, 18, j % 2 ? '#40d789' : '#c4ff63')
+        oval(c, x, -y, 22, 18, accent ? (j % 2 ? accent : '#eef4ff') : j % 2 ? '#40d789' : '#c4ff63')
       }
-      c.fillStyle = '#91fa56'
+      c.fillStyle = accent ?? '#91fa56'
       c.globalAlpha = 0.8 * Math.min(1, p.cloud.life / 28)
       c.fillRect(-65, -1, 130, 3)
       c.restore()

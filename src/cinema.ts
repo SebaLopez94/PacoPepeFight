@@ -167,7 +167,7 @@ export function intro(c: Pen, art: Art, p: Fighter, t: number, width = 640) {
     c.scale(-1, 1)
   }
   shade(c, theme.shade, theme.color, 235, 174)
-  if (p.profile.rig === 'coca') kaleidoscope(c, t, false)
+  if (!p.profile.sprites && p.profile.rig === 'coca') kaleidoscope(c, t, false)
   rays(c, theme.color, t * 2, 220, 176)
   for (let i = 0; i < 35; i++)
     rect(
