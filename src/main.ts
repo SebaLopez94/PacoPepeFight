@@ -71,6 +71,7 @@ let invitation = cleanCode(
     new URLSearchParams(location.search).get('sala') ||
     '',
 )
+const direct = new URLSearchParams(location.hash.slice(1)).has('pelea') && pack.fighters.length > 1
 let roomError = ''
 let exitUntil = 0
 const web = location.protocol === 'https:' || location.protocol === 'http:'
@@ -1052,5 +1053,13 @@ screen.addEventListener('focusin', (e) => {
 if (pack.online && web && roomCode.test(invitation)) {
   history.replaceState(null, '', location.pathname + location.search)
   go('online', 1)
+} else if (direct) {
+  // A shared link can open on the presentation of the first two fighters.
+  history.replaceState(null, '', location.pathname + location.search)
+  mode = 'cpu'
+  draft.reset(mode)
+  draft.positions = [0, 1]
+  pads.preferFirst()
+  go('versus')
 } else go('home')
 requestAnimationFrame(frame)

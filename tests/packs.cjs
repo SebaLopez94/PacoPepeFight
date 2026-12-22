@@ -58,6 +58,16 @@ async function test() {
     assert.equal(await p.locator('.combo-card').count(), 2)
     assert.ok(paths.some((path) => path.endsWith('bot-20.webp')))
     assert.ok(!paths.some((path) => path.endsWith('bot-9.webp')))
+    // A shared link skips the menus once. Reloading lands on the main menu.
+    const shared = await client(true)
+    await shared.goto(url + '#pelea')
+    await screen(shared, 'versus')
+    assert.equal(shared.url(), url)
+    await screen(shared, 'fight')
+    assert.match(await shared.locator('#fight-status').textContent(), /Voltio.*Tuerca/)
+    await shared.reload()
+    await screen(shared, 'home')
+    await shared.close()
     // A second roster on the exact same HTML. No engine build between games.
     const data = JSON.parse(fs.readFileSync('content/liga/game.json', 'utf8'))
     data.fighters = data.fighters.slice(0, 2)
