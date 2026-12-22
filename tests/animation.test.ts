@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, frames } from './helpers/duel.ts'
-import { sprite, visibleAction } from '../src/animation.ts'
-import { input, churumbel, poses, rules } from '../src/content.ts'
-import type { Attack, Button, Pose, Profile } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { coca } from '../src/coca.ts'
-import { aj, sneezeCel } from '../src/aj.ts'
+import { sprite, visibleAction } from '../src/animation/animation.ts'
+import { input, churumbel, poses, rules } from '../src/core/content.ts'
+import type { Attack, Button, Pose, Profile } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { coca } from '../src/fighters/coca.ts'
+import { aj, sneezeCel } from '../src/fighters/aj.ts'
 
 const idle = [input(), input()]
 function duel(f: Profile = churumbel, gap = 60) {

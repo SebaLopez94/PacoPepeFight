@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch } from './helpers/duel.ts'
-import { input, rules } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { jumpFrame } from '../src/jump.ts'
-import { sprite } from '../src/animation.ts'
-import { encode, Rollback } from '../src/rollback.ts'
+import { input, rules } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { jumpFrame } from '../src/animation/jump.ts'
+import { sprite } from '../src/animation/animation.ts'
+import { encode, Rollback } from '../src/online/rollback.ts'
 
 const idle = [input(), input()]
 const jump = input([], ['up'])

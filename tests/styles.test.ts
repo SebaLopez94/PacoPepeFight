@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { defaults, input, churumbel, rules } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { styles, comboButtons, inflict } from '../src/styles.ts'
-import type { Attack, Profile } from '../src/content.ts'
+import { Match } from '../src/combat/combat.ts'
+import { defaults, input, churumbel, rules } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { styles, comboButtons, inflict } from '../src/combat/styles.ts'
+import type { Attack, Profile } from '../src/core/content.ts'
 
 function duel(f: Profile, side = 0, gap = 59) {
   const fighters = [churumbel, churumbel]

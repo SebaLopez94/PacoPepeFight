@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { sprite } from '../src/animation.ts'
-import { churumbel, defaults, input, rules } from '../src/content.ts'
+import { Match } from '../src/combat/combat.ts'
+import { sprite } from '../src/animation/animation.ts'
+import { churumbel, defaults, input, rules } from '../src/core/content.ts'
 
 for (const side of [0, 1]) {
   test('J' + (side + 1) + ' points and shouts exactly on the projectile frame', () => {

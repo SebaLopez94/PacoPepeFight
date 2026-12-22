@@ -10,9 +10,9 @@ async function check() {
     const page = await browser.newPage()
     await page.goto(pathToFileURL(path.resolve('PacoPepeFights.html')).href)
     const result = await page.evaluate(async () => {
-      const { Sound } = await import('game/audio.ts')
-      const { Instruments } = await import('game/instruments.ts')
-      const { defaults, arenas } = await import('game/content.ts')
+      const { Sound } = await import('game/audio/audio.ts')
+      const { Instruments } = await import('game/audio/instruments.ts')
+      const { defaults, arenas } = await import('game/core/content.ts')
       const bank = JSON.parse(document.getElementById('samples').textContent)
       const sampler = new Instruments()
       for (const [family, count] of Object.entries({

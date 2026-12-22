@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch } from './helpers/duel.ts'
-import { input, rules } from '../src/content.ts'
-import type { Attack, Button, Profile } from '../src/content.ts'
-import { aj } from '../src/aj.ts'
-import { roster } from '../src/roster.ts'
-import { comboButtons } from '../src/styles.ts'
+import { input, rules } from '../src/core/content.ts'
+import type { Attack, Button, Profile } from '../src/core/content.ts'
+import { aj } from '../src/fighters/aj.ts'
+import { roster } from '../src/ui/roster.ts'
+import { comboButtons } from '../src/combat/styles.ts'
 
 // Enter the next move during hitstop. The corner deliberately removes
 // pushback as an escape so this also catches repeatable link loops.

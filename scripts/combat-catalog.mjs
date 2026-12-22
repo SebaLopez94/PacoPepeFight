@@ -1,7 +1,7 @@
 // Read-only discovery for portable pack editors. Keep the simulation and its numbers in the game.
 import schema from '../contracts/game.schema.json' with { type: 'json' }
 import kits from '../contracts/kits.json' with { type: 'json' }
-import { moves } from '../src/content.ts'
+import { moves } from '../src/core/content.ts'
 
 function combatCatalog() {
   const { schemaVersion, engineVersion, balanceVersion } = schema.properties

@@ -92,7 +92,7 @@ Si omites `identity.shortName`, el selector utiliza los diez primeros caracteres
 
 En `"jab": { "frames": [11, 12, 11], "contactFrame": 1 }`, el índice 1 mantiene la celda 12 durante la ventana activa. Sin `contactFrame`, el motor utiliza el índice central redondeado hacia abajo. Solo el original puede usar `arcadeRows`, que delega las animaciones en el motor.
 
-[src/pack-schema.ts](src/pack-schema.ts) comprueba los campos y las referencias. [src/profiles.ts](src/profiles.ts) aplica los valores predeterminados y traduce las claves públicas a las acciones internas. [src/packs.ts](src/packs.ts) selecciona los recursos compartidos. [src/assets.ts](src/assets.ts) carga las hojas de los luchadores seleccionados y [src/atlas.ts](src/atlas.ts) dibuja los movimientos personalizados.
+[src/packs/pack-schema.ts](src/packs/pack-schema.ts) comprueba los campos y las referencias. [src/packs/profiles.ts](src/packs/profiles.ts) aplica los valores predeterminados y traduce las claves públicas a las acciones internas. [src/packs/packs.ts](src/packs/packs.ts) selecciona los recursos compartidos. [src/packs/assets.ts](src/packs/assets.ts) carga las hojas de los luchadores seleccionados y [src/animation/atlas.ts](src/animation/atlas.ts) dibuja los movimientos personalizados.
 
 ## Límites y comprobaciones
 

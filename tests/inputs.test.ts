@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { startDuel, finishHitstop, deliverRemaining } from './helpers/duel.ts'
-import { input, rules, churumbel } from '../src/content.ts'
-import type { Button } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { comboButtons } from '../src/styles.ts'
-import { encode, Rollback } from '../src/rollback.ts'
+import { input, rules, churumbel } from '../src/core/content.ts'
+import type { Button } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { comboButtons } from '../src/combat/styles.ts'
+import { encode, Rollback } from '../src/online/rollback.ts'
 
 const idle = [input(), input()]
 const tap = (...keys: Button[]) => input(keys, keys)

@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, finishHitstop } from './helpers/duel.ts'
-import { input, rules } from '../src/content.ts'
-import type { Button } from '../src/content.ts'
-import { roster } from '../src/roster.ts'
-import { fallStyle, flightProgress } from '../src/falls.ts'
-import { riseTicks } from '../src/gaits.ts'
-import { Rollback, encode } from '../src/rollback.ts'
+import { input, rules } from '../src/core/content.ts'
+import type { Button } from '../src/core/content.ts'
+import { roster } from '../src/ui/roster.ts'
+import { fallStyle, flightProgress } from '../src/animation/falls.ts'
+import { riseTicks } from '../src/animation/gaits.ts'
+import { Rollback, encode } from '../src/online/rollback.ts'
 
 const idle = [input(), input()]
 

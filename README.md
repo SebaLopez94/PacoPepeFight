@@ -2,7 +2,7 @@
 
 **Juego de lucha 2D para navegador, con piques de bar y combates en la costa de Huelva.** Paco Pepe dispara tostadas con manteca, Pilar te planta un 4,9 y Emilio entra en la pista con una excavadora a 180 BPM.
 
-![Paco Pepe con su invento frente a la Giralda al atardecer](assets/cover.webp)
+![Paco Pepe con su invento frente a la Giralda al atardecer](assets/ui/cover.webp)
 
 [Inicio rápido](#inicio-rápido) · [Cómo jugar](#cómo-jugar) · [Controles](#controles) · [Luchadores](#luchadores) · [Motor](#desarrollo) · [Pruebas](#pruebas-y-herramientas) · [Vercel](#despliegue-en-vercel)
 
@@ -40,6 +40,8 @@ El segundo comando genera `PacoPepeFights-liga.html`. La [guía de juegos person
 
 En **móvil o tableta**, abre la versión web. Puedes girar el dispositivo durante la partida. Si tienes bloqueado el giro automático, toca el icono amarillo de rotación. En horizontal la cámara deja espacio para los controles laterales. En vertical aparecen debajo del escenario y, si hay espacio, se muestra el siguiente paso de tu combo en amarillo.
 
+- Toca tu personaje y después el del rival. Para corregir una elección toca su tarjeta y elige otro retrato. Pulsa **Elegir mapa**, toca los escenarios para verlos y confirma con **Luchar**.
+- La web móvil carga primero la portada y los retratos. Al pulsar **Jugar** prepara los mapas y, al confirmar la pareja, descarga las animaciones necesarias. Si la conexión se interrumpe, usa **Reintentar descarga**.
 - Desliza el pulgar izquierdo por la cruceta para andar, saltar o agacharte. Puedes saltar en diagonal, tocar dos veces para correr y mantener atrás para bloquear.
 - Con el pulgar derecho pulsa **PUÑO** o **PIE**, o sus variantes **+** para golpes fuertes. **ESP** lanza el especial, hacia el rival + **ESP** hace una embestida y abajo + **ESP** hace un gancho. **FIN** se ilumina con la energía al 100 %.
 - Para jugar cada uno desde su móvil, entra en **Jugar online** y comparte el enlace de la sala. En **Dos jugadores** en un mismo dispositivo, J1 usa la pantalla y J2 necesita un mando o el teclado.
@@ -280,12 +282,26 @@ El motor avanza a **60 pasos por segundo**. El navegador dibuja con Canvas 2D a 
 
 Edita las fuentes y vuelve a compilar con `npm run build`. El empaquetador sobrescribe el HTML completo. Si usas `npm run dev`, reinicia el proceso para que sirva el nuevo HTML del juego original. Conserva en Git tanto los originales de `art/` como los WebP de `assets/`.
 
+### Dónde añadir recursos
+
+Las carpetas de `art/` y `assets/` siguen la misma estructura. Por ejemplo, los originales de AJ están en [art/fighters/aj/](art/fighters/aj/) y sus dos paletas, retrato y animaciones en [assets/fighters/aj/](assets/fighters/aj/).
+
+| Carpeta | Contenido |
+|---|---|
+| `fighters/<id>/` | Hojas, retratos y efectos exclusivos de un luchador |
+| `stages/<id>/` | Fondo y variantes de cada escenario. Los elementos comunes de los mapas se guardan en `stages/`. |
+| `shared/` | Posturas, reacciones y movimientos compartidos entre luchadores |
+| `ui/` | Portada y su variante panorámica |
+| [assets/audio/](assets/audio/) | Muestras por tipo de sonido y créditos |
+
+El juego identifica cada WebP y WAV integrado por su nombre sin extensión. Puedes moverlo entre subcarpetas si conservas el nombre. Si dos archivos del mismo tipo se llaman igual, la compilación indica las dos rutas en conflicto. Los [paquetes personalizados](PACKS.md) siguen usando las rutas de su propio manifiesto.
+
 ### Cómo se procesa un combate
 
-1. [FightControls](src/fight-controls.ts) combina teclado, mandos y controles táctiles. Conserva las pulsaciones breves entre dos pasos de simulación. [FixedClock](src/timing.ts) calcula cuántos pasos corresponden a cada fotograma.
-2. [Match.step](src/combat.ts) gestiona el reloj y las rondas. Lee las órdenes, avanza las acciones y mueve a los luchadores. [contacts](src/contacts.ts) recoge los impactos de ambos lados antes de que [applyHit](src/hit-resolution.ts) aplique el daño. Así pueden producirse golpes simultáneos.
-3. En una sala, [Session](src/online.ts) envía la entrada local y [Rollback](src/rollback.ts) predice hasta diez pasos. Si llega una orden distinta, repite la simulación desde el estado guardado. Al alcanzar el límite, la sesión conserva las pulsaciones hasta que pueda avanzar.
-4. [Renderer](src/renderer.ts) compone el escenario, los luchadores, los efectos y el marcador. [Presentation](src/presentation.ts) interpola las posiciones y suaviza las correcciones de red. Las colisiones se calculan con las coordenadas de la simulación. Los sonidos y partículas de los impactos online esperan a que se confirmen los eventos.
+1. [FightControls](src/input/fight-controls.ts) combina teclado, mandos y controles táctiles. Conserva las pulsaciones breves entre dos pasos de simulación. [FixedClock](src/core/timing.ts) calcula cuántos pasos corresponden a cada fotograma.
+2. [Match.step](src/combat/combat.ts) gestiona el reloj y las rondas. Lee las órdenes, avanza las acciones y mueve a los luchadores. [contacts](src/combat/contacts.ts) recoge los impactos de ambos lados antes de que [applyHit](src/combat/hit-resolution.ts) aplique el daño. Así pueden producirse golpes simultáneos.
+3. En una sala, [Session](src/online/online.ts) envía la entrada local y [Rollback](src/online/rollback.ts) predice hasta diez pasos. Si llega una orden distinta, repite la simulación desde el estado guardado. Al alcanzar el límite, la sesión conserva las pulsaciones hasta que pueda avanzar.
+4. [Renderer](src/render/renderer.ts) compone el escenario, los luchadores, los efectos y el marcador. [Presentation](src/render/presentation.ts) interpola las posiciones y suaviza las correcciones de red. Las colisiones se calculan con las coordenadas de la simulación. Los sonidos y partículas de los impactos online esperan a que se confirmen los eventos.
 
 ### Pruebas y herramientas
 
@@ -327,52 +343,52 @@ Para añadir una prueba de combate, usa [las funciones de duelo](tests/helpers/d
 
 | Archivo | Función |
 |---|---|
-| src/content.ts | Parámetros de combate, movimientos, poses, personaje, escenario y teclas predeterminadas |
-| src/islantilla.ts y src/stickers.ts | Mar, gaviotas e iconos pixelados de los ataques |
-| src/colombinas.ts | Iluminación de la feria, fuegos artificiales y reflejos en la ría |
-| src/paco.ts | Perfil del inventor, aparatos y dibujo de la tostada |
-| src/emilio.ts y src/excavator.ts | Perfil de Emilio, brazo hidráulico, humo y efectos de DJ |
-| src/juan.ts | Guantazos, paciencia y poses de Juan |
-| src/lazaro.ts, src/drone.ts y src/cabaret.ts | Perfil de Lázaro, vuelos del dron y cabaré de Bangkok |
-| src/coca.ts | Perfil de Coca, ataques y recuperación de energía |
-| src/aj.ts | Perfil de AJ, técnicas, frases y parámetros del contador de pasos |
-| src/pilar.ts | Perfil de Pilar, verbos irregulares, frases y avisos |
-| src/seba.ts, src/indie.ts y src/market.ts | Perfil de Seba, interés compuesto, vinilos, café y gráfico de bolsa |
-| src/fede.ts | Perfil de Fede, mate y pasiva de chamuyo |
-| src/combat.ts y src/fighter.ts | Estado de la partida, transiciones de ronda y estado de cada luchador |
-| src/combat-input.ts, src/combat-actions.ts y src/cpu.ts | Lectura de órdenes, encadenamiento de ataques y decisiones del rival |
-| src/movement.ts y src/passives.ts | Movimiento, separación, pasos, recompensa al cruzar al rival y descanso |
-| src/contacts.ts y src/hit-resolution.ts | Detección de impactos, bloqueos y cálculo de daño |
-| src/combat-types.ts y src/combat-events.ts | Tipos de acciones, proyectiles e impactos y emisión de eventos |
-| src/styles.ts | Secuencias personales, efectos y tiempos |
-| src/trip.ts | Túnel de color, nube y hoja de Coca |
-| src/entrances.ts | Entradas de los personajes al inicio de cada ronda |
-| src/animation.ts y src/sprites.ts | Elección de poses, fotogramas de KO y dibujo de celdas compartido |
-| src/arcade.ts | Secuencias de ataque, fallos, transiciones de guardia, giros, miradas y finales de ronda según los tiempos del combate |
-| src/renderer.ts y src/canvas-painter.ts | Orden de dibujo y operaciones compartidas de Canvas 2D |
-| src/stage-painter.ts, src/venue.ts y src/street.ts | Fondos, iluminación, público y escenas ambientales |
-| src/fighter-painter.ts, src/signature-painter.ts y src/projectile-painter.ts | Luchadores, acciones propias y proyectiles |
-| src/fight-particles.ts y src/hud.ts | Partículas de combate y marcador |
-| src/boom.ts | Rótulo de la descarga de Churumbel |
-| src/cinema.ts | Presentaciones, remates y desenlaces de los definitivos |
-| src/impact.ts | Reacciones, cámara, estelas y chispas de contacto |
+| src/core/content.ts | Parámetros de combate, movimientos, poses, personaje, escenario y teclas predeterminadas |
+| src/render/stages/islantilla.ts y src/render/effects/stickers.ts | Mar, gaviotas e iconos pixelados de los ataques |
+| src/render/stages/colombinas.ts | Iluminación de la feria, fuegos artificiales y reflejos en la ría |
+| src/fighters/paco.ts | Perfil del inventor, aparatos y dibujo de la tostada |
+| src/fighters/emilio.ts y src/render/effects/excavator.ts | Perfil de Emilio, brazo hidráulico, humo y efectos de DJ |
+| src/fighters/juan.ts | Guantazos, paciencia y poses de Juan |
+| src/fighters/lazaro.ts, src/render/effects/drone.ts y src/render/effects/cabaret.ts | Perfil de Lázaro, vuelos del dron y cabaré de Bangkok |
+| src/fighters/coca.ts | Perfil de Coca, ataques y recuperación de energía |
+| src/fighters/aj.ts | Perfil de AJ, técnicas, frases y parámetros del contador de pasos |
+| src/fighters/pilar.ts | Perfil de Pilar, verbos irregulares, frases y avisos |
+| src/fighters/seba.ts, src/render/effects/indie.ts y src/render/effects/market.ts | Perfil de Seba, interés compuesto, vinilos, café y gráfico de bolsa |
+| src/fighters/fede.ts | Perfil de Fede, mate y pasiva de chamuyo |
+| src/combat/combat.ts y src/combat/fighter.ts | Estado de la partida, transiciones de ronda y estado de cada luchador |
+| src/combat/combat-input.ts, src/combat/combat-actions.ts y src/combat/cpu.ts | Lectura de órdenes, encadenamiento de ataques y decisiones del rival |
+| src/combat/movement.ts y src/combat/passives.ts | Movimiento, separación, pasos, recompensa al cruzar al rival y descanso |
+| src/combat/contacts.ts y src/combat/hit-resolution.ts | Detección de impactos, bloqueos y cálculo de daño |
+| src/combat/combat-types.ts y src/combat/combat-events.ts | Tipos de acciones, proyectiles e impactos y emisión de eventos |
+| src/combat/styles.ts | Secuencias personales, efectos y tiempos |
+| src/render/effects/trip.ts | Túnel de color, nube y hoja de Coca |
+| src/render/effects/entrances.ts | Entradas de los personajes al inicio de cada ronda |
+| src/animation/animation.ts y src/animation/sprites.ts | Elección de poses, fotogramas de KO y dibujo de celdas compartido |
+| src/animation/arcade.ts | Secuencias de ataque, fallos, transiciones de guardia, giros, miradas y finales de ronda según los tiempos del combate |
+| src/render/renderer.ts y src/render/canvas-painter.ts | Orden de dibujo y operaciones compartidas de Canvas 2D |
+| src/render/stages/stage-painter.ts, src/render/stages/venue.ts y src/render/stages/street.ts | Fondos, iluminación, público y escenas ambientales |
+| src/render/fighter-painter.ts, src/render/signature-painter.ts y src/render/projectile-painter.ts | Luchadores, acciones propias y proyectiles |
+| src/render/effects/fight-particles.ts y src/render/hud.ts | Partículas de combate y marcador |
+| src/render/effects/boom.ts | Rótulo de la descarga de Churumbel |
+| src/render/effects/cinema.ts | Presentaciones, remates y desenlaces de los definitivos |
+| src/render/effects/impact.ts | Reacciones, cámara, estelas y chispas de contacto |
 | src/main.ts | Arranque, navegación y coordinación del bucle de juego |
-| src/menu.ts, src/settings-menu.ts, src/guide.ts y src/match-screens.ts | Opciones, ajustes, guía, selección de escenario y resultados |
-| src/viewport.ts, src/touch.ts y src/fight-controls.ts | Ajuste a la pantalla, controles táctiles y entrada de ambos jugadores |
-| src/lobby.ts y src/online.ts | Interfaz de sala, elección de luchadores y ciclo de la sesión |
-| src/peer.ts, src/relay.ts y src/rollback.ts | Conexión, recuperación de paquetes y corrección de la simulación |
-| src/pack-schema.ts, src/profiles.ts y src/packs.ts | Validación del contrato v2, compilación de perfiles y resolución de recursos |
-| src/assets.ts y src/atlas.ts | Carga de imágenes y dibujo de los sprites personalizados |
-| src/gamepads.ts | Detección, asignación de lados y lectura del stick y botones |
-| src/roster.ts | Plantel, cursores y confirmaciones independientes |
-| src/audio.ts, src/music.ts y src/instruments.ts | Mezcla de sonido, música y reproducción de muestras |
-| src/preferences.ts | Validación y almacenamiento local de preferencias |
-| src/lettering.ts | Logotipo y tipografía arcade vectorial |
+| src/ui/menu.ts, src/ui/settings-menu.ts, src/ui/guide.ts y src/ui/match-screens.ts | Opciones, ajustes, guía, selección de escenario y resultados |
+| src/ui/viewport.ts, src/input/touch.ts y src/input/fight-controls.ts | Ajuste a la pantalla, controles táctiles y entrada de ambos jugadores |
+| src/ui/lobby.ts y src/online/online.ts | Interfaz de sala, elección de luchadores y ciclo de la sesión |
+| src/online/peer.ts, src/online/relay.ts y src/online/rollback.ts | Conexión, recuperación de paquetes y corrección de la simulación |
+| src/packs/pack-schema.ts, src/packs/profiles.ts y src/packs/packs.ts | Validación del contrato v2, compilación de perfiles y resolución de recursos |
+| src/packs/assets.ts y src/animation/atlas.ts | Carga de imágenes y dibujo de los sprites personalizados |
+| src/input/gamepads.ts | Detección, asignación de lados y lectura del stick y botones |
+| src/ui/roster.ts | Plantel, cursores y confirmaciones independientes |
+| src/audio/audio.ts, src/audio/music.ts y src/audio/instruments.ts | Mezcla de sonido, música y reproducción de muestras |
+| src/core/preferences.ts | Validación y almacenamiento local de preferencias |
+| src/render/lettering.ts | Logotipo y tipografía arcade vectorial |
 | scripts/atlas.cjs | Importación de sprites, recorte, transparencia y segunda paleta |
 | scripts/arcade.cjs | Recorte y alineación por el pie de apoyo de ambas paletas. Se regenera con `node scripts/atlas.cjs --arcade` |
 | scripts/build.mjs | Empaquetado de módulos, estilos y recursos en un HTML autónomo |
 
-El empaquetador recoge los módulos `.ts` situados directamente en `src/`. Para que también funcionen al abrir el HTML desde disco, usa importaciones relativas del mismo directorio, como `import { Match } from './combat.ts'`. La compilación elimina las anotaciones de TypeScript y el chequeo de tipos se ejecuta por separado.
+El empaquetador recorre `src/` y sus subcarpetas. Usa importaciones relativas con extensión, por ejemplo `import { Match } from './combat/combat.ts'` desde [src/main.ts](src/main.ts). El HTML conserva la jerarquía en su mapa de importaciones para funcionar también sin conexión. En las pruebas de navegador puedes cargar ese módulo con `import('game/combat/combat.ts')`. Comprueba los tipos por separado con `npm run check`.
 
 </details>
 

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Controllers } from '../src/gamepads.ts'
-import { FightControls } from '../src/fight-controls.ts'
-import { defaults, input } from '../src/content.ts'
+import { Controllers } from '../src/input/gamepads.ts'
+import { FightControls } from '../src/input/fight-controls.ts'
+import { defaults, input } from '../src/core/content.ts'
 
 function controller(index = 0, id = 'Xbox Wireless Controller') {
   return {

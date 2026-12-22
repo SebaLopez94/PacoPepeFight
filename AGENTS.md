@@ -4,7 +4,7 @@
 
 Trabaja en una rama desde `main` y envía los cambios mediante una pull request para que el responsable del juego pueda revisarlos. Mantén fuera del repositorio los datos de jugadores y los materiales privados. Para los ejemplos portables usa `content/liga` o personajes ficticios.
 
-Localiza el contrato en [PACKS.md](PACKS.md), `contracts/game.schema.json` y `contracts/kits.json`. El compilador de `src/profiles.ts` resuelve el kit y la definitiva. La interpretación de una biografía pertenece al editor que prepara el paquete. El motor recibe identificadores admitidos y recursos.
+Localiza el contrato en [PACKS.md](PACKS.md), `contracts/game.schema.json` y `contracts/kits.json`. El compilador de `src/packs/profiles.ts` resuelve el kit y la definitiva. La interpretación de una biografía pertenece al editor que prepara el paquete. El motor recibe identificadores admitidos y recursos.
 
 ## Cambios de combate y presentación
 

@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import limits from '../contracts/limits.json' with { type: 'json' }
-import { parsePack } from '../src/pack-schema.ts'
+import { parsePack } from '../src/packs/pack-schema.ts'
 
 // Only the checked-in manifest can request the native renderer.
 export function readGameFile(path) {

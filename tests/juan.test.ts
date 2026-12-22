@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, frames } from './helpers/duel.ts'
-import { input, churumbel, rules } from '../src/content.ts'
-import { sprite } from '../src/animation.ts'
-import { releaseFrame } from '../src/exchanges.ts'
-import { juan, outbursts, patience } from '../src/juan.ts'
+import { input, churumbel, rules } from '../src/core/content.ts'
+import { sprite } from '../src/animation/animation.ts'
+import { releaseFrame } from '../src/combat/exchanges.ts'
+import { juan, outbursts, patience } from '../src/fighters/juan.ts'
 
 function duel() {
   return startDuel({ left: 240, gap: 50, fighters: [juan, churumbel] })

@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel } from './helpers/duel.ts'
-import { input, churumbel, rules } from '../src/content.ts'
-import { sprite } from '../src/animation.ts'
-import { emilio, hydraulicBonus } from '../src/emilio.ts'
-import { inflict, styles } from '../src/styles.ts'
+import { input, churumbel, rules } from '../src/core/content.ts'
+import { sprite } from '../src/animation/animation.ts'
+import { emilio, hydraulicBonus } from '../src/fighters/emilio.ts'
+import { inflict, styles } from '../src/combat/styles.ts'
 
 function duel(gap = 58) {
   return startDuel({ left: 160, gap, fighters: [emilio, churumbel] })

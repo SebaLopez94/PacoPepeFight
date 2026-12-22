@@ -16,7 +16,7 @@ async function run() {
     await p.locator('.home').waitFor()
     // Observe the actual simulation, including inputs replayed by the online peer.
     await p.evaluate(async () => {
-      const { Match } = await import('game/combat.ts')
+      const { Match } = await import('game/combat/combat.ts')
       const step = Match.prototype.step
       window.edges = [[], []]
       Match.prototype.step = function (keys) {
@@ -41,12 +41,53 @@ async function run() {
     }
     const cdp = await p.context().newCDPSession(p)
     const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const pinch = async (inward = false) => {
+      const points = (d) => [
+        { x: 190 - d, y: 405, id: 1 },
+        { x: 190 + d, y: 405, id: 2 },
+      ]
+      await send('touchStart', ...points(inward ? 145 : 25))
+      for (let d = 35; d <= 145; d += 10) await send('touchMove', ...points(inward ? 170 - d : d))
+      await send('touchEnd')
+      await p.waitForFunction(() => visualViewport.scale === 1)
+      assert.equal(await p.evaluate(() => visualViewport.scale), 1)
+    }
+    const artSize = () =>
+      p.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .filter((e) => e.name.startsWith(location.origin + '/art/'))
+          .reduce((n, e) => n + e.encodedBodySize, 0),
+      )
+    const initialBytes = await artSize()
+    assert.ok(initialBytes > 0 && initialBytes < 2 * 1024 * 1024)
+    await pinch()
+    // A user returning with magnification already active can still zoom out.
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 })
+    await p.locator('body.zoomed').waitFor()
+    await pinch(true)
     await tap(p, 'Jugar')
     await tap(p, 'Entrenamiento')
-    await tap(p, 'Cambiar rival')
+    assert.equal(await p.locator('#screen kbd').count(), 0)
     await tap(p, 'Seba')
+    assert.equal(await p.locator('[data-side="1"]').getAttribute('aria-pressed'), 'true')
+    assert.ok(await p.getByRole('button', { name: 'Elegir mapa' }).isDisabled())
+    await tap(p, 'Pilar')
+    await tap(p, 'Cambiar rival')
+    await tap(p, 'AJ')
+    assert.deepEqual(await p.locator('.pick-name').allTextContents(), ['Seba', 'AJ'])
+    assert.ok((await artSize()) < 6 * 1024 * 1024)
+    await tap(p, 'Elegir mapa')
+    await tap(p, 'Bar Paco Pepe')
+    assert.equal(await p.locator('.stage.selected').getAttribute('aria-label'), 'Bar Paco Pepe')
+    await tap(p, 'Volver')
+    assert.deepEqual(await p.locator('.pick-name').allTextContents(), ['Seba', 'AJ'])
+    await tap(p, 'Elegir mapa')
     await tap(p, 'Las Colombinas')
+    await tap(p, 'Luchar')
     await pad.waitFor()
+    assert.ok((await artSize()) < 18 * 1024 * 1024)
+    await pinch()
     await p.waitForFunction(() => window.x > 0)
     const initial = await p.evaluate(() => window.x)
     const right = await point('right', 1)
@@ -119,7 +160,20 @@ async function run() {
     await tap(p, 'Jugar')
     await tap(p, 'Contra CPU')
     await tap(p, 'Coca')
+    await tap(p, 'Coca')
+    assert.deepEqual(await p.locator('.pick-name').allTextContents(), ['Coca', 'Coca'])
+    await tap(p, 'Cambiar luchador')
+    await tap(p, 'Pilar')
+    assert.deepEqual(await p.locator('.pick-name').allTextContents(), ['Pilar', 'Coca'])
+    // Failed combat downloads must not start a match with missing sprites.
+    await p.route('**/art/*.bin', (route) => route.abort())
+    await tap(p, 'Elegir mapa')
     await tap(p, 'Las Colombinas')
+    await tap(p, 'Luchar')
+    await p.locator('[data-retry]').waitFor()
+    assert.equal(await pad.isVisible(), false)
+    await p.unrouteAll()
+    await tap(p, 'Reintentar descarga')
     await pad.waitFor()
     await p.evaluate(() => {
       window.edges = [[], []]

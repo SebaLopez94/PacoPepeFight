@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 const { createHash } = require('node:crypto')
 const { readFileSync, readdirSync } = require('node:fs')
+const { basename } = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { chromium } = require('playwright')
 
@@ -12,9 +13,9 @@ async function test() {
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
     const url = 'http://127.0.0.1:' + server.address().port + '/'
     const expected = {}
-    for (const file of readdirSync('assets').filter((name) => name.endsWith('.webp'))) {
+    for (const file of readdirSync('assets', { recursive: true }).filter((name) => name.endsWith('.webp'))) {
       const bytes = readFileSync('assets/' + file)
-      expected[file.slice(0, -5)] = createHash('sha256').update(bytes).digest('hex')
+      expected[basename(file, '.webp')] = createHash('sha256').update(bytes).digest('hex')
     }
     const p = await browser.newPage()
     p.setDefaultTimeout(10000)
@@ -30,7 +31,7 @@ async function test() {
     async function checkArt() {
       await home()
       const hashes = await p.evaluate(async () => {
-        const { loadGame } = await import('game/assets.ts')
+        const { loadGame } = await import('game/packs/assets.ts')
         const { sources } = await loadGame()
         const hashes = {}
         for (const [name, url] of Object.entries(sources)) {
@@ -49,9 +50,9 @@ async function test() {
     await checkArt()
     // Preparing two costumes per fighter must not allocate an output tile per pose.
     const buffers = await p.evaluate(async () => {
-      const { AssetStore, loadGame } = await import('game/assets.ts')
-      const { Renderer } = await import('game/renderer.ts')
-      const { defaults } = await import('game/content.ts')
+      const { AssetStore, loadGame } = await import('game/packs/assets.ts')
+      const { Renderer } = await import('game/render/renderer.ts')
+      const { defaults } = await import('game/core/content.ts')
       const game = await loadGame()
       const store = new AssetStore(game)
       await store.preload()

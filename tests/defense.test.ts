@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { input, rules as R } from '../src/content.ts'
+import { input, rules as R } from '../src/core/content.ts'
 import { frames, startDuel, deliverRemaining } from './helpers/duel.ts'
-import { gripFrames, clashTarget, clashEnd } from '../src/defense.ts'
-import { releaseFrame } from '../src/exchanges.ts'
-import { arcadeFrame, cel } from '../src/arcade.ts'
-import { roster } from '../src/roster.ts'
-import { Rollback, encode } from '../src/rollback.ts'
+import { gripFrames, clashTarget, clashEnd } from '../src/combat/defense.ts'
+import { releaseFrame } from '../src/combat/exchanges.ts'
+import { arcadeFrame, cel } from '../src/animation/arcade.ts'
+import { roster } from '../src/ui/roster.ts'
+import { Rollback, encode } from '../src/online/rollback.ts'
 
 const close = () => startDuel({ left: R.width - R.edge - 49, gap: 49 })
 const grab = input([], ['jab', 'kick'])

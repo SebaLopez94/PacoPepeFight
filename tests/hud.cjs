@@ -37,8 +37,8 @@ async function test() {
     await click('Continuar')
     // Exercise the real results menu with all possible portrait and excuse combinations.
     await p.evaluate(async () => {
-      const { Match } = await import('game/combat.ts')
-      const { roster } = await import('game/roster.ts')
+      const { Match } = await import('game/combat/combat.ts')
+      const { roster } = await import('game/ui/roster.ts')
       window.fighterCount = roster.length
       Match.prototype.step = function () {
         this.fighters = [roster[window.left], roster[window.right]]

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import type { Rollback } from '../../src/rollback.ts'
-import { Match } from '../../src/combat.ts'
-import { defaults, input } from '../../src/content.ts'
-import type { Profile } from '../../src/content.ts'
+import type { Rollback } from '../../src/online/rollback.ts'
+import { Match } from '../../src/combat/combat.ts'
+import { defaults, input } from '../../src/core/content.ts'
+import type { Profile } from '../../src/core/content.ts'
 
 type DuelSetup = {
   left: number

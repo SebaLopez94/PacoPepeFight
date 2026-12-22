@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel } from './helpers/duel.ts'
-import type { Match } from '../src/combat.ts'
-import { arcadeCells, arcadeFrame, cel } from '../src/arcade.ts'
-import { sprite, visibleAction } from '../src/animation.ts'
-import { roster } from '../src/roster.ts'
-import { comboButtons } from '../src/styles.ts'
-import { input, poses } from '../src/content.ts'
-import type { Button, Profile } from '../src/content.ts'
+import type { Match } from '../src/combat/combat.ts'
+import { arcadeCells, arcadeFrame, cel } from '../src/animation/arcade.ts'
+import { sprite, visibleAction } from '../src/animation/animation.ts'
+import { roster } from '../src/ui/roster.ts'
+import { comboButtons } from '../src/combat/styles.ts'
+import { input, poses } from '../src/core/content.ts'
+import type { Button, Profile } from '../src/core/content.ts'
 
 const idle = [input(), input()]
 function start(first: Profile, gap = 60) {

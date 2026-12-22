@@ -112,7 +112,7 @@ async function run() {
     await checkFight(fair)
     await p.screenshot({ path: '.qa/colombinas-fight.png' })
     const fireworks = await p.evaluate(async () => {
-      const { colombinas } = await import('game/colombinas.ts')
+      const { colombinas } = await import('game/render/stages/colombinas.ts')
       const canvas = document.createElement('canvas')
       canvas.width = 640
       canvas.height = 360
@@ -132,8 +132,8 @@ async function run() {
     const desktop = await browser.newPage()
     await desktop.goto(p.url())
     const distinct = await desktop.evaluate(async () => {
-      const { Renderer } = await import('game/renderer.ts')
-      const { arenas, defaults } = await import('game/content.ts')
+      const { Renderer } = await import('game/render/renderer.ts')
+      const { arenas, defaults } = await import('game/core/content.ts')
       const src = JSON.parse(document.getElementById('assets').textContent)
       const images = {}
       await Promise.all(arenas.flatMap(a => ['', 'Late', 'Wide', 'WideLate'].map(async suffix => {

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startDuel, frames } from './helpers/duel.ts'
-import { Match } from '../src/combat.ts'
-import { releaseFrame } from '../src/exchanges.ts'
-import { input, defaults, rules, moves } from '../src/content.ts'
+import { Match } from '../src/combat/combat.ts'
+import { releaseFrame } from '../src/combat/exchanges.ts'
+import { input, defaults, rules, moves } from '../src/core/content.ts'
 
 function duel(distance = 60) {
   return startDuel({ left: 100, gap: distance })

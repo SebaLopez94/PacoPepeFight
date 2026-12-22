@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playingMatch } from './helpers/duel.ts'
-import { input, rules } from '../src/content.ts'
-import { Footwork } from '../src/footwork.ts'
-import { gaits } from '../src/gaits.ts'
-import { sprite } from '../src/animation.ts'
-import { roster } from '../src/roster.ts'
+import { input, rules } from '../src/core/content.ts'
+import { Footwork } from '../src/animation/footwork.ts'
+import { gaits } from '../src/animation/gaits.ts'
+import { sprite } from '../src/animation/animation.ts'
+import { roster } from '../src/ui/roster.ts'
 
 const flat = new Footwork().sample(1)
 
