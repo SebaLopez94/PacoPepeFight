@@ -18,7 +18,8 @@ function extract(pixels, w, h) {
     if (violet > 218 || pixels[j + 3] < 100) labels[i] = -1
     else if (violet > 78) labels[i] = -2
   }
-  // Isolated highlights inside dark outlines are not the backing.
+  // Keep small islands for registration. Once each drawing has a stable
+  // bounding box we can distinguish the key from the costume it belongs to.
   for (let i = 0; i < count; i++) {
     if (labels[i] !== -1) continue
     labels[i] = -3
@@ -32,7 +33,16 @@ function extract(pixels, w, h) {
         queue[end++] = next
       }
     }
-    if (end < 64) for (let n = 0; n < end; n++) labels[queue[n]] = 0
+    // The white coat has large, very saturated reflections, but unlike
+    // the background few of their pixels match the pure chroma key.
+    if (end < 256) {
+      let pure = 0
+      for (let n = 0; n < end; n++) {
+        const j = queue[n] * 4
+        if (Math.min(pixels[j], pixels[j + 2]) - pixels[j + 1] > 235) pure++
+      }
+      if (end < 64 || pure * 3 < end) for (let n = 0; n < end; n++) labels[queue[n]] = 0
+    }
   }
   for (let i = 0; i < count; i++) {
     if (labels[i] !== -2) continue
@@ -74,6 +84,67 @@ function extract(pixels, w, h) {
   for (let i = 0; i < main.length; i += 5)
     ordered.push(...main.slice(i, i + 5).sort((a, b) => a.x0 + a.x1 - b.x0 - b.x1))
   return { ordered, labels }
+}
+
+// Work on the source pixels, before resizing or recolouring. A small gap
+// between two fingers can be just one background pixel plus a soft rim.
+function cleanKey(rgba, width, id, frame) {
+  const coat = id === 'paco'
+  const transitionOrGrab = frame >= 35
+  const stride = width * 4
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (!rgba[i + 3]) continue
+    const r = rgba[i],
+      g = rgba[i + 1],
+      b = rgba[i + 2]
+    const key = Math.min(r, b) - g
+    if (key < 38) continue
+    if (coat && key > 50) {
+      // Return the reflected magenta on the lab coat to a cool fabric
+      // shadow without cutting holes in the hem or the white sleeves.
+      const shade = Math.round((r + g * 2 + b) / 4)
+      rgba[i] = shade + 10
+      rgba[i + 1] = Math.max(0, shade - 6)
+      rgba[i + 2] = Math.min(255, shade + 32)
+    } else if (transitionOrGrab && id === 'churumbel' && i >= 0.41 * rgba.length) {
+      // The gold stripe also picks up warm magenta reflections.
+      if (b > r * 0.86 && b > g * 2) {
+        rgba[i] = Math.round(r * 0.5)
+        rgba[i + 2] = Math.round(b * 0.78)
+      } else if (key > 150) rgba[i + 2] = g + 35
+    } else if (transitionOrGrab && id === 'emilio' && i < rgba.length * 0.18 && key > 135) {
+      // The highlights in Emilio's curls are part of his hair.
+      rgba[i] = Math.round(r * 0.63)
+      rgba[i + 2] = Math.round(b * 0.55)
+    } else if (transitionOrGrab && id === 'pilar' && key > 150 && r > b) {
+      // Match the pink case on the regular poses.
+      rgba[i + 1] = Math.round(r * 0.52)
+      rgba[i + 2] = Math.round(r * 0.83)
+    } else if (key > 150 && g < 55 && Math.abs(r - b) < 60) {
+      rgba[i + 3] = 0
+    }
+  }
+  // The key leaves a violet cast on the antialiased black outline. Only
+  // subtract the common red/blue excess touching transparency.
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (!rgba[i + 3]) continue
+    const r = rgba[i],
+      g = rgba[i + 1],
+      b = rgba[i + 2]
+    const spill = Math.min(r, b) - g - 15
+    if (spill <= 0 || Math.abs(r - b) > 68) continue
+    const alpha = i + 3
+    const inner =
+      i % stride !== 0 &&
+      (i + 4) % stride !== 0 &&
+      rgba[alpha - 4] &&
+      rgba[alpha + 4] &&
+      rgba[alpha - stride] &&
+      rgba[alpha + stride]
+    if (inner) continue
+    rgba[i] -= spill
+    rgba[i + 2] -= spill
+  }
 }
 
 const proportions = [
@@ -133,18 +204,9 @@ module.exports = async function arcade(recolor) {
           rgba[dst] = data[src]
           rgba[dst + 1] = data[src + 1]
           rgba[dst + 2] = data[src + 2]
-          if (
-            id === 'churumbel' &&
-            n >= 35 &&
-            y > h * 0.41 &&
-            data[src + 2] > data[src] * 0.86 &&
-            data[src + 2] > data[src + 1] * 2
-          ) {
-            rgba[dst] = Math.round(data[src] * 0.66)
-            rgba[dst + 2] = Math.round(data[src + 2] * 0.88)
-          }
           rgba[dst + 3] = 255
         }
+      cleanKey(rgba, w, id, n)
       const ratio = id === 'juan' && n === 27 ? proportions[26] : proportions[n]
       const scale = Math.min(219 / w, 221 / h, (heights[index] * ratio) / h)
       const width = Math.round(w * scale),

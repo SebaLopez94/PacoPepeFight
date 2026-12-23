@@ -12,6 +12,45 @@ async function run() {
   const { roster } = await import('../src/ui/roster.ts')
   const { tile } = await import('../src/animation/sprites.ts')
   const { arcadeCells, arcadeOffset, cel } = await import('../src/animation/arcade.ts')
+  // Sample the enclosed gaps on both costumes. A recoloured patch is
+  // still a defect here: the stage must be visible through these pixels.
+  const gaps = {
+    aj: [cel.rise, 89, 141],
+    churumbel: [cel.cover, 128, 88],
+    coca: [cel.ready, 148, 80],
+    emilio: [cel.down, 79, 118],
+    fede: [cel.cover, 131, 85],
+    juan: [cel.cue, 181, 99],
+    lazaro: [cel.knee, 95, 123],
+    seba: [cel.release, 71, 130],
+  }
+  for (const { id } of roster) {
+    const { data, info } = await atlas('arcade_' + id)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    for (let j = 0; j < data.length; j += 4) {
+      // Allow the purple alternate costume, reject saturated chroma remnants.
+      if (data[j + 3] > 80 && Math.min(data[j], data[j + 2]) - data[j + 1] > 180)
+        assert.fail(id + ' has visible magenta at pixel ' + j / 4)
+    }
+    for (const palette of [0, arcadeCells]) {
+      const sample = (frame, x, y) => {
+        const index = frame + palette
+        const offset = (Math.floor(index / 5) * tile + y) * info.width + (index % 5) * tile + x
+        return data.subarray(offset * 4, offset * 4 + 4)
+      }
+      if (gaps[id]) assert.ok(sample(...gaps[id])[3] < 32, id + ' filled gap')
+      if (id === 'pilar') {
+        const [r, g, b, a] = sample(cel.cover, 100, 112)
+        assert.ok(a > 245 && r > b && b > g + 35, 'missing pink tablet')
+      }
+      if (id === 'paco') {
+        const [r, g, b, a] = sample(cel.throw, 88, 188)
+        assert.ok(a > 245 && Math.min(r, b) - g < 55, 'magenta or transparent coat lining')
+      }
+    }
+  }
   let checked = 0
   assert.equal(roster[0].rows, 8, 'Churumbel sheet height')
   const sheets = roster.map((f) => [f.colors, f.rows])
