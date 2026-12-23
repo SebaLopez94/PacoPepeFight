@@ -6,6 +6,7 @@ import { arenas, classicRoster } from '../src/core/content.ts'
 import schema from '../contracts/game.schema.json' with { type: 'json' }
 import { packFiles } from './pack-files.mjs'
 import { assetFiles } from './asset-files.mjs'
+import { contract } from '../sdk/index.ts'
 import { posix, sep } from 'node:path'
 import { mkdirSync, copyFileSync, readFileSync, globSync, writeFileSync } from 'node:fs'
 const inline = (mime, data) => 'data:' + mime + ';base64,' + Buffer.from(data).toString('base64')
@@ -139,5 +140,6 @@ writeFileSync(output, html)
 if (!pack) {
   writeFileSync('dist/index.html', render(base, writeBundles(graphics)))
   writeFileSync('dist/play/index.html', render(template('remote'), remote))
+  writeFileSync('dist/play/release.json', JSON.stringify(contract, null, 2) + '\n')
 }
 console.log(output, Math.round(html.length / 1024), 'KB')

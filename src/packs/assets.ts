@@ -1,6 +1,7 @@
 import limits from '../../contracts/limits.json' with { type: 'json' }
 import { gameIdPattern } from './pack-schema.ts'
 import { palette } from '../core/content.ts'
+import { hostPath } from '../core/host.ts'
 import { compilePack, embeddedGame, packScope, parsePack, sharedArt } from './packs.ts'
 import type { LoadedGame, GamePack } from './packs.ts'
 import type { Profile } from '../core/content.ts'
@@ -108,7 +109,7 @@ export async function loadGame(progressive = false): Promise<GameAssets> {
     // authorized, host-specific directory. The slug is never an access token.
     const slug = new URLSearchParams(location.search).get('pack') ?? 'current'
     if (!gameIdPattern.test(slug)) throw Error('Juego desconocido')
-    const base = new URL('/packs/' + slug + '/', location.origin)
+    const base = new URL(hostPath('/packs/' + slug + '/'), location.origin)
     const result = await fetch(new URL('game.json', base), {
       cache: 'no-store',
       redirect: 'error',
@@ -138,6 +139,7 @@ function decodeBase64(payload: string) {
 }
 
 function imageURL(source: string) {
+  if (source.startsWith('/play/shared/')) return hostPath(source)
   if (!source.startsWith('data:')) return source
   const bytes = decodeBase64(source.slice(source.indexOf(',') + 1))
   const type = source.slice(5, source.indexOf(';'))

@@ -1,9 +1,13 @@
 {
   "name": "paco-pepe-fights",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "private": true,
   "type": "module",
   "engines": {"node": ">=24"},
+  "exports": {
+    ".": "./sdk/index.ts",
+    "./files": "./sdk/files.mjs"
+  },
   "scripts": {
     "dev": "npm run build && node scripts/serve.mjs",
     "check:online": "node tests/online.cjs",

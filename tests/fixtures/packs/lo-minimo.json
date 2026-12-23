@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "engineVersion": "1",
+  "balanceVersion": 1,
+  "gameId": "lo-minimo",
+  "contentVersion": 1,
+  "online": false,
+  "title": "Lo mínimo",
+  "accent": "#ffcf43",
+  "layouts": {
+    "comun": {
+      "idle": {
+        "frames": [0, 1, 0, 1]
+      },
+      "walk": {
+        "frames": [2, 1, 3, 0]
+      },
+      "low": {
+        "frames": [4]
+      },
+      "jump": {
+        "frames": [5]
+      },
+      "guard": {
+        "frames": [6]
+      },
+      "hurt": {
+        "frames": [7]
+      },
+      "ko": {
+        "frames": [8]
+      },
+      "victory": {
+        "frames": [9, 9, 10, 10]
+      },
+      "jab": {
+        "frames": [6, 11, 12, 11, 6, 6, 0]
+      },
+      "punch": {
+        "frames": [4, 4, 1, 11, 13, 11, 1, 1, 0]
+      },
+      "kick": {
+        "frames": [14, 15, 14, 0]
+      },
+      "heavy": {
+        "frames": [4, 4, 1, 14, 16, 14, 1, 1, 0]
+      },
+      "grab": {
+        "frames": [2, 1, 17, 11, 3, 0]
+      },
+      "special": {
+        "frames": [11, 18, 19, 18, 0]
+      },
+      "dashAttack": {
+        "frames": [2, 4, 2, 20, 3, 11, 3, 0]
+      },
+      "uppercut": {
+        "frames": [4, 4, 4, 11, 21, 11, 1, 0]
+      },
+      "ultimate": {
+        "frames": [6, 11, 22, 11, 6, 0]
+      },
+      "taunt": {
+        "frames": [0, 23, 0]
+      },
+      "lowPunch": {
+        "frames": [4, 11, 12, 11, 4]
+      },
+      "lowKick": {
+        "frames": [4, 14, 15, 14, 4]
+      },
+      "airPunch": {
+        "frames": [5, 11, 13, 11, 5]
+      },
+      "airKick": {
+        "frames": [5, 14, 16, 14, 5]
+      }
+    }
+  },
+  "fighters": [
+    {
+      "id": "f0",
+      "identity": {
+        "name": "Marisa",
+        "title": "La que llega primero"
+      },
+      "appearance": {
+        "portrait": "face-0.webp",
+        "atlas": "fighter-0.webp",
+        "layout": "comun",
+        "accent": "#ff5949"
+      },
+      "combat": {
+        "ability": "steps"
+      },
+      "dialogue": {
+        "intro": "Hoy no me voy sin ganar.",
+        "victory": "Apúntalo en mi cuenta.",
+        "taunts": [
+          "¿Quién paga esta ronda?",
+          "Anda, siéntate.",
+          "Eso no vale."
+        ]
+      },
+      "attackNames": {
+        "special": "Café con hielo",
+        "ultimate": "Cuenta pendiente"
+      }
+    },
+    {
+      "id": "f1",
+      "identity": {
+        "name": "Tomás",
+        "title": "El de las apuestas"
+      },
+      "appearance": {
+        "portrait": "face-1.webp",
+        "atlas": "fighter-1.webp",
+        "layout": "comun",
+        "accent": "#1acbbf"
+      },
+      "combat": {
+        "ability": "interest"
+      },
+      "dialogue": {
+        "intro": "Hoy no me voy sin ganar.",
+        "victory": "Apúntalo en mi cuenta.",
+        "taunts": [
+          "¿Quién paga esta ronda?",
+          "Anda, siéntate.",
+          "Eso no vale."
+        ]
+      },
+      "attackNames": {
+        "special": "Relámpago",
+        "ultimate": "Cuenta pendiente"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "image": "islantilla",
+      "name": "Bar Central",
+      "place": "Bar Central",
+      "time": "Ocaso",
+      "line": "La penúltima se decide a golpes."
+    }
+  ]
+}

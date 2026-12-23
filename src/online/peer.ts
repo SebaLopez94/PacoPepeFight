@@ -1,5 +1,6 @@
 import limits from '../../contracts/limits.json' with { type: 'json' }
 import { Relay } from './relay.ts'
+import { hostPath } from '../core/host.ts'
 
 const messages: Record<number, string> = {
   400: 'Solicitud inválida. Actualizad la página y comprobad el código.',
@@ -26,7 +27,7 @@ async function signal(op: string, data: object, stop?: AbortSignal) {
     const timer = setTimeout(abort, 8000)
     stop?.addEventListener('abort', abort)
     try {
-      const response = await fetch('/api/rooms', {
+      const response = await fetch(hostPath('/api/rooms'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ op, ...data }),
