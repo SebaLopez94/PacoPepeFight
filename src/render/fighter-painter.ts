@@ -405,7 +405,7 @@ export class FighterPainter {
       const t = (66 - p.payoffTime + progress) / 36
       c.save()
       c.globalAlpha = clamp((1 - t) * 3, 0, 1)
-      const badge = badges[p.profile.ability]
+      const badge = p.profile.sprites ? 'spark' : badges[p.profile.ability]
       for (let j = 0; j < 3; j++) {
         const d = (j - 1) * p.face
         const rise = (p.profile.rig === 'lazaro' ? 100 : 61) * (1 - (1 - t) ** 2)
@@ -418,7 +418,12 @@ export class FighterPainter {
       const state = p.condition,
         top = Math.max(102, p.y - (p.low ? 102 : 151))
       const x = clamp(p.x, 50, 590)
-      if (state.kind === 'cold' && p.sniff) {
+      // Leaves, school grades and AI messages belong to the original cast. A custom
+      // fighter shares the rules of those kits, never their private jokes.
+      const custom = !!m.players[1 - p.id].profile.sprites
+      if (custom && ['cold', 'haze', 'detention', 'spam'].includes(state.kind))
+        stamp(c, 'spark', x, top + 6 * Math.sin(state.left / 10), 1.6)
+      if (!custom && state.kind === 'cold' && p.sniff) {
         this.paint.text('¡ACHÍS!', x, top - 5, 13, '#c1fffd')
         for (let i = 0; i < 8; i++)
           this.paint.rect(p.x + p.face * (29 + (12 - p.sniff) * 4), top + 20 + i * 4, 3, 2, '#bbffff')
@@ -437,10 +442,10 @@ export class FighterPainter {
         }
       }
       if (state.kind === 'dazed') stamp(c, 'spark', x + 21 * Math.sin(state.left / 10), top, 1.8)
-      if (state.kind === 'haze') stamp(c, 'leaf', x, top + 6 * Math.sin(state.left / 10), 1.6)
-      if (state.kind === 'detention') stamp(c, 'grade', x, top, 1.7)
+      if (!custom && state.kind === 'haze') stamp(c, 'leaf', x, top + 6 * Math.sin(state.left / 10), 1.6)
+      if (!custom && state.kind === 'detention') stamp(c, 'grade', x, top, 1.7)
       if (state.kind === 'fine') this.paint.text('−30 %', x, top, 14, '#5dffcf')
-      if (state.kind === 'spam') {
+      if (!custom && state.kind === 'spam') {
         const i = Math.floor(state.left / 45) % 3
         this.paint.rect(x - 48, top - 15, 96, 20, ink)
         this.paint.rect(x - 47, top - 14, 4, 18, '#ffb355')
