@@ -1,3 +1,5 @@
+import { paintCue } from '../ultimates/effects.ts'
+import { UltimateDirector } from '../ultimates/director.ts'
 import { paintFighter } from '../animation/atlas.ts'
 import { FightHud, roundIntro } from './hud.ts'
 import { sprite } from '../animation/animation.ts'
@@ -24,6 +26,7 @@ export class Renderer {
   c: CanvasRenderingContext2D
   art: Art
   settings: Settings
+  private ultimates = new UltimateDirector()
   private particles = new FightParticles()
   private paint: CanvasPainter
   private fighters: FighterPainter
@@ -60,6 +63,7 @@ export class Renderer {
     this.life = [R.life, R.life]
     this.presentation = new Presentation()
     this.particles.reset()
+    this.ultimates.reset()
     this.previous = 0
   }
   constructor(canvas: HTMLCanvasElement, art: Art, settings: Settings) {
@@ -87,6 +91,7 @@ export class Renderer {
     this.stage.results(this)
   }
   effects(m: Match) {
+    this.ultimates.tick(m)
     this.stage.confirm(m)
     this.impact.tick(m, sprite, this.shake, !this.reducedMotion.matches)
     if (!this.reducedMotion.matches) this.debris.hit(m)
@@ -116,7 +121,7 @@ export class Renderer {
     const c = this.c
     // Keep counters moving during the wipe, but skip the fully obscured fight.
     if (!this.debug && m.finale && revealAmount(m.finale.age + fraction, m.finale.length) === 1) {
-      finale(c, this.art, m, m.finale, fraction, this.shake, this.flashes)
+      finale(c, this.art, m, m.finale, fraction, this.shake, this.flashes, this.reducedMotion.matches)
       return
     }
     c.save()
@@ -167,7 +172,13 @@ export class Renderer {
       c.restore()
     }
     const casting = Number(isCasting(m.players[0])) + Number(isCasting(m.players[1]))
-    if (casting) this.paint.rect(this.left, 0, this.width, 360, '#140433ab')
+    if (!this.debug)
+      this.ultimates.stage(c, this.art, m, fraction, this.flashes, this.reducedMotion.matches)
+    if (
+      casting &&
+      m.players.some((p) => isCasting(p) && p.profile.ultimate.cues.activation.includes('darken'))
+    )
+      this.paint.rect(this.left, 0, this.width, 360, '#140433ab')
     for (const p of m.players) {
       const visual = this.presentation.players[p.id]
       c.fillStyle = '#160f2799'
@@ -201,6 +212,8 @@ export class Renderer {
     this.particles.drawSparks(this.paint)
     if (!this.debug) this.debris.draw(c, dt)
     this.impact.draw(c, this.flashes, fraction)
+    if (!this.debug && !this.reducedMotion.matches)
+      this.ultimates.contacts(c, this.art, m, fraction, this.flashes)
     if (flashing) this.paint.rect(this.left, 0, this.width, 360, '#fff6')
     c.restore()
     this.hud.draw(
@@ -225,11 +238,15 @@ export class Renderer {
           c.translate(p.face === 1 ? 0 : 160, p.id * 159 - 32)
           c.scale(0.75, 0.68)
         }
-        intro(c, this.art, p, R.freezeSuper - m.freeze + fraction, casting === 2 ? 640 : this.width)
+        const t = R.freezeSuper - m.freeze + fraction
+        if (p.profile.ultimate.cues.activation.includes('portraitCutIn'))
+          intro(c, this.art, p, t, casting === 2 ? 640 : this.width)
+        if (!this.reducedMotion.matches)
+          paintCue(c, this.art, m, p, 'activation', 320, 180, t, this.flashes)
         c.restore()
       }
     if (!this.debug && m.finale && !m.freeze)
-      finale(c, this.art, m, m.finale, fraction, this.shake, this.flashes)
+      finale(c, this.art, m, m.finale, fraction, this.shake, this.flashes, this.reducedMotion.matches)
     if (!this.debug && (m.grip || m.clash))
       drawExchange(c, m, this.art, this.superKeys, this.width, fraction, this.reducedMotion.matches)
   }

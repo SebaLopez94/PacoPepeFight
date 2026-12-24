@@ -316,6 +316,7 @@ export const moves: Record<Attack, Move> = {
   },
 }
 export type Profile = {
+  ultimate: import('../ultimates/catalog.ts').UltimatePlan
   id: string
   name: string
   title: string

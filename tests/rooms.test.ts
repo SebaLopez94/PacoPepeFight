@@ -71,6 +71,8 @@ test('a different game, version or host cannot consume another invitation', asyn
   const join = { op: 'join', id, scope, guest: 'd'.repeat(48) }
   assert.equal((await call(origin, { ...join, scope: 'liga:1:1:1' })).status, 404)
   assert.equal((await call(origin, { ...join, scope: 'paco:1:1:2' })).status, 404)
+  assert.equal((await call(origin, { ...join, scope: 'liga:1:2:2' })).status, 404)
+  assert.equal((await call(origin, { ...join, scope: 'liga:1:3:2' })).status, 400)
   assert.equal((await call('https://another.example', join)).status, 404)
   assert.equal((await call(origin, join)).status, 200)
 })

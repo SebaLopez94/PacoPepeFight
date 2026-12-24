@@ -21,6 +21,12 @@ Abre [Paco Pepe Fights](http://127.0.0.1:4173/) para jugar con los 10 luchadores
 
 Si solo quieres generar el HTML original, basta con Node.js y `npm run build`. El archivo se crea en la raíz del proyecto.
 
+## Laboratorio de definitivas
+
+Con `npm run dev` en marcha, abre el [reparto original](http://127.0.0.1:4173/?preview=ultimate) o [Liga de Chatarra](http://127.0.0.1:4173/play/?pack=liga&preview=ultimate). Elige luchador, rival y plantilla. En Liga también puedes probar las 12 mecánicas. Para comparar dos efectos en el mismo instante, pausa, arrastra la barra y avanza fotograma a fotograma.
+
+El laboratorio simula impacto, KO, defensa, fallo por distancia, interrupción y choque. La respuesta depende de la mecánica. Por ejemplo, la guardia no detiene `execution`. Los cambios son temporales. Para conservarlos, configura [la escena de la definitiva](PACKS.md#definitivas) en el manifiesto.
+
 ## Juegos personalizados
 
 El [reparto original](content/paco/game.json) y [Liga de Chatarra](content/liga/game.json) utilizan el mismo [esquema JSON v2](contracts/game.schema.json). Cada luchador agrupa sus datos en `identity`, `appearance`, `combat`, `dialogue` y `attackNames`. Para crear otro juego, parte de Liga de Chatarra. Admite de 2 a 20 luchadores, de 1 a 4 escenarios y habilidades del [catálogo](contracts/kits.json).
@@ -324,6 +330,7 @@ Para las pruebas de navegador instala Chrome o selecciona Edge con `$env:BROWSER
 | `npm run check:online` | Conecta dos navegadores y prueba invitación, reconexión, resultado, revancha y salida. |
 | `npm run check:mobile` | Emula controles multitáctiles, rotación, pausa y entrada del invitado online. |
 | `npm run check:packs` | Compila ambos juegos y prueba la carga de recursos, el aislamiento de salas y los 20 robots de la demo. |
+| `npm run check:ultimates` | Después de `check:packs`, prueba el laboratorio de ambos HTML en Chrome, incluida la vista móvil con movimiento reducido. |
 | `npm run check:audio` | Comprueba las muestras, el volumen, el silencio y el panorama estéreo en Web Audio. |
 | `npm run art` | Regenera los recursos WebP a partir de los PNG con Sharp. Vuelve a compilar después. |
 | `npm run check:art` | Revisa dimensiones, anclajes y transparencias de los atlas. |

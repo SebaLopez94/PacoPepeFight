@@ -1,3 +1,4 @@
+import { compileScene, ultimateMove } from '../ultimates/catalog.ts'
 import kits from '../../contracts/kits.json' with { type: 'json' }
 import { styles } from '../combat/styles.ts'
 import { atlasColumns } from '../animation/sprites.ts'
@@ -31,32 +32,6 @@ const generic: Record<Attack, string> = {
   taunt: 'Provocar',
 }
 
-// Combinations change only by selecting reviewed engine presets. A pack cannot set damage.
-const ultimates = (base: Move) => ({
-  rush: { ...base },
-  wave: {
-    ...base,
-    start: 13,
-    active: 55,
-    beat: 11,
-    advance: 0,
-    reach: 181,
-    power: 42,
-    finisher: 150,
-    recovery: 32,
-  },
-  barrage: {
-    ...base,
-    start: 9,
-    active: 36,
-    beat: 6,
-    advance: 3,
-    reach: 91,
-    power: 38,
-    finisher: 141,
-  },
-})
-
 function compileClips(layout: SpriteSpec['clips']) {
   const clips = { ...layout }
   for (const [action, name] of Object.entries(attackNames)) {
@@ -69,7 +44,6 @@ function compileClips(layout: SpriteSpec['clips']) {
 
 export function compileFighters(game: GamePack, moves: Record<Attack, Move>) {
   const sources: Record<string, string> = Object.create(null)
-  const presets = ultimates(moves.super)
   const fighters = game.fighters.map((fighter): Profile => {
     const { id, identity, appearance: art, combat, dialogue, attackNames: named } = fighter
     const { ability, ultimate } = combat
@@ -100,13 +74,20 @@ export function compileFighters(game: GamePack, moves: Record<Attack, Move>) {
     for (const action of Object.keys(attackNames) as Attack[]) {
       const name = named[attackNames[action]] ?? generic[action]
       const base =
-        action === 'super' && ultimate ? presets[ultimate] : { ...moves[action], ...overrides[action] }
+        action === 'super' && ultimate
+          ? ultimateMove(moves.super, ultimate)
+          : { ...moves[action], ...overrides[action] }
       attacks[action] = { ...base, name }
     }
 
+    const scene = fighter.presentation?.ultimate
+    const plan = compileScene(ultimate, scene, art.accent, key)
+    if (plan.prop) sources[plan.prop] = scene!.assets!.prop!
+    if (plan.background) sources[plan.background] = scene!.assets!.background!
     const style = styles[rig]
     return {
       id,
+      ultimate: plan,
       rig,
       ability,
       name: identity.name,

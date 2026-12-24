@@ -48,6 +48,35 @@ const colors = [
   '687bff',
   'f35246',
 ]
+const templates = [
+  'shockCircuit',
+  'steelPress',
+  'judgment',
+  'prismBreak',
+  'solarFlare',
+  'impactCrater',
+  'monsoon',
+  'inferno',
+  'hyperdrive',
+  'gravityWell',
+  'toxicCloud',
+  'soundSystem',
+  'overdrive',
+  'avalanche',
+  'neonBlitz',
+  'cosmicFall',
+  'phantomStrike',
+  'tempest',
+  'supernova',
+  'mechanicalOverload',
+]
+const voltioScene = {
+  palette: { primary: '#ff5244', secondary: '#fff5ab' },
+  timeline: [
+    { on: 'charge', effects: ['electricAura', 'gears'] },
+    { on: 'hit', effects: ['electricBurst', 'sparks'] },
+  ],
+}
 const supers = [
   'Cortocircuito',
   'Rosca pasada',
@@ -351,6 +380,9 @@ async function main() {
           { action: 'ring', at: 10, duration: 20, color: '#fdf3be' },
         ],
       },
+      presentation: {
+        ultimate: { template: templates[i], ...(i === 0 ? voltioScene : {}) },
+      },
       combat: {
         ability: abilities[i % abilities.length],
         ultimate: ['rush', 'wave', 'barrage'][i % 3],
@@ -374,9 +406,9 @@ async function main() {
   const game = {
     schemaVersion: 2,
     gameId: 'liga',
-    contentVersion: 2,
+    contentVersion: 3,
     engineVersion: '1',
-    balanceVersion: 1,
+    balanceVersion: 2,
     title: 'Liga de Chatarra',
     accent: '#7fffe3',
     online: true,

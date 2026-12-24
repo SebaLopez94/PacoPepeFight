@@ -18,7 +18,7 @@ Con Node 24 o superior y las dependencias del proyecto instaladas, ejecuta `npm 
 ## Crear otro juego
 
 1. Copia [content/liga](content/liga) en una carpeta de trabajo. Cambia `gameId` por un identificador en minúsculas, por ejemplo `los-del-bar`. Los identificadores `current` y `paco` están reservados. Personaliza `title`, `accent`, `online` y, si quieres, `logo`, `cover` y `coverWide`. Si omites la portada, el motor usa el primer fondo.
-2. Define de 2 a 20 luchadores con identificadores únicos. Si eliminas alguno, borra también sus referencias en `dialogue.rivals`. Elige una `combat.ability` del [catálogo](contracts/kits.json) y, opcionalmente, una `combat.ultimate` de tipo `rush`, `wave` o `barrage`. El motor fija el daño y los tiempos.
+2. Define de 2 a 20 luchadores con identificadores únicos. Si eliminas alguno, borra también sus referencias en `dialogue.rivals`. Elige una `combat.ability` del [catálogo](contracts/kits.json). Puedes personalizar la [definitiva](#definitivas) con `combat.ultimate` y `presentation.ultimate`. El motor fija el daño y los tiempos.
    Las habilidades comparten reglas con los luchadores originales, pero no sus chistes. Un luchador con sprites propios muestra destellos y una niebla de su color de acento en lugar de las hojas, el fondo psicodélico, las notas o los avisos de IA.
 3. Declara el retrato y la hoja de sprites en `appearance`. El atlas tiene tres columnas de celdas transparentes de 224 × 224 píxeles. La primera celda es la 0 y se lee por filas. La última fila referenciada determina la altura del archivo. Varios luchadores pueden compartir el mismo `appearance.layout`. Puedes añadir una segunda paleta, un proyectil y efectos de definitiva.
 4. Escoge de uno a cuatro escenarios. Cada clave `image` se usa una sola vez. Puedes sustituir el fondo con `background`, `wide`, `late` y `wideLate`, elegir música y desactivar los adornos originales con `ambient: false`. La demo incluye un objeto animado en `event`.
@@ -34,9 +34,39 @@ Ejecuta `npm run --silent combat:catalog` con Node 24 o superior para leer en JS
 
 El catálogo sirve para construir un selector. Valida el paquete terminado con `npm run validate:game -- ruta/al/juego`.
 
+## Definitivas
+
+Elige la mecánica con `combat.ultimate`. Si omites la clave, se conserva la del kit. Con `balanceVersion: 1` puedes elegir las tres primeras de la tabla. Con `balanceVersion: 2` puedes elegir cualquiera. Las salas online separan las dos versiones.
+
+| Mecánica | Comportamiento |
+| --- | --- |
+| `rush` | Avanza mientras encadena golpes. |
+| `wave` | Lanza oleadas desde una posición fija. |
+| `barrage` | Encadena golpes rápidos de corto alcance. |
+| `beam` | Mantiene un haz frontal de largo alcance. |
+| `meteor` | Golpea en descenso. Se bloquea de pie. |
+| `summon` | Ataca varias veces una zona marcada cerca del suelo. Se puede salir de la marca. |
+| `orbital` | Ataca una columna marcada que también alcanza a rivales en el aire. |
+| `vortex` | Atrae al rival con los impactos previos al remate. |
+| `execution` | Ignora la guardia a corta distancia. Se esquiva saltando. |
+| `transformation` | Aumenta el alcance en cada golpe de la secuencia. |
+| `counter` | Durante su ventana activa absorbe un ataque y responde si el rival sigue a tiro. Los agarres y las definitivas la superan. |
+| `environment` | Barre el suelo hacia delante. Se bloquea agachado. |
+
+Para cambiar solo el aspecto, añade `presentation.ultimate` al luchador. El motor sincroniza la animación con los golpes de la mecánica. Las tres mecánicas clásicas sin escena explícita conservan la pose de contacto anterior. Los efectos de `appearance.effects` siguen disponibles.
+
+- `template` es obligatoria dentro de la escena. Elige uno de los 20 identificadores de `catalog().presentation.templates`.
+- `palette` admite `primary` y `secondary` juntos, en formato `#RRGGBB`. Si la omites se usa el acento del personaje y un tono claro.
+- `assets` admite un objeto `prop` y un fondo `background` en los paquetes portables. Cada valor es una ruta relativa a un PNG o WebP del paquete y cuenta para los límites de recursos.
+- `timeline` sustituye los efectos de la plantilla solo en los eventos que declares. Usa cada evento una vez y de uno a cuatro efectos distintos por evento. El ejemplo de Voltio cambia la carga y el impacto.
+
+Los eventos disponibles son `activation`, `charge`, `attack`, `hit`, `block`, `miss`, `interrupted`, `clash`, `finisher`, `knockout` y `recovery`. Reserva `darken` y `portraitCutIn` para `activation`, `cameraShake` para `hit` o `block`, y `zoom` para `finisher`. Consulta las listas completas en `catalog().presentation.events` y `catalog().presentation.effects`.
+
+En el SDK, `previewPack(data).fighters[i].ultimate` devuelve la plantilla, la paleta, los eventos resueltos, el alcance, el tipo de objetivo y la defensa. `beats` indica cuándo empieza cada ventana de golpe en pasos de simulación. El contacto depende de la posición y las acciones del rival. Para verlo en juego, ejecuta `npm run dev` y abre el [laboratorio](http://127.0.0.1:4173/play/?pack=liga&preview=ultimate).
+
 ## Formato de un luchador
 
-El [original](content/paco/game.json) y la [demo](content/liga/game.json) comparten el [esquema JSON v2](contracts/game.schema.json). Ambos usan `schemaVersion: 2`, `engineVersion: "1"` y `balanceVersion: 1`. Cada juego tiene su propia `contentVersion`. El motor solo acepta v2.
+El [original](content/paco/game.json) y la [demo](content/liga/game.json) comparten el [esquema JSON v2](contracts/game.schema.json). Ambos usan `schemaVersion: 2` y `engineVersion: "1"`. El original conserva `balanceVersion: 1` y la demo usa `balanceVersion: 2`. Cada juego tiene su propia `contentVersion`. El motor solo acepta el esquema v2.
 
 Este objeto puede sustituir al primer elemento de `fighters` en la demo. Usa la animación compartida `metal` y un diálogo con `bot-2`.
 
@@ -52,6 +82,16 @@ Este objeto puede sustituir al primer elemento de `fighters` en la demo. Usa la 
     "atlas": "bot-1.webp",
     "layout": "metal",
     "accent": "#ff5244"
+  },
+  "presentation": {
+    "ultimate": {
+      "template": "shockCircuit",
+      "palette": { "primary": "#ff5244", "secondary": "#fff5ab" },
+      "timeline": [
+        { "on": "charge", "effects": ["electricAura", "gears"] },
+        { "on": "hit", "effects": ["electricBurst", "sparks"] }
+      ]
+    }
   },
   "combat": {
     "ability": "rage",

@@ -23,6 +23,7 @@ export function applyHit(
   const p = state.players[hit.owner],
     t = state.players[1 - hit.owner],
     m = p.moves[hit.key]
+  const interrupted = !hit.blocked && t.action?.key === 'super'
   const dir = hit.direction
   const stop = m.hitstop ?? R.hitstop[hit.key]
   const pause = hit.blocked
@@ -38,6 +39,7 @@ export function applyHit(
     state.events.push({
       kind: hit.blocked ? 'block' : 'hit',
       player: t.id,
+      ...(interrupted ? { interrupted: true } : {}),
       attack: hit.key,
       force,
       x,

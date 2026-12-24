@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "gameId": "liga",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "engineVersion": "1",
-  "balanceVersion": 1,
+  "balanceVersion": 2,
   "title": "Liga de Chatarra",
   "accent": "#7fffe3",
   "online": true,
@@ -126,6 +126,31 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "shockCircuit",
+          "palette": {
+            "primary": "#ff5244",
+            "secondary": "#fff5ab"
+          },
+          "timeline": [
+            {
+              "on": "charge",
+              "effects": [
+                "electricAura",
+                "gears"
+              ]
+            },
+            {
+              "on": "hit",
+              "effects": [
+                "electricBurst",
+                "sparks"
+              ]
+            }
+          ]
+        }
+      },
       "combat": {
         "ability": "rage",
         "ultimate": "rush",
@@ -175,6 +200,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "steelPress"
+        }
       },
       "combat": {
         "ability": "steps",
@@ -226,6 +256,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "judgment"
+        }
+      },
       "combat": {
         "ability": "afk",
         "ultimate": "barrage",
@@ -275,6 +310,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "prismBreak"
+        }
       },
       "combat": {
         "ability": "interest",
@@ -326,6 +366,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "solarFlare"
+        }
+      },
       "combat": {
         "ability": "discipline",
         "ultimate": "wave",
@@ -375,6 +420,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "impactCrater"
+        }
       },
       "combat": {
         "ability": "travel",
@@ -426,6 +476,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "monsoon"
+        }
+      },
       "combat": {
         "ability": "patience",
         "ultimate": "rush",
@@ -475,6 +530,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "inferno"
+        }
       },
       "combat": {
         "ability": "diesel",
@@ -526,6 +586,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "hyperdrive"
+        }
+      },
       "combat": {
         "ability": "patent",
         "ultimate": "barrage",
@@ -575,6 +640,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "gravityWell"
+        }
       },
       "combat": {
         "ability": "chamuyo",
@@ -626,6 +696,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "toxicCloud"
+        }
+      },
       "combat": {
         "ability": "rage",
         "ultimate": "wave",
@@ -675,6 +750,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "soundSystem"
+        }
       },
       "combat": {
         "ability": "steps",
@@ -727,6 +807,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "overdrive"
+        }
+      },
       "combat": {
         "ability": "afk",
         "ultimate": "rush",
@@ -776,6 +861,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "avalanche"
+        }
       },
       "combat": {
         "ability": "interest",
@@ -827,6 +917,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "neonBlitz"
+        }
+      },
       "combat": {
         "ability": "discipline",
         "ultimate": "barrage",
@@ -876,6 +971,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "cosmicFall"
+        }
       },
       "combat": {
         "ability": "travel",
@@ -927,6 +1027,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "phantomStrike"
+        }
+      },
       "combat": {
         "ability": "patience",
         "ultimate": "wave",
@@ -976,6 +1081,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "tempest"
+        }
       },
       "combat": {
         "ability": "diesel",
@@ -1027,6 +1137,11 @@
           }
         ]
       },
+      "presentation": {
+        "ultimate": {
+          "template": "supernova"
+        }
+      },
       "combat": {
         "ability": "patent",
         "ultimate": "rush",
@@ -1076,6 +1191,11 @@
             "color": "#fdf3be"
           }
         ]
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "mechanicalOverload"
+        }
       },
       "combat": {
         "ability": "chamuyo",

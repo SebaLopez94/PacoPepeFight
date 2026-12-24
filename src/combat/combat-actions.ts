@@ -74,6 +74,12 @@ function begin(state: ActionContext, p: Fighter, pending: Pending) {
   }
   if (key === 'super') {
     if (p.profile.ability === 'patience') p.losePatience(outbursts[2])
+    const kind = p.profile.ultimate.kind
+    if (kind === 'orbital' || kind === 'summon') {
+      const distance = (state.players[1 - p.id].x - p.x) * p.face
+      const half = kind === 'orbital' ? 33 : 43
+      p.action.targetX = p.x + p.face * Math.max(half, Math.min(distance, p.moves.super.reach - half))
+    }
     p.energy = 0
     state.freeze = R.freezeSuper
     emit(state, 'super', p)

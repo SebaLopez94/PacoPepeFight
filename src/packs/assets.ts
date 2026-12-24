@@ -149,7 +149,7 @@ function imageURL(source: string) {
 type Art = Record<string, HTMLImageElement>
 export class AssetStore {
   readonly images: Art = {}
-  private sheets = new Map<string, HTMLImageElement>()
+  private sheets = new Map<string, Promise<void>>()
   private sources: Record<string, string>
   private lazy = new Set<string>()
   private rows = new Map<string, number>()
@@ -234,27 +234,35 @@ export class AssetStore {
         this.sheets.delete(key)
         delete this.images[key]
       }
+    const pending: Promise<void>[] = []
     for (const key of wanted) {
-      if (!this.sources[key] || this.sheets.has(key)) continue
+      if (!this.sources[key] || this.images[key]) continue
+      const existing = this.sheets.get(key)
+      if (existing) {
+        pending.push(existing)
+        continue
+      }
       const img = new Image()
-      this.sheets.set(key, img)
       img.src = this.sources[key]
-      img
+      const ready = img
         .decode()
         .then(() => {
-          if (this.sheets.get(key) !== img) return
+          if (this.sheets.get(key) !== ready) return
           const rows = this.rows.get(key)
           if (rows && (img.naturalWidth !== atlasColumns * tile || img.naturalHeight !== rows * tile))
             throw Error('Atlas incorrecto')
           this.images[key] = img
         })
         .catch(() => {
-          if (this.sheets.get(key) !== img) return
+          if (this.sheets.get(key) !== ready) return
           this.sheets.delete(key)
           if (this.rows.has(key))
             document.getElementById('notice')!.textContent =
               'No se pudo cargar el luchador. Revisa sus gráficos.'
         })
+      this.sheets.set(key, ready)
+      pending.push(ready)
     }
+    if (pending.length) return Promise.all(pending)
   }
 }

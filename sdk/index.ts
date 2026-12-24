@@ -23,7 +23,7 @@ export const contract = {
   release: engine.version,
   schemaVersion: schemaVersion.const,
   engineVersion: engineVersion.const,
-  balanceVersion: balanceVersion.const,
+  balanceVersion: balanceVersion.default,
 }
 
 // The demo game, as a starting point for layouts and tests. Each call returns a new copy.
@@ -51,6 +51,11 @@ export function catalog() {
         description: kit.portable.description,
       }
     }),
+    presentation: {
+      templates: [...schema.$defs.ultimateScene.properties.template.enum],
+      effects: [...schema.$defs.ultimateCue.properties.effects.items.enum],
+      events: [...schema.$defs.ultimateCue.properties.on.enum],
+    },
     ultimates: [...ultimate.enum] as NonNullable<PackFighter['combat']['ultimate']>[],
   }
 }
@@ -70,6 +75,15 @@ export type FighterPreview = {
   id: string
   ability: PackFighter['combat']['ability']
   special: Special
+  ultimate: {
+    template: string
+    timeline: { on: string; effects: string[] }[]
+    beats: number[]
+    reach: number
+    targeting: 'fixed' | 'marked' | 'reactive' | 'moving'
+    defense: 'high' | 'low' | 'unblockable' | 'either'
+    palette: { primary: string; secondary: string }
+  }
   labels: { passive: string; combo: string; payoff: string; block: string }
   combo: { route: AttackName[]; follow: AttackName; aerial: boolean }
   moves: Record<AttackName, MovePreview>
@@ -91,11 +105,12 @@ export function previewPack(data: unknown): { hz: number; fighters: FighterPrevi
     fighters: fighters.map((profile) => {
       const sprites = profile.sprites!
       const style = profile.style!
+      const kind = profile.ultimate.kind
       const actor = new Fighter(0, profile)
       const timeline = (clip: string, attack: Attack) => {
         const move = profile.moves[attack]
         return Array.from({ length: move.start + move.active + move.recovery }, (_, tick) =>
-          clipFrame(sprites.clips[clip], tick, move),
+          clipFrame(sprites.clips[clip], tick, move, attack === 'super' && profile.ultimate.animated),
         )
       }
       const preview = {} as FighterPreview['moves']
@@ -103,6 +118,7 @@ export function previewPack(data: unknown): { hz: number; fighters: FighterPrevi
       for (const attack of attacks) {
         const { name, start, active, recovery } = profile.moves[attack]
         actor.action = { key: attack, age: start, lastHit: -1, low: false, air: false }
+        if (attack === 'super' && profile.ultimate.kind === 'counter') actor.action.triggered = true
         const box = actor.hitbox
         preview[attackNames[attack]] = {
           name,
@@ -127,6 +143,35 @@ export function previewPack(data: unknown): { hz: number; fighters: FighterPrevi
       }
       return {
         id: profile.id,
+        ultimate: {
+          template: profile.ultimate.template,
+          reach: profile.moves.super.reach,
+          targeting:
+            kind === 'summon' || kind === 'orbital'
+              ? 'marked'
+              : kind === 'counter'
+                ? 'reactive'
+                : kind === 'environment' || kind === 'meteor' || kind === 'transformation'
+                  ? 'moving'
+                  : 'fixed',
+          defense:
+            kind === 'execution'
+              ? 'unblockable'
+              : kind === 'environment'
+                ? 'low'
+                : kind === 'meteor'
+                  ? 'high'
+                  : 'either',
+          palette: { ...profile.ultimate.palette },
+          timeline: Object.entries(profile.ultimate.cues).map(([on, effects]) => ({
+            on,
+            effects: [...effects],
+          })),
+          beats: Array.from(
+            { length: Math.ceil(profile.moves.super.active / profile.moves.super.beat!) },
+            (_, i) => profile.moves.super.start + i * profile.moves.super.beat!,
+          ),
+        },
         ability: profile.ability,
         special: profile.moves.slipper.reach ? 'lunge' : 'projectile',
         labels: {

@@ -9,6 +9,8 @@ export type Action = {
   diving?: boolean
   age: number
   lastHit: number
+  targetX?: number
+  triggered?: boolean
   low: boolean
   air: boolean
   charge?: number
@@ -69,6 +71,7 @@ export type Effect = {
     | 'record'
     | 'groove'
     | 'sip'
+  interrupted?: boolean
   force?: number
   direction?: number
   low?: boolean

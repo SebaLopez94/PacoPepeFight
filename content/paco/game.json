@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "gameId": "paco",
-  "contentVersion": 2,
+  "contentVersion": 3,
   "engineVersion": "1",
   "balanceVersion": 1,
   "title": "Paco Pepe Fights",
@@ -58,6 +58,11 @@
         "alternate": "churumbelRuby.webp",
         "layout": "standard",
         "accent": "#ffbf52"
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "impactCrater"
+        }
       },
       "combat": {
         "ability": "rage"
@@ -142,6 +147,11 @@
         "layout": "standard",
         "accent": "#8fedff"
       },
+      "presentation": {
+        "ultimate": {
+          "template": "tempest"
+        }
+      },
       "combat": {
         "ability": "steps"
       },
@@ -224,6 +234,11 @@
         "alternate": "cocaCoral.webp",
         "layout": "standard",
         "accent": "#abff59"
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "toxicCloud"
+        }
       },
       "combat": {
         "ability": "afk"
@@ -308,6 +323,11 @@
         "layout": "extended",
         "accent": "#54fadb"
       },
+      "presentation": {
+        "ultimate": {
+          "template": "soundSystem"
+        }
+      },
       "combat": {
         "ability": "interest"
       },
@@ -391,6 +411,11 @@
         "layout": "standard",
         "accent": "#ff95c6"
       },
+      "presentation": {
+        "ultimate": {
+          "template": "judgment"
+        }
+      },
       "combat": {
         "ability": "discipline"
       },
@@ -473,6 +498,11 @@
         "alternate": "lazaroViolet.webp",
         "layout": "standard",
         "accent": "#ffbd67"
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "neonBlitz"
+        }
       },
       "combat": {
         "ability": "travel"
@@ -558,6 +588,11 @@
         "layout": "extended",
         "accent": "#ff9258"
       },
+      "presentation": {
+        "ultimate": {
+          "template": "overdrive"
+        }
+      },
       "combat": {
         "ability": "patience"
       },
@@ -642,6 +677,11 @@
         "layout": "standard",
         "accent": "#ffc047"
       },
+      "presentation": {
+        "ultimate": {
+          "template": "steelPress"
+        }
+      },
       "combat": {
         "ability": "diesel"
       },
@@ -725,6 +765,11 @@
         "layout": "standard",
         "accent": "#ffe054"
       },
+      "presentation": {
+        "ultimate": {
+          "template": "mechanicalOverload"
+        }
+      },
       "combat": {
         "ability": "patent"
       },
@@ -807,6 +852,11 @@
         "alternate": "fedeViolet.webp",
         "layout": "standard",
         "accent": "#73d9ff"
+      },
+      "presentation": {
+        "ultimate": {
+          "template": "soundSystem"
+        }
       },
       "combat": {
         "ability": "chamuyo"

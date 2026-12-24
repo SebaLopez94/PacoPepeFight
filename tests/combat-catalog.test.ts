@@ -21,7 +21,8 @@ test('editors can discover the portable choices as JSON without private rig or m
   )
   for (const entry of catalog.abilities)
     assert.deepEqual(Object.keys(entry).sort(), ['description', 'id', 'passive', 'special'])
-  for (const key of ['schemaVersion', 'balanceVersion', 'engineVersion'])
+  assert.equal(catalog.balanceVersion, schema.properties.balanceVersion.default)
+  for (const key of ['schemaVersion', 'engineVersion'])
     assert.equal(catalog[key], schema.properties[key].const)
 })
 

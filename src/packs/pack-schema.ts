@@ -1,4 +1,5 @@
 import schema from '../../contracts/game.schema.json' with { type: 'json' }
+import type { UltimateKind, UltimateScene } from '../ultimates/catalog.ts'
 import type { Ability } from '../core/content.ts'
 
 export const gameIdPattern = new RegExp(schema.properties.gameId.pattern)
@@ -60,9 +61,10 @@ export type PackFighter = {
     accent: string
     effects?: EffectCue[]
   }
+  presentation?: { ultimate: UltimateScene }
   combat: {
     ability: Ability
-    ultimate?: 'rush' | 'wave' | 'barrage'
+    ultimate?: UltimateKind
     passive?: string
     combo?: string
     payoff?: string
@@ -207,7 +209,29 @@ export function parsePack(data: unknown, source: 'portable' | 'builtin' = 'porta
   for (const f of game.fighters) {
     if (Object.hasOwn(Object.prototype, f.id) || f.id === 'prototype') invalid(f.id + '.id')
     if (!Object.hasOwn(game.layouts, f.appearance.layout)) invalid(f.id + '.appearance.layout')
+    if (
+      game.balanceVersion === 1 &&
+      f.combat.ultimate &&
+      !['rush', 'wave', 'barrage'].includes(f.combat.ultimate)
+    )
+      invalid(f.id + '.combat.ultimate (balanceVersion 2)')
+    const scene = f.presentation?.ultimate
+    const events = new Set<string>()
+    for (const cue of scene?.timeline ?? []) {
+      if (events.has(cue.on) || new Set(cue.effects).size !== cue.effects.length)
+        invalid(f.id + '.presentation.ultimate.timeline')
+      for (const fx of cue.effects) {
+        if (
+          (['darken', 'portraitCutIn'].includes(fx) && cue.on !== 'activation') ||
+          (fx === 'zoom' && cue.on !== 'finisher') ||
+          (fx === 'cameraShake' && cue.on !== 'hit' && cue.on !== 'block')
+        )
+          invalid(f.id + '.presentation.ultimate.timeline.' + cue.on)
+      }
+      events.add(cue.on)
+    }
     if (builtin) {
+      if (scene?.assets) invalid(f.id + '.presentation.ultimate.assets')
       const art = f.appearance
       // The native renderer uses flat WebP keys and its own effect sheets.
       if (![art.portrait, art.atlas, art.alternate].every((file) => file && /^[\w-]+\.webp$/.test(file)))

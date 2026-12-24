@@ -13,7 +13,7 @@
 <script id="assets" type="application/json">/* ART */</script>
 <script id="samples" type="application/json">/* AUDIO */</script>
 <script id="audio-credits" type="text/plain">/* CREDITS */</script>
-<script type="importmap">/* IMPORTS */</script><script type="module">import('game/main.ts').catch(error => {
+<script type="importmap">/* IMPORTS */</script><script type="module">import(new URLSearchParams(location.search).get('preview') === 'ultimate' ? 'game/ui/ultimate-preview.ts' : 'game/main.ts').catch(error => {
   const panel = document.getElementById('screen')
   document.getElementById('boot')?.remove()
   document.body.append(panel)

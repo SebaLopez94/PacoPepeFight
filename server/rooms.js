@@ -15,7 +15,7 @@ function validScope(scope) {
     compatible &&
     slug.test(id) &&
     engine === engineVersion.const &&
-    balance === String(balanceVersion.const) &&
+    balanceVersion.enum.some((v) => balance === String(v)) &&
     /^[1-9][0-9]*$/.test(revision) &&
     Number(revision) >= contentVersion.minimum &&
     Number(revision) <= contentVersion.maximum

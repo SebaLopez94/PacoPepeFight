@@ -22,8 +22,12 @@ export function contacts(state: Pick<Match, 'players' | 'shots' | 'events'>) {
       right = Math.min(box.x + box.w, hurt.x + hurt.w)
     const top = Math.max(box.y, hurt.y),
       bottom = Math.min(box.y + box.h, hurt.y + hurt.h)
-    const low = shot ? shot.diveAge !== undefined && shot.y >= R.ground - 50 : !!p.action?.low
-    const blocked = defends(t, key, low, !shot && !!p.action?.air)
+    const kind = key === 'super' ? p.profile.ultimate.kind : undefined
+    const low = shot
+      ? shot.diveAge !== undefined && shot.y >= R.ground - 50
+      : !!p.action?.low || kind === 'environment'
+    const blocked =
+      kind !== 'execution' && defends(t, key, low, kind === 'meteor' || (!shot && !!p.action?.air))
     let height = (top + bottom) / 2
     if (shot) height = shot.y
     else if (key === 'upper') height = t.y - 111
@@ -75,7 +79,12 @@ export function contacts(state: Pick<Match, 'players' | 'shots' | 'events'>) {
     const t = state.players[1 - p.id],
       a = p.action,
       box = p.hitbox
-    if (!a || !box || (a.key === 'grab' && t.height)) continue
+    if (
+      !a ||
+      !box ||
+      ((a.key === 'grab' || (a.key === 'super' && p.profile.ultimate.kind === 'execution')) && t.height)
+    )
+      continue
     if (t.evade > evadeFrames - 4 && !a.low && a.key !== 'super') continue
     if (t.down && !(t.height && t.juggle && normal(a.key) && (a.air || t.bounced))) continue
     const move = p.moves[a.key]
@@ -120,6 +129,20 @@ export function contacts(state: Pick<Match, 'players' | 'shots' | 'events'>) {
       if (--s.life > 0 && s.x > -15 && s.x < R.width + 15) state.shots[alive++] = s
     }
     state.shots.length = alive
+  }
+  // A committed counter absorbs one strike, then opens its own contact
+  // window on the following simulation tick. Throws and supers beat it.
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const hit = hits[i]
+    if (hit.key === 'grab' || hit.key === 'super') continue
+    const t = state.players[1 - hit.owner],
+      a = t.action
+    if (a?.key !== 'super' || t.profile.ultimate.kind !== 'counter' || a.triggered) continue
+    const move = t.moves.super
+    if (a.age < move.start || a.age >= move.start + move.active) continue
+    a.triggered = true
+    a.age = move.start + move.active - 5
+    hits.splice(i, 1)
   }
   return hits
 }

@@ -1,4 +1,6 @@
-import { atlasFinale } from '../../animation/atlas.ts'
+import { portableFinale } from '../../ultimates/finale.ts'
+import { finishCue } from '../../ultimates/director.ts'
+import { paintCue } from '../../ultimates/effects.ts'
 import { arm, rave } from './excavator.ts'
 import { boom } from './boom.ts'
 import { drawCel } from '../../animation/sprites.ts'
@@ -146,7 +148,13 @@ function shade(c: Pen, base: string, hot: string, x: number, y: number) {
 }
 // Use the actual portrait and lockup in a moving diagonal panel. The text always reads left to right.
 export function intro(c: Pen, art: Art, p: Fighter, t: number, width = 640) {
-  const theme = p.profile.sprites ? {color:p.profile.sprites.accent,shade:'#17102f', title:[p.profile.moves.super.name.toUpperCase(),p.profile.title.toUpperCase()]} : themes[p.profile.rig]
+  const theme = p.profile.sprites
+    ? {
+        color: p.profile.ultimate.palette.primary,
+        shade: '#17102f',
+        title: [p.profile.moves.super.name.toUpperCase(), p.profile.title.toUpperCase()],
+      }
+    : themes[p.profile.rig]
   const open = Math.min(ease(t / 7), ease((R.freezeSuper - t) / 6))
   if (open <= 0) return
   const right = p.face < 0
@@ -532,9 +540,11 @@ export function finale(
   fraction: number,
   shake: boolean,
   flash: boolean,
+  reduced = false,
 ) {
   const t = f.age + fraction
-  if (m.fighters[f.owner].sprites) return atlasFinale(c,art,m,t,revealAmount(t,f.length))
+  if (m.fighters[f.owner].sprites)
+    return portableFinale(c, art, m, t, revealAmount(t, f.length), shake, flash, reduced)
   const p = m.players[f.owner],
     victim = 1 - f.owner,
     id = p.profile.rig,
@@ -554,7 +564,7 @@ export function finale(
     c.translate(640, 0)
     c.scale(-1, 1)
   }
-  const zoom = 1 + 0.055 * ease(t / 20) + (shake && t >= 15 ? 0.04 * (1 - hit) : 0)
+  const zoom = !reduced && p.profile.ultimate.cues.finisher.includes('zoom') ? 1 + 0.055 * ease(t / 20) + (shake && t >= 15 ? 0.04 * (1 - hit) : 0) : 1
   c.translate(320, 180)
   c.scale(zoom, zoom)
   c.translate(-320, -180)
@@ -685,7 +695,21 @@ export function finale(
     angle = launch * 6.28
     scale = 191 - 32 * launch
   }
+  if (!reduced && t < 15) {
+    c.save()
+    c.globalAlpha = 0.6
+    paintCue(c, art, m, p, 'charge', x + 55, y - 120, t, flash, 1)
+    c.restore()
+  }
   const extend = id === 'paco' && t >= 9 && t < 35
+  if (!reduced && t >= 10 && t < 25 && (id === 'churumbel' || id === 'juan')) {
+    for (let i = 3; i > 0; i--) {
+      c.save()
+      c.globalAlpha = 0.35 / i
+      cineFighter(c, art, m, f.owner, pose, x - i * 17, y + i * 2, size)
+      c.restore()
+    }
+  }
   if (!extend) cineFighter(c, art, m, f.owner, pose, x + 12 * Math.sin(hit * Math.PI), y, size)
   if (t >= 15 && t < 27) {
     const impactX = id === 'lazaro' ? 380 : 423
@@ -694,6 +718,28 @@ export function finale(
   }
   const fallen = f.ko && launch > 0.94 && !['seba', 'coca', 'lazaro'].includes(id)
   cineFighter(c, art, m, victim, fallen ? 'ko' : 'hurt', tx, ty, scale, fallen ? 0 : angle, true)
+  finishCue(c, art, m, t, flash, reduced)
+  if (id === 'paco' && t >= 15 && t < 30 && !reduced) {
+    c.save()
+    c.globalAlpha = 0.86 * (1 - ease((t - 19) / 11))
+    rect(c, left, -24, width, 420, '#050417')
+    c.filter = 'brightness(0)'
+    cineFighter(c, art, m, victim, 'hurt', tx, ty, scale, angle, true)
+    c.filter = 'none'
+    star(c, 423, 183, 28 + 8 * hit, cream)
+    c.restore()
+  }
+  if (id === 'aj' && t >= 15 && t < 38 && !reduced) {
+    for (let i = 0; i < 14; i++) {
+      const drift = (t - 15) * (10 + ((i * 11) % 14))
+      c.save()
+      c.translate(185 + drift, 145 + (i % 2 ? 1 : -1) * drift * (i % 7) * 0.09)
+      c.rotate(i + t * 0.24)
+      rect(c, -7, -4, 14, 9, cream)
+      rect(c, -6, 1, 7, 2, '#9ccde2')
+      c.restore()
+    }
+  }
   if (extend) punchMachine(c, art[palette(m.fighters, f.owner)], t)
   if (id === 'paco' && t >= 15 && t < 34) caption(c, '¡CLIC!', 238, 57, 34, yellow, 132, 6)
   if (id === 'juan') {

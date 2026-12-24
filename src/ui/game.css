@@ -2023,3 +2023,136 @@ body.tactile.zoomed, .tactile.zoomed :is(#surface, #game, #touch:not([hidden])) 
 .custom-game .roster:not(:has(> .slot:nth-child(5))) > .slot:disabled {
   display: none;
 }
+
+/* Isolated authoring view, also usable on a phone in portrait orientation. */
+body.studio-open {
+  overflow: auto;
+  background: radial-gradient(ellipse at top, #231740, #090816 70%);
+  min-height: 100dvh;
+}
+.studio-open #surface {
+  display: none;
+}
+#studio {
+  --accent: #ffcf32;
+  width: min(1220px, 94%);
+  margin: auto;
+  padding: clamp(16px, 5vh, 60px) 0;
+  font: 600 15px system-ui;
+}
+#studio header,
+#studio footer,
+#studio .transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#studio h1 {
+  font: italic 950 clamp(22px, 3vw, 38px) Arial;
+  text-transform: uppercase;
+  letter-spacing: -1px;
+  margin: 0;
+}
+#studio a {
+  color: var(--gold);
+  text-decoration: none;
+}
+#studio .workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 18px;
+  margin: 22px 0;
+}
+#studio section,
+#studio aside {
+  background: #171429;
+  border: 1px solid #403a57;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#studio canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+#studio aside {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+#studio label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font: 700 12px system-ui;
+  color: #c6bedc;
+}
+#studio select,
+#studio button {
+  border: 1px solid #534d69;
+  background: #27233e;
+  color: white;
+  padding: 9px 11px;
+  font: 700 15px system-ui;
+  border-radius: 6px;
+  min-width: 0;
+  width: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#studio select:disabled {
+  opacity: 0.55;
+}
+#studio button {
+  width: auto;
+  min-width: 44px;
+}
+#studio .transport {
+  padding: 12px;
+  gap: 8px;
+}
+#studio #play {
+  background: var(--gold);
+  color: var(--ink);
+  min-width: 104px;
+}
+#studio input {
+  flex: 1;
+  min-width: 70px;
+  accent-color: var(--accent);
+  touch-action: pan-y;
+}
+#studio output {
+  font: 700 13px monospace;
+}
+#studio footer {
+  position: static;
+  letter-spacing: 0;
+  border-left: 4px solid var(--accent);
+  padding: 10px 15px;
+  background: #161327;
+  color: #fff4d3;
+  font-size: 15px;
+}
+#studio #phase {
+  color: #b4edec;
+}
+@media (max-width: 570px) {
+  #studio input {
+    flex-basis: 60%;
+  }
+}
+@media (max-width: 850px) {
+  #studio .workbench {
+    grid-template-columns: 1fr;
+  }
+  #studio aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #studio .transport {
+    padding: 9px;
+  }
+}

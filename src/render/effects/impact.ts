@@ -120,7 +120,9 @@ export class ImpactFX {
       const face = e.direction ?? m.players[1 - e.player].face
       const angle = e.low ? 0.34 : e.attack === 'upper' ? -1.32 : e.attack === 'heavy' ? -0.42 : -0.1
       const strength = force ** 1.5 * (guard ? 2.4 : 4.5)
-      if (strength >= this.shake) {
+      const impulse =
+        e.attack !== 'super' || m.fighters[1 - e.player].ultimate.cues[e.kind].includes('cameraShake')
+      if (impulse && strength >= this.shake) {
         this.shake = strength
         this.impulseAge = 0
         this.axisX = face * Math.cos(angle)
@@ -160,7 +162,7 @@ export class ImpactFX {
       zoom += 0.065 * Math.min(1, m.slow / 7)
       x = (a.x + b.x) / 2
     }
-    if (superMove) {
+    if (superMove && cinematic) {
       const action = superMove.action!
       const move = superMove.moves.super
       const range = Math.abs(b.x - a.x)

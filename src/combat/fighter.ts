@@ -1,3 +1,4 @@
+import { ultimateBox } from '../ultimates/contact.ts'
 import { Footwork } from '../animation/footwork.ts'
 import { patience } from '../fighters/juan.ts'
 import { pedometer } from '../fighters/aj.ts'
@@ -154,6 +155,7 @@ export class Fighter {
     const m = this.moves[a.key]
     const frame = a.age - m.start
     if (!m.reach || frame < 0 || frame >= m.active) return
+    if (a.key === 'super') return ultimateBox(this, frame)
     const upper = a.key === 'upper'
     const h = upper ? 140 : a.key === 'grab' ? 80 : 46
     const top = upper

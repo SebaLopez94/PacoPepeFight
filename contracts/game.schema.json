@@ -28,8 +28,13 @@
       "description": "Versión compatible del motor."
     },
     "balanceVersion": {
-      "const": 1,
-      "description": "Versión del catálogo de mecánicas."
+      "type": "integer",
+      "enum": [
+        1,
+        2
+      ],
+      "default": 2,
+      "description": "1: kits + rush, wave, barrage. 2: expanded ultimate catalog."
     },
     "title": {
       "type": "string",
@@ -166,6 +171,18 @@
         },
         "attackNames": {
           "$ref": "#/$defs/attackNames"
+        },
+        "presentation": {
+          "type": "object",
+          "properties": {
+            "ultimate": {
+              "$ref": "#/$defs/ultimateScene"
+            }
+          },
+          "required": [
+            "ultimate"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -305,7 +322,16 @@
           "enum": [
             "rush",
             "wave",
-            "barrage"
+            "barrage",
+            "beam",
+            "meteor",
+            "summon",
+            "orbital",
+            "vortex",
+            "execution",
+            "transformation",
+            "counter",
+            "environment"
           ],
           "description": "Patrón de definitiva. Al omitirlo se conserva el del kit.",
           "examples": [
@@ -700,6 +726,163 @@
       ],
       "additionalProperties": false,
       "description": "Extensión exclusiva del juego original. El motor controla la secuencia de poses."
+    },
+    "ultimateScene": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "enum": [
+            "overdrive",
+            "mechanicalOverload",
+            "solarFlare",
+            "gravityWell",
+            "avalanche",
+            "soundSystem",
+            "monsoon",
+            "judgment",
+            "shockCircuit",
+            "inferno",
+            "hyperdrive",
+            "impactCrater",
+            "neonBlitz",
+            "cosmicFall",
+            "toxicCloud",
+            "steelPress",
+            "prismBreak",
+            "phantomStrike",
+            "tempest",
+            "supernova"
+          ]
+        },
+        "palette": {
+          "type": "object",
+          "properties": {
+            "primary": {
+              "$ref": "#/$defs/color"
+            },
+            "secondary": {
+              "$ref": "#/$defs/color"
+            }
+          },
+          "required": [
+            "primary",
+            "secondary"
+          ],
+          "additionalProperties": false
+        },
+        "assets": {
+          "type": "object",
+          "properties": {
+            "prop": {
+              "$ref": "#/$defs/imageFile"
+            },
+            "background": {
+              "$ref": "#/$defs/imageFile"
+            }
+          },
+          "additionalProperties": false
+        },
+        "timeline": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 11,
+          "items": {
+            "$ref": "#/$defs/ultimateCue"
+          }
+        }
+      },
+      "required": [
+        "template"
+      ],
+      "additionalProperties": false
+    },
+    "ultimateCue": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "string",
+          "enum": [
+            "activation",
+            "charge",
+            "attack",
+            "hit",
+            "block",
+            "miss",
+            "interrupted",
+            "clash",
+            "finisher",
+            "knockout",
+            "recovery"
+          ]
+        },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": [
+              "speedLines",
+              "afterimage",
+              "starburst",
+              "fracture",
+              "electricAura",
+              "sparks",
+              "electricBurst",
+              "powerFailure",
+              "embers",
+              "beam",
+              "sunburst",
+              "heatwave",
+              "orbit",
+              "vortex",
+              "shockwave",
+              "eclipse",
+              "snow",
+              "iceShards",
+              "frostRing",
+              "equalizer",
+              "soundWave",
+              "ring",
+              "bassDrop",
+              "rain",
+              "wind",
+              "slash",
+              "lightning",
+              "sigil",
+              "stamp",
+              "blackout",
+              "fireTrail",
+              "debris",
+              "stars",
+              "warp",
+              "dust",
+              "boulders",
+              "streaks",
+              "confetti",
+              "meteor",
+              "mist",
+              "bubbles",
+              "gears",
+              "piston",
+              "prism",
+              "silhouette",
+              "darken",
+              "portraitCutIn",
+              "cameraShake",
+              "zoom",
+              "shield",
+              "smoke"
+            ]
+          }
+        }
+      },
+      "required": [
+        "on",
+        "effects"
+      ],
+      "additionalProperties": false
     }
   },
   "description": "Contrato de los juegos de lucha. Los tiempos, el daño y las colisiones pertenecen al motor."

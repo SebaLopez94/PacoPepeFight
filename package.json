@@ -1,6 +1,6 @@
 {
   "name": "paco-pepe-fights",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
   "engines": {"node": ">=24"},
@@ -13,6 +13,7 @@
     "check:online": "node tests/online.cjs",
     "check:mobile": "node tests/mobile.cjs",
     "check:audio": "node tests/audio.cjs",
+    "check:ultimates": "node tests/ultimates.cjs",
     "check:resources": "node tests/resources.cjs",
     "build": "node scripts/build.mjs",
     "validate:game": "node scripts/pack.mjs",

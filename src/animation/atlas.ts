@@ -8,21 +8,29 @@ type Pen = CanvasRenderingContext2D
 type Art = Record<string, HTMLImageElement>
 
 // Contact always occurs on the simulation tick, even when artists add in-betweens.
-export function clipFrame(clip: Clip, tick: number, move?: Move) {
+export function clipFrame(clip: Clip, tick: number, move?: Move, repeat = false) {
   const { frames, contactFrame } = clip
   const last = frames.length - 1
   if (move) {
     const hit = contactFrame ?? Math.floor(frames.length / 2)
     if (tick < move.start) return frames[Math.floor((hit * tick) / Math.max(1, move.start))]
     const rest = tick - move.start - move.active
-    if (rest < 0) return frames[hit]
+    if (rest < 0) {
+      // Strike, follow through, wind up. Always land back on the contact cell.
+      if (repeat && move.beat && move.beat < move.active) {
+        const phase = ((tick - move.start) % move.beat) / move.beat
+        if (phase >= 0.72) return frames[Math.max(0, hit - 1)]
+        if (phase >= 0.4) return frames[Math.min(last, hit + 1)]
+      }
+      return frames[hit]
+    }
     return frames[
       Math.min(last, hit + 1 + Math.floor((rest * (last - hit)) / Math.max(1, move.recovery)))
     ]
   }
   return frames[Math.floor((tick * (clip.fps ?? 8)) / rules.hz) % frames.length]
 }
-function paint(
+export function paint(
   c: Pen,
   atlas: HTMLImageElement | undefined,
   portrait: HTMLImageElement,
@@ -30,6 +38,7 @@ function paint(
   size: number,
   tick: number,
   move?: Move,
+  repeat = false,
 ) {
   if (!atlas) {
     c.drawImage(portrait, -size * 0.32, -size * 0.7, size * 0.64, size * 0.64)
@@ -38,7 +47,7 @@ function paint(
   drawCel(
     c,
     atlas,
-    clipFrame(clip, tick, move),
+    clipFrame(clip, tick, move, repeat),
     -size / 2 + ((clip.x ?? 0) * size) / tile,
     -size + ((clip.y ?? 0) * size) / tile,
     size,
@@ -87,6 +96,17 @@ export function paintFighter(c: Pen, art: Art, m: Match, p: Fighter, progress: n
   if (entry < 1) pose = 'walk'
   if (p.id === 1 && m.fighters[0].id === p.profile.id && p.profile.colors[0] === p.profile.colors[1])
     c.filter = 'hue-rotate(155deg)'
+  if (a?.key === 'super' && p.profile.ultimate.kind === 'transformation' && move) {
+    const amount = Math.max(
+      0,
+      Math.min(
+        1,
+        a.age / move.start,
+        (move.start + move.active + move.recovery - a.age) / move.recovery,
+      ),
+    )
+    c.scale(1 + amount * 0.23, 1 + amount * 0.23)
+  }
   if (a?.key === 'super' && move && spec.effects) {
     for (const cue of spec.effects) {
       const phase = (a.age + progress - move.start - cue.at) / cue.duration
@@ -109,7 +129,13 @@ export function paintFighter(c: Pen, art: Art, m: Match, p: Fighter, progress: n
         }
       c.restore()
     }
-  } else if (a?.key === 'super' && move && a.age >= move.start && a.age < move.start + move.active) {
+  } else if (
+    !p.profile.ultimate.animated &&
+    a?.key === 'super' &&
+    move &&
+    a.age >= move.start &&
+    a.age < move.start + move.active
+  ) {
     const pulse = ((a.age - move.start + progress) % (move.beat ?? 8)) / (move.beat ?? 8)
     c.save()
     c.globalAlpha = 0.85 * (1 - pulse)
@@ -126,47 +152,11 @@ export function paintFighter(c: Pen, art: Art, m: Match, p: Fighter, progress: n
     art[p.profile.portrait],
     clips[pose],
     170,
-    (a?.age ?? (m.phase === 'intro' || end ? m.age : t)) + (a ? progress : 0),
+    a?.key === 'super' && m.freeze && a.lastHit >= 0
+      ? p.moves.super.start
+      : (a?.age ?? (m.phase === 'intro' || end ? m.age : t)) + (a ? progress : 0),
     move,
+    a?.key === 'super' && p.profile.ultimate.animated,
   )
-  c.restore()
-}
-
-export function atlasFinale(c: Pen, art: Art, m: Match, age: number, reveal: number) {
-  const { owner } = m.finale!
-  const p = m.players[owner]
-  const accent = p.profile.sprites!.accent
-  const width = c.canvas.width / 2
-  c.save()
-  c.beginPath()
-  c.rect(320 - width / 2, 180 * (1 - reveal), width, 360 * reveal)
-  c.clip()
-  c.fillStyle = '#100c29'
-  c.fillRect(320 - width / 2, 0, width, 360)
-  c.fillStyle = accent
-  for (let i = 0; i < 32; i++)
-    c.fillRect(((age * 17 + i * 91) % width) + 320 - width / 2, 10 + i * 11, 60, 2)
-  for (const player of m.players) {
-    const hit = player !== p
-    const clip = player.profile.sprites!.clips[hit ? 'hurt' : 'super']
-    c.save()
-    c.translate(hit ? 410 + Math.min(190, age * 4) : 220, 310)
-    if (hit) c.rotate(Math.min(1.4, age / 22))
-    c.scale(hit ? -1 : 1, 1)
-    paint(
-      c,
-      art[palette(m.fighters, player.id)],
-      art[player.profile.portrait],
-      clip,
-      280,
-      hit ? age : p.moves.super.start,
-      p === player ? p.moves.super : undefined,
-    )
-    c.restore()
-  }
-  c.fillStyle = 'white'
-  c.font = 'italic 900 29px Arial'
-  c.textAlign = 'center'
-  c.fillText(p.moves.super.name.toUpperCase(), 320, 60, 550)
   c.restore()
 }

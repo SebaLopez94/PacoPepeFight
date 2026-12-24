@@ -1,3 +1,4 @@
+import { paintCue } from '../ultimates/effects.ts'
 import { clashTarget, clashClose, gripFrames } from '../combat/defense.ts'
 import type { Match } from '../combat/combat.ts'
 import type { Art } from './canvas-painter.ts'
@@ -70,6 +71,12 @@ export function drawExchange(
     for (let n = 0; n < 19; n++) {
       const x = -width / 2 + ((n * 41 + (reduced ? 0 : time * 5)) % (width / 2))
       c.fillRect(x, n * 9 - 101, 20 + n * 3, (n % 3) + 1)
+    }
+    if (!reduced) {
+      c.save()
+      c.globalAlpha *= 0.5
+      paintCue(c, art, m, p, 'clash', -28, 0, time, false, 1)
+      c.restore()
     }
     if (result && d.winner !== i) c.globalAlpha = 0.44
     c.imageSmoothingEnabled = false

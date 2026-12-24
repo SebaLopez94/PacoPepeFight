@@ -2,6 +2,13 @@
 
 Cada versión indica qué cambia para los juegos personalizados y para la web que los sirve. Un juego publicado puede seguir usando la versión con la que se creó.
 
+## 0.23.0
+
+- El catálogo añade nueve mecánicas con balance 2. El reproductor sigue aceptando el balance 1 con sus tres opciones y las definitivas de kit originales.
+- El campo opcional `presentation.ultimate` permite combinar plantillas, efectos por evento y gráficos propios. La animación por golpe se activa con una escena explícita o una mecánica nueva.
+- `catalog().presentation` enumera las opciones y `previewPack().fighters[i].ultimate` expone la paleta, los eventos y los tiempos de golpe. Se mantienen los nombres de las funciones del SDK.
+- El reproductor incorpora una vista de ensayo con `?preview=ultimate`. Se puede usar con el HTML autónomo y con los juegos alojados.
+
 ## 0.22.0
 
 - Entrada pública en `sdk/` para comprobar un paquete, previsualizar los golpes, simular un combate y consultar el catálogo. Los archivos de `src/` pueden moverse sin afectar a quien la use.
