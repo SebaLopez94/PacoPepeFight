@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "gameId": "liga",
-  "contentVersion": 4,
+  "contentVersion": 5,
   "engineVersion": "1",
   "balanceVersion": 3,
   "title": "Liga de Chatarra",
@@ -841,7 +841,7 @@
       "id": "bot-14",
       "identity": {
         "name": "Titanio",
-        "title": "Serie 14 · Blindaje total"
+        "title": "Serie 14 · Alud de chatarra"
       },
       "appearance": {
         "portrait": "bot-14-face.webp",
@@ -864,7 +864,212 @@
       },
       "presentation": {
         "ultimate": {
-          "template": "avalanche"
+          "template": "avalanche",
+          "palette": {
+            "primary": "#38cfff",
+            "secondary": "#fff5bd"
+          },
+          "assets": {
+            "background": "summit.webp",
+            "objects": {
+              "skier": "skier.webp",
+              "snow": "flake.webp",
+              "ball": "snowball.webp",
+              "wrench": "spanner.webp"
+            }
+          },
+          "choreography": {
+            "activation": [
+              {
+                "action": "rain",
+                "asset": "snow",
+                "duration": 40,
+                "layer": "back",
+                "count": 14,
+                "spread": 680,
+                "size": 26,
+                "rotate": 90
+              }
+            ],
+            "charge": [
+              {
+                "action": "attach",
+                "asset": "ball",
+                "duration": 13,
+                "x": 58,
+                "y": -28,
+                "size": 22,
+                "scale": 260,
+                "rotate": 90
+              }
+            ],
+            "attack": [
+              {
+                "action": "rain",
+                "asset": "snow",
+                "duration": 55,
+                "spread": 520,
+                "layer": "back",
+                "size": 24,
+                "count": 13,
+                "rotate": 120
+              },
+              {
+                "action": "transform",
+                "asset": "skier",
+                "duration": 55,
+                "size": 188
+              },
+              {
+                "action": "spawn",
+                "asset": "ball",
+                "duration": 16,
+                "x": -48,
+                "y": 4,
+                "size": 46,
+                "move": {
+                  "x": 105,
+                  "y": 0,
+                  "arc": 27
+                },
+                "rotate": 300
+              }
+            ],
+            "hit": [
+              {
+                "action": "explode",
+                "asset": "snow",
+                "duration": 16,
+                "spread": 87,
+                "count": 9,
+                "size": 31,
+                "rotate": 120
+              }
+            ],
+            "block": [
+              {
+                "action": "spawn",
+                "asset": "ball",
+                "duration": 15,
+                "size": 35,
+                "move": {
+                  "x": -65,
+                  "y": 30,
+                  "arc": 56
+                },
+                "rotate": -180
+              }
+            ],
+            "miss": [
+              {
+                "action": "spawn",
+                "asset": "ball",
+                "duration": 18,
+                "size": 29,
+                "x": 85,
+                "move": {
+                  "x": 78,
+                  "y": 75
+                },
+                "rotate": 240
+              }
+            ],
+            "interrupted": [
+              {
+                "action": "explode",
+                "asset": "snow",
+                "duration": 14,
+                "count": 5,
+                "spread": 53,
+                "size": 21
+              }
+            ],
+            "finale": [
+              {
+                "action": "camera",
+                "at": 3,
+                "duration": 28,
+                "x": 45,
+                "zoom": 112
+              },
+              {
+                "action": "rain",
+                "asset": "snow",
+                "layer": "back",
+                "duration": 78,
+                "count": 14,
+                "spread": 710,
+                "size": 28,
+                "rotate": 120
+              },
+              {
+                "action": "rain",
+                "asset": "wrench",
+                "layer": "back",
+                "duration": 45,
+                "count": 5,
+                "spread": 680,
+                "size": 63,
+                "rotate": 270
+              },
+              {
+                "action": "transform",
+                "asset": "skier",
+                "duration": 78,
+                "size": 275
+              },
+              {
+                "action": "spawn",
+                "asset": "ball",
+                "duration": 16,
+                "x": -90,
+                "y": -14,
+                "move": {
+                  "x": 158,
+                  "y": 15,
+                  "arc": 34
+                },
+                "size": 54,
+                "scale": 240,
+                "rotate": 260
+              },
+              {
+                "action": "explode",
+                "asset": "snow",
+                "at": 15,
+                "duration": 23,
+                "x": 77,
+                "y": -8,
+                "count": 10,
+                "size": 55,
+                "spread": 174,
+                "rotate": 240
+              },
+              {
+                "action": "attach",
+                "asset": "snow",
+                "target": "rival",
+                "at": 18,
+                "duration": 22,
+                "y": -55,
+                "size": 37,
+                "rotate": 200
+              }
+            ],
+            "knockout": [
+              {
+                "action": "explode",
+                "asset": "wrench",
+                "duration": 24,
+                "x": 139,
+                "y": -35,
+                "size": 49,
+                "spread": 140,
+                "count": 6,
+                "rotate": 240
+              }
+            ]
+          }
         }
       },
       "combat": {
@@ -889,7 +1094,7 @@
       },
       "attackNames": {
         "special": "Descarga 14",
-        "ultimate": "Blindaje total"
+        "ultimate": "Alud de chatarra"
       }
     },
     {

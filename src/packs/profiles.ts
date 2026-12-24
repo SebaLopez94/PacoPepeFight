@@ -1,4 +1,4 @@
-import { compileScene, ultimateMove } from '../ultimates/catalog.ts'
+import { compileScene, objectKey, ultimateMove } from '../ultimates/catalog.ts'
 import kits from '../../contracts/kits.json' with { type: 'json' }
 import { styles } from '../combat/styles.ts'
 import { atlasColumns } from '../animation/sprites.ts'
@@ -84,6 +84,8 @@ export function compileFighters(game: GamePack, moves: Record<Attack, Move>) {
     const plan = compileScene(ultimate, scene, art.accent, key)
     if (plan.prop) sources[plan.prop] = scene!.assets!.prop!
     if (plan.background) sources[plan.background] = scene!.assets!.background!
+    for (const [name, path] of Object.entries(scene?.assets?.objects ?? {}))
+      sources[objectKey(key, name)] = path
     const style = styles[rig]
     return {
       id,

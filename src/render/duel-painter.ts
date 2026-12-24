@@ -1,3 +1,4 @@
+import { drawObjects } from '../ultimates/choreography.ts'
 import { paintCue } from '../ultimates/effects.ts'
 import { clashTarget, clashClose, gripFrames } from '../combat/defense.ts'
 import type { Match } from '../combat/combat.ts'
@@ -72,6 +73,9 @@ export function drawExchange(
       const x = -width / 2 + ((n * 41 + (reduced ? 0 : time * 5)) % (width / 2))
       c.fillRect(x, n * 9 - 101, 20 + n * 3, (n % 3) + 1)
     }
+    const objects = p.profile.ultimate.choreography?.clash
+    const space = objects && { x: -28, y: 0, face: 1, casterX: -139, casterY: 0, rivalX: 139, rivalY: 0 }
+    if (space) drawObjects(c, art, objects, time, space, 'back', reduced)
     if (!reduced) {
       c.save()
       c.globalAlpha *= 0.5
@@ -80,9 +84,12 @@ export function drawExchange(
     }
     if (result && d.winner !== i) c.globalAlpha = 0.44
     c.imageSmoothingEnabled = false
+    c.save()
     c.translate(-139, 0)
     if (!p.profile.sprites && p.profile.rig === 'emilio') c.scale(-1, 1)
     c.drawImage(art[p.profile.portrait], -121, -122, 242, 242)
+    c.restore()
+    if (space) drawObjects(c, art, objects, time, space, 'front', reduced)
     c.restore()
     const x = -dir * 164
     caption(c, p.profile.name.toUpperCase(), x, -116, 16, color, 242)

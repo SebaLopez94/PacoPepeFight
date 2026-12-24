@@ -39,6 +39,7 @@ document.body.classList.add('studio-open')
 document.body.append(panel)
 const back = new URL(location.href)
 back.searchParams.delete('preview')
+back.searchParams.delete('fighter')
 panel.querySelector('a')!.href = back.href
 const canvas = panel.querySelector('canvas')!
 const view = new Renderer(canvas, store.images, defaults())
@@ -56,7 +57,12 @@ const select = (id: string, options: string[]) => {
 const names = game.fighters.map((f) => f.name)
 const owner = select('owner', names),
   target = select('target', names)
-target.selectedIndex = 1
+const requested = new URLSearchParams(location.search).get('fighter')
+owner.selectedIndex = Math.max(
+  0,
+  game.fighters.findIndex((f) => f.id === requested),
+)
+target.selectedIndex = owner.selectedIndex === 0 ? 1 : 0
 const kind = select('kind', ['Original', ...Object.keys(mechanics)])
 kind.disabled = !game.fighters[0].sprites
 const theme = select('theme', ['Original', ...Object.keys(templates)])
@@ -93,12 +99,17 @@ async function setup() {
   const base = game.fighters[owner.selectedIndex]
   const which = kind.selectedIndex ? (kind.value as UltimateKind) : base.ultimate.kind
   const plan = theme.selectedIndex
-    ? compileScene(
-        which,
-        { template: theme.value as Template },
-        base.ultimate.palette.primary,
-        'preview',
-      )
+    ? {
+        ...compileScene(
+          which,
+          { template: theme.value as Template },
+          base.ultimate.palette.primary,
+          'preview',
+        ),
+        choreography: base.ultimate.choreography,
+        prop: base.ultimate.prop,
+        background: base.ultimate.background,
+      }
     : { ...base.ultimate, kind: which, animated: !!kind.selectedIndex || base.ultimate.animated }
   const superMove = kind.selectedIndex
     ? { ...ultimateMove(moves.super, which!, game.balanceVersion), name: base.moves.super.name }

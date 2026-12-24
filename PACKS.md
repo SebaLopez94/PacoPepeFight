@@ -66,6 +66,66 @@ Los eventos disponibles son `activation`, `charge`, `attack`, `hit`, `block`, `m
 
 En el SDK, `previewPack(data).fighters[i].ultimate` devuelve la plantilla, la paleta, los eventos resueltos, el alcance, el tipo de objetivo y la defensa. `beats` indica cuándo empieza cada ventana de golpe en pasos de simulación. El contacto depende de la posición y las acciones del rival. Para verlo en juego, ejecuta `npm run dev` y abre el [laboratorio](http://127.0.0.1:4173/play/?pack=liga&preview=ultimate).
 
+### Coreografías
+
+En un paquete portable, el editor puede convertir una idea en acciones visuales combinando gráficos del paquete. La biografía se interpreta en el editor. El reproductor recibe los archivos y un manifiesto validado. No descarga recursos externos ni ejecuta código de la escena.
+
+Para probar este ejemplo, sustituye `presentation.ultimate` de un luchador de Liga de Chatarra por el siguiente objeto. Utiliza los dibujos de Titanio. Conserva su `combat.ultimate` para comparar el resultado con los mismos tiempos de combate.
+
+```json
+{
+  "template": "avalanche",
+  "assets": {
+    "objects": {
+      "skier": "skier.webp",
+      "ball": "snowball.webp",
+      "snow": "flake.webp"
+    }
+  },
+  "choreography": {
+    "charge": [
+      { "action": "attach", "asset": "ball", "duration": 12, "x": 50, "size": 20, "scale": 220 }
+    ],
+    "hit": [
+      { "action": "explode", "asset": "snow", "duration": 16, "count": 9, "spread": 87 }
+    ],
+    "finale": [
+      { "action": "rain", "asset": "snow", "layer": "back", "duration": 48, "count": 12 },
+      { "action": "transform", "asset": "skier", "duration": 48 },
+      {
+        "action": "spawn", "asset": "ball", "duration": 16, "x": -90,
+        "move": { "x": 158, "y": 15, "arc": 34 }, "rotate": 260, "scale": 190
+      },
+      { "action": "camera", "at": 3, "duration": 28, "zoom": 112 }
+    ]
+  }
+}
+```
+
+Cada acción empieza en `at` (por defecto 0) y dura `duration` pasos de simulación a 60 Hz. La fase corta las acciones que sigan activas cuando termina. El orden del array determina el orden de dibujo dentro de cada capa. Usa `layer: "back"` para el fondo o `"front"` para el primer plano, que es el valor predeterminado. La transformación ocupa el lugar del luchador y la cámara afecta al encuadre del remate.
+
+| Acción | Parámetros y efecto |
+| --- | --- |
+| `spawn` | Dibuja un objeto desde el origen de la fase. |
+| `attach` | Sigue el centro del luchador o del rival según `target` (`caster` o `rival`). |
+| `rain` | Distribuye una lluvia vertical de objetos. `spread` fija el ancho. |
+| `explode` | Lanza objetos radialmente. `spread` fija el radio. |
+| `transform` | Sustituye el dibujo del atacante durante `charge`, `attack` o `finale`. Solo una por fase. |
+| `camera` | Sustituye el zoom del remate por una aproximación y vuelta. Usa `zoom` entre 101 y 125, una duración mínima de 3 y, opcionalmente, `x` e `y` para el foco. Solo una en `finale`. |
+
+Salvo la cámara, cada acción requiere un `asset` de `assets.objects`. La escena se dibuja en unidades de 640 × 360. Los desplazamientos `x` e `y` positivos van hacia delante y hacia abajo respectivamente. `size` fija la dimensión más larga del gráfico. Combina `move` (desplazamiento total y altura opcional del arco), `rotate` (giro total en grados) y `scale` (porcentaje final, 100 conserva el tamaño). El movimiento reducido desactiva esos desplazamientos, el giro y el zoom, y limita la cantidad de partículas.
+
+| Fases | Origen y momento |
+| --- | --- |
+| `activation`, `clash` | Centro de la presentación y zona del choque de cada jugador. |
+| `charge`, `attack`, `miss`, `recovery` | Centro del atacante o de la zona activa. Un fallo sin contactos usa `miss` durante la recuperación. |
+| `hit`, `block`, `interrupted` | Punto del contacto confirmado. Cada evento dispone de 16 pasos. |
+| `finale`, `knockout` | Centro de la cinemática. El impacto del remate ocurre en el paso 15 de `finale`. La capa adicional `knockout` empieza en el paso 33 si hay KO. |
+
+Se admiten hasta 8 objetos con nombre por escena, 8 acciones y 32 dibujos por fase. Cada lluvia o explosión admite de 1 a 16 copias con `count` (8 por defecto). Declara solo los objetos que uses. Las rutas siguen los límites de recursos del paquete.
+
+Consulta `catalog().presentation.choreography` para construir el selector y `previewPack(data).fighters[i].ultimate` para recuperar las acciones y rutas originales. Valida con `npm run validate:game -- content/liga`. Con `npm run dev`, abre [Titanio](http://127.0.0.1:4173/play/?pack=liga&preview=ultimate&fighter=bot-14) o sustituye `fighter` por el identificador de tu luchador.
+
 ## Formato de un luchador
 
 El [original](content/paco/game.json) y la [demo](content/liga/game.json) comparten el [esquema JSON v2](contracts/game.schema.json). Ambos usan `schemaVersion: 2` y `engineVersion: "1"`. El original conserva `balanceVersion: 1` y la demo usa `balanceVersion: 3`. Cada juego tiene su propia `contentVersion`. El motor solo acepta el esquema v2.

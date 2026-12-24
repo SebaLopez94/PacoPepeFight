@@ -1,4 +1,5 @@
 import { paintCue } from '../ultimates/effects.ts'
+import { drawObjects, stageMoment, stageSpace, transformActor } from '../ultimates/choreography.ts'
 import { UltimateDirector } from '../ultimates/director.ts'
 import { paintFighter } from '../animation/atlas.ts'
 import { FightHud, roundIntro } from './hud.ts'
@@ -189,6 +190,7 @@ export class Renderer {
     if (!this.debug) {
       this.particles.drawLandings(c, this.arena.image)
       this.impact.trails(c, this.art, fraction)
+      this.ultimates.objects(c, this.art, m, fraction, this.reducedMotion.matches, 'back')
     }
     // Keep the attacking hand or bucket visible at contact.
     const lead = m.players[0]
@@ -205,9 +207,26 @@ export class Renderer {
       // Interpolate drawing only. Debug boxes stay at the simulated coordinates.
       const visual = this.presentation.players[p.id]
       c.translate(visual.x - p.x, visual.y - p.y)
-      this.fighters.draw(p, m, fraction, this.arena, this.stage.light, this.debug)
+      const moment = !this.debug && !m.clash && !m.finale && stageMoment(p, m.freeze ? 0 : fraction)
+      if (
+        !moment ||
+        !transformActor(
+          c,
+          this.art,
+          moment.actions,
+          moment.t,
+          p.x,
+          p.y - 85,
+          p.face,
+          170,
+          this.reducedMotion.matches,
+        )
+      )
+        this.fighters.draw(p, m, fraction, this.arena, this.stage.light, this.debug)
       c.restore()
     }
+    if (!this.debug)
+      this.ultimates.objects(c, this.art, m, fraction, this.reducedMotion.matches, 'front')
     drawProjectiles(this.paint, m, fraction, this.debug)
     this.particles.drawSparks(this.paint)
     if (!this.debug) this.debris.draw(c, dt)
@@ -239,10 +258,14 @@ export class Renderer {
           c.scale(0.75, 0.68)
         }
         const t = R.freezeSuper - m.freeze + fraction
+        const introObjects = p.profile.ultimate.choreography?.activation
+        const space = introObjects && stageSpace(m, p, 320, 180)
+        if (space) drawObjects(c, this.art, introObjects, t, space, 'back', this.reducedMotion.matches)
         if (p.profile.ultimate.cues.activation.includes('portraitCutIn'))
           intro(c, this.art, p, t, casting === 2 ? 640 : this.width)
         if (!this.reducedMotion.matches)
           paintCue(c, this.art, m, p, 'activation', 320, 180, t, this.flashes)
+        if (space) drawObjects(c, this.art, introObjects, t, space, 'front', this.reducedMotion.matches)
         c.restore()
       }
     if (!this.debug && m.finale && !m.freeze)

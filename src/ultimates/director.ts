@@ -1,10 +1,17 @@
 import type { Fighter, Match } from '../combat/combat.ts'
 import type { Art } from '../render/canvas-painter.ts'
-import type { CueEvent } from './catalog.ts'
 import { paintCue } from './effects.ts'
+import { drawObjects, stageMoment, stageSpace } from './choreography.ts'
 
 type Pen = CanvasRenderingContext2D
-type Pulse = { owner: number; on: CueEvent; x: number; y: number; age: number; face: number }
+type Pulse = {
+  owner: number
+  on: 'hit' | 'block' | 'interrupted'
+  x: number
+  y: number
+  age: number
+  face: number
+}
 
 // Continuous poses follow corrected simulation state. One-shot bursts are
 // fed exclusively from the same confirmed event stream as sound and rumble.
@@ -21,7 +28,7 @@ export class UltimateDirector {
   reset() {
     for (const pulse of this.pool) pulse.age = 16
   }
-  private emit(p: Fighter, on: CueEvent, x: number, y: number, face = p.face) {
+  private emit(p: Fighter, on: Pulse['on'], x: number, y: number, face = p.face) {
     const slot = this.pool[this.next]
     this.next = (this.next + 1) % this.pool.length
     slot.owner = p.id
@@ -46,8 +53,24 @@ export class UltimateDirector {
       c.save()
       const t = pulse.age + fraction
       c.globalAlpha *= Math.max(0, 1 - t / 16)
-      paintCue(c, art, m, m.players[pulse.owner], pulse.on, pulse.x, pulse.y, t, flash, pulse.face)
+      const p = m.players[pulse.owner]
+      const actions = p.profile.ultimate.choreography?.[pulse.on]
+      const space = actions && stageSpace(m, p, pulse.x, pulse.y, pulse.face)
+      if (space) drawObjects(c, art, actions, t, space, 'back', false)
+      paintCue(c, art, m, p, pulse.on, pulse.x, pulse.y, t, flash, pulse.face)
+      if (space) drawObjects(c, art, actions, t, space, 'front', false)
       c.restore()
+    }
+  }
+  objects(c: Pen, art: Art, m: Match, fraction: number, reduced: boolean, layer: 'back' | 'front') {
+    if (m.clash || m.finale) return
+    for (const p of m.players) {
+      const moment = stageMoment(p, m.freeze ? 0 : fraction)
+      if (!moment) continue
+      const box = p.hitbox
+      const x = p.action?.targetX ?? (box ? box.x + box.w / 2 : p.x)
+      const y = box ? box.y + box.h / 2 : p.y - 85
+      drawObjects(c, art, moment.actions, moment.t, stageSpace(m, p, x, y), layer, reduced)
     }
   }
   stage(c: Pen, art: Art, m: Match, fraction: number, flash: boolean, reduced: boolean) {

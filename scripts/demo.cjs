@@ -1,6 +1,7 @@
 // Deterministic reference pack. No AI, network, proprietary characters or engine imports.
 // Render on a 56px grid and enlarge by a whole factor to preserve the arcade outlines.
 const sharp = require('sharp')
+const winter = require('./snow-scene.cjs')
 const { mkdirSync, writeFileSync } = require('node:fs')
 const folder = 'content/liga/'
 mkdirSync(folder, { recursive: true })
@@ -91,7 +92,7 @@ const supers = [
   'Campo magnético',
   'Sobrecarga',
   'Llave maestra',
-  'Blindaje total',
+  'Alud de chatarra',
   'Punto muerto',
   'Corriente alterna',
   'Prensa de choque',
@@ -337,6 +338,7 @@ async function main() {
   const { formatManifest } = await import('./manifest.mjs')
   const { parsePack } = await import('../src/packs/pack-schema.ts')
   await factory()
+  await winter.sprites(render, box, plate, limb, ink)
   const fighters = []
   for (const [i, name] of names.entries()) {
     const id = 'bot-' + (i + 1),
@@ -381,7 +383,10 @@ async function main() {
         ],
       },
       presentation: {
-        ultimate: { template: templates[i], ...(i === 0 ? voltioScene : {}) },
+        ultimate: {
+          template: templates[i],
+          ...(i === 0 ? voltioScene : templates[i] === 'avalanche' ? winter.scene : {}),
+        },
       },
       combat: {
         ability: abilities[i % abilities.length],
@@ -406,7 +411,7 @@ async function main() {
   const game = {
     schemaVersion: 2,
     gameId: 'liga',
-    contentVersion: 4,
+    contentVersion: 5,
     engineVersion: '1',
     balanceVersion: 3,
     title: 'Liga de Chatarra',

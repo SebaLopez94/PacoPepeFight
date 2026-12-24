@@ -12,6 +12,7 @@ import { compilePack } from '../src/packs/packs.ts'
 import { parsePack } from '../src/packs/pack-schema.ts'
 import { attackNames } from '../src/packs/profiles.ts'
 import type { AttackName, GamePack, PackFighter } from '../src/packs/pack-schema.ts'
+import type { UltimateScene } from '../src/ultimates/catalog.ts'
 
 export { hostPage, type HostOptions } from '../src/core/host.ts'
 export { simulateFight, type FightResult } from './simulate.ts'
@@ -55,6 +56,12 @@ export function catalog() {
       templates: [...schema.$defs.ultimateScene.properties.template.enum],
       effects: [...schema.$defs.ultimateCue.properties.effects.items.enum],
       events: [...schema.$defs.ultimateCue.properties.on.enum],
+      choreography: {
+        phases: Object.keys(schema.$defs.ultimateScene.properties.choreography.properties),
+        actions: [...schema.$defs.visualAction.properties.action.enum],
+        modifiers: ['move', 'rotate', 'scale'],
+        maxObjects: schema.$defs.ultimateScene.properties.assets.properties.objects.maxProperties,
+      },
     },
     ultimates: [...ultimate.enum] as NonNullable<PackFighter['combat']['ultimate']>[],
   }
@@ -77,6 +84,8 @@ export type FighterPreview = {
   special: Special
   ultimate: {
     template: string
+    choreography?: UltimateScene['choreography']
+    assets?: UltimateScene['assets']
     timeline: { on: string; effects: string[] }[]
     beats: number[]
     reach: number
@@ -99,10 +108,12 @@ const variants: Record<string, Attack> = {
 
 // What each fighter will do in a match, without opening a browser.
 export function previewPack(data: unknown): { hz: number; fighters: FighterPreview[] } {
-  const { fighters } = compilePack(checkPack(data))
+  const game = checkPack(data)
+  const { fighters } = compilePack(game)
   return {
     hz: rules.hz,
-    fighters: fighters.map((profile) => {
+    fighters: fighters.map((profile, i) => {
+      const scene = game.fighters[i].presentation?.ultimate
       const sprites = profile.sprites!
       const style = profile.style!
       const kind = profile.ultimate.kind
@@ -145,6 +156,8 @@ export function previewPack(data: unknown): { hz: number; fighters: FighterPrevi
         id: profile.id,
         ultimate: {
           template: profile.ultimate.template,
+          ...(scene?.assets && { assets: structuredClone(scene.assets) }),
+          ...(scene?.choreography && { choreography: structuredClone(scene.choreography) }),
           reach: profile.moves.super.reach,
           targeting:
             kind === 'summon' || kind === 'orbital'

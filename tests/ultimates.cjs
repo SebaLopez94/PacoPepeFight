@@ -37,6 +37,20 @@ const fs = require('node:fs')
         assert.match(await p.locator('#phase').innerText(), /KO/)
       }
       if (name === 'liga') {
+        url.searchParams.set('fighter', 'bot-14')
+        await p.goto(url.href)
+        await p.waitForFunction(() =>
+          document.querySelector('#status')?.textContent.includes('Alud de chatarra'),
+        )
+        assert.equal(await p.locator('#owner').inputValue(), 'Titanio')
+        await seek(144)
+        assert.match(await p.locator('#phase').innerText(), /Remate/)
+        await p.screenshot({ path: '.qa/ult-snow.png' })
+        await p.emulateMedia({ reducedMotion: 'reduce' })
+        await seek(62)
+        await seek(144)
+        await p.emulateMedia({ reducedMotion: 'no-preference' })
+        await p.selectOption('#target', { index: 1 })
         await p.selectOption('#owner', { index: 0 })
         await p.selectOption('#case', 'Impacto')
         for (const kind of await p.locator('#kind option').allTextContents()) {

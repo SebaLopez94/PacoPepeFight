@@ -2,6 +2,12 @@
 
 Cada versión indica qué cambia para los juegos personalizados y para la web que los sirve. Un juego publicado puede seguir usando la versión con la que se creó.
 
+## 0.24.0
+
+- Los luchadores portables admiten objetos con nombre en `presentation.ultimate.assets.objects` y acciones por fase en `presentation.ultimate.choreography`. El balance se mantiene.
+- El SDK publica las acciones y fases en `catalog().presentation.choreography`. `previewPack` incluye los recursos y las acciones del manifiesto cuando existen.
+- Liga de Chatarra incorpora «Alud de chatarra». El parámetro `fighter` del laboratorio abre un luchador por su identificador.
+
 ## 0.23.1
 
 - El balance 3 ajusta seis definitivas. Reduce la preparación de `beam`, `orbital`, `execution` y `environment`. Aumenta el alcance de `execution` y reduce su daño. Acorta la ventana de `counter` y reduce el daño de `counter` y `transformation`.

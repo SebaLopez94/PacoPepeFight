@@ -5,6 +5,7 @@ import { paint } from '../animation/atlas.ts'
 import { clamp, palette } from '../core/content.ts'
 import { finishCue } from './director.ts'
 import { paintCue } from './effects.ts'
+import { cameraZoom, drawObjects, transformActor } from './choreography.ts'
 
 type Pen = CanvasRenderingContext2D
 const ease = (t: number) => 1 - (1 - clamp(t, 0, 1)) ** 3
@@ -105,7 +106,7 @@ export function portableFinale(
     flight = ease((t - 15) / 27),
     hit = 1 - ease((t - 15) / 10)
   const impact = t >= 15 ? hit : 0
-  const zoom = !reduced && plan.cues.finisher.includes('zoom') ? 1 + 0.09 * build + 0.065 * impact : 1
+  const scene = plan.choreography
   c.save()
   c.beginPath()
   c.rect(left, 180 * (1 - reveal), width, 360 * reveal)
@@ -131,9 +132,13 @@ export function portableFinale(
     )
     c.globalAlpha = 1
   }
-  c.translate(320 + (shake ? impact * Math.sin(t * 2) * 4 : 0), 180)
-  c.scale(zoom, zoom)
-  c.translate(-320, -180)
+  c.translate(shake ? impact * Math.sin(t * 2) * 4 : 0, 0)
+  if (!cameraZoom(c, scene?.finale, t, reduced) && !reduced && plan.cues.finisher.includes('zoom')) {
+    const zoom = 1 + 0.09 * build + 0.065 * impact
+    c.translate(320, 180)
+    c.scale(zoom, zoom)
+    c.translate(-320, -180)
+  }
   const glow = c.createRadialGradient(397, 180, 4, 397, 180, 340)
   glow.addColorStop(0, secondary)
   glow.addColorStop(0.33, primary + 'bf')
@@ -154,26 +159,32 @@ export function portableFinale(
   // Use the pack's own drawings for all three beats. Never borrow native poses.
   const move = p.moves.super
   const actorX = plan.kind === 'execution' ? 286 : 180 + 61 * ease((t - 9) / 6)
+  const slam = plan.kind === 'execution' || plan.kind === 'meteor'
+  const arc = Math.sin(flight * Math.PI)
+  const rivalX = 393 + flight * (slam ? 46 : 102)
+  const rivalY = 301 - arc * (reduced ? 14 : slam ? 132 : 79)
+  const space = { x: 320, y: 180, face: 1, casterX: actorX, casterY: 176, rivalX, rivalY: rivalY - 109 }
+  drawObjects(c, art, scene?.finale, t, space, 'back', reduced)
+  if (ko && t >= 33) drawObjects(c, art, scene?.knockout, t - 33, space, 'back', reduced)
   const actorTick =
     t < 15
       ? (move.start * t) / 15
       : move.start + (t < 22 ? 0 : move.active + Math.min(move.recovery - 1, t - 22))
   c.save()
   c.translate(actorX, 313)
-  paint(
-    c,
-    art[palette(m.fighters, owner)],
-    art[p.profile.portrait],
-    p.profile.sprites!.clips.super,
-    275,
-    actorTick,
-    move,
-  )
+  if (!transformActor(c, art, scene?.finale, t, 0, -137, 1, 275, reduced))
+    paint(
+      c,
+      art[palette(m.fighters, owner)],
+      art[p.profile.portrait],
+      p.profile.sprites!.clips.super,
+      275,
+      actorTick,
+      move,
+    )
   c.restore()
   c.save()
-  const slam = plan.kind === 'execution' || plan.kind === 'meteor'
-  const arc = Math.sin(flight * Math.PI)
-  c.translate(393 + flight * (slam ? 46 : 102), 301 - arc * (reduced ? 14 : slam ? 132 : 79))
+  c.translate(rivalX, rivalY)
   c.rotate(reduced ? 0 : flight * (slam ? Math.PI * 2 : ko ? 1.52 : 0.54))
   c.scale(-1, 1)
   if (
@@ -205,6 +216,8 @@ export function portableFinale(
     c.globalAlpha = 1
   }
   finishCue(c, art, m, t, flash, reduced)
+  drawObjects(c, art, scene?.finale, t, space, 'front', reduced)
+  if (ko && t >= 33) drawObjects(c, art, scene?.knockout, t - 33, space, 'front', reduced)
   c.restore()
   c.fillStyle = ink
   c.fillRect(left, 0, width, 17)

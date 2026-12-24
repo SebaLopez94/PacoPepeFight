@@ -222,10 +222,34 @@ const defaults: Record<UltimateKind, Template> = {
   environment: 'impactCrater',
 }
 type Palette = { primary: string; secondary: string }
+export type VisualPhase = Exclude<CueEvent, 'finisher'> | 'finale'
+type Graphic = {
+  asset: string
+  size?: number
+  move?: { x: number; y: number; arc?: number }
+  rotate?: number
+  scale?: number
+}
+export type VisualAction = {
+  at?: number
+  duration: number
+  x?: number
+  y?: number
+} & (
+  | { action: 'camera'; zoom: number }
+  | (Graphic & { action: 'transform' })
+  | (Graphic & { layer?: 'back' | 'front' } & (
+        | { action: 'spawn' }
+        | { action: 'attach'; target?: 'caster' | 'rival' }
+        | { action: 'rain' | 'explode'; count?: number; spread?: number }
+      ))
+)
+export type Choreography = Partial<Record<VisualPhase, VisualAction[]>>
 export type UltimateScene = {
   template: Template
   palette?: Palette
-  assets?: { prop?: string; background?: string }
+  assets?: { prop?: string; background?: string; objects?: Record<string, string> }
+  choreography?: Choreography
   timeline?: { on: CueEvent; effects: VisualEffect[] }[]
 }
 export type UltimatePlan = {
@@ -235,6 +259,7 @@ export type UltimatePlan = {
   animated: boolean
   prop?: string
   background?: string
+  choreography?: Choreography
   cues: Record<CueEvent, readonly VisualEffect[]>
 }
 export function compileScene(
@@ -259,13 +284,23 @@ export function compileScene(
     recovery: ['streaks'],
   }
   for (const cue of scene?.timeline ?? []) cues[cue.on] = [...cue.effects]
+  // Resolve once, outside the render loop. The original manifest keeps its short object names.
+  const choreography = scene?.choreography && structuredClone(scene.choreography)
+  if (choreography)
+    for (const actions of Object.values(choreography))
+      for (const action of actions)
+        if (action.action !== 'camera') action.asset = objectKey(key, action.asset)
   return {
     kind,
     template,
     cues,
+    choreography,
     animated: !!scene || !!(kind && !['rush', 'wave', 'barrage'].includes(kind)),
     palette: scene?.palette ?? { primary: accent, secondary: '#fff4bb' },
     prop: scene?.assets?.prop ? key + '_prop' : undefined,
     background: scene?.assets?.background ? key + '_background' : undefined,
   }
+}
+export function objectKey(fighter: string, name: string) {
+  return 'scene:' + fighter + ':' + name
 }

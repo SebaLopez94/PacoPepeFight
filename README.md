@@ -27,6 +27,12 @@ Con `npm run dev` en marcha, abre el [reparto original](http://127.0.0.1:4173/?p
 
 El laboratorio simula impacto, KO, defensa, fallo por distancia, interrupción y choque. La respuesta depende de la mecánica. Por ejemplo, la guardia no detiene `execution`. Los cambios son temporales. Para conservarlos, configura [la escena de la definitiva](PACKS.md#definitivas) en el manifiesto.
 
+### Crear una escena propia
+
+Abre [Alud de chatarra en el laboratorio](http://127.0.0.1:4173/play/?pack=liga&preview=ultimate&fighter=bot-14) con el servidor local en marcha. Titanio se convierte en un muñeco de nieve con esquís. Prueba «Impacto», «Defensa» y «Fuera de alcance» para comparar la trayectoria de la bola. El remate incluye una lluvia de llaves inglesas.
+
+El ejemplo está en el luchador `bot-14` de [Liga de Chatarra](content/liga/game.json). Puedes sustituir sus dibujos por otros PNG o WebP y cambiar las trayectorias sin programar una plantilla. Consulta [cómo escribir una coreografía](PACKS.md#coreografías).
+
 ### Comparar el balance de las definitivas
 
 Cada semilla enfrenta las 12 mecánicas al mismo rival en ambos lados del escenario. Se alternan los diez kits de Liga de Chatarra y las nueve combinaciones de presión, distancia y defensa. Los bots del simulador reconocen el barrido bajo, intentan saltar la ejecución y buscan un ataque para responder con la contra. La CPU del juego se mantiene igual.

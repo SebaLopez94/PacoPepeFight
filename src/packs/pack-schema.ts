@@ -117,6 +117,8 @@ type Rule = {
   maximum?: number
   minItems?: number
   maxItems?: number
+  minProperties?: number
+  maxProperties?: number
   items?: Rule
   properties?: Record<string, Rule>
   required?: string[]
@@ -173,6 +175,10 @@ function check(rule: Rule, value: unknown, path: string): void {
       break
     case 'object':
       if (!value || typeof value !== 'object' || Array.isArray(value)) invalid(path)
+      if (rule.minProperties !== undefined || rule.maxProperties !== undefined) {
+        const count = Object.keys(value).length
+        if (count < (rule.minProperties ?? 0) || count > (rule.maxProperties ?? Infinity)) invalid(path)
+      }
       for (const key of rule.required ?? []) if (!Object.hasOwn(value, key)) invalid(path + '.' + key)
       for (const [k, v] of Object.entries(value)) {
         const field = path + '.' + k
@@ -191,6 +197,54 @@ function check(rule: Rule, value: unknown, path: string): void {
         check(child, v, field)
       }
   }
+}
+
+// A shorter attack or a non-lethal finish can end these tracks earlier.
+const phaseLimits = new Map([
+  ['activation', 40],
+  ['hit', 16],
+  ['block', 16],
+  ['interrupted', 16],
+  ['clash', 77],
+  ['finale', 78],
+  ['knockout', 45],
+])
+function checkChoreography(scene: UltimateScene, id: string) {
+  const objects = scene.assets?.objects ?? {}
+  const used = new Set<string>()
+  const root = id + '.presentation.ultimate'
+  for (const [phase, actions] of Object.entries(scene.choreography ?? {})) {
+    let draws = 0
+    const exclusive = new Set<string>()
+    for (const [i, step] of actions.entries()) {
+      const path = root + '.choreography.' + phase + '[' + i + ']'
+      const kind = step.action
+      if ((step.at ?? 0) >= (phaseLimits.get(phase) ?? 180)) invalid(path + '.at')
+      if (kind === 'camera' || kind === 'transform') {
+        if (exclusive.has(kind) || 'layer' in step) invalid(path)
+        exclusive.add(kind)
+      }
+      if ('target' in step && kind !== 'attach') invalid(path + '.target')
+      if (('count' in step || 'spread' in step) && kind !== 'rain' && kind !== 'explode') invalid(path)
+      if (kind === 'camera') {
+        if (
+          phase !== 'finale' ||
+          step.zoom === undefined ||
+          step.duration < 3 ||
+          ['asset', 'move', 'size', 'rotate', 'scale'].some((k) => Object.hasOwn(step, k))
+        )
+          invalid(path)
+        continue
+      }
+      if ('zoom' in step || (kind === 'transform' && !['charge', 'attack', 'finale'].includes(phase)))
+        invalid(path)
+      if (!step.asset || !Object.hasOwn(objects, step.asset)) invalid(path + '.asset')
+      used.add(step.asset)
+      draws += kind === 'rain' || kind === 'explode' ? (step.count ?? 8) : 1
+      if (draws > 32) invalid(path + ' (32 sprites)')
+    }
+  }
+  for (const name of Object.keys(objects)) if (!used.has(name)) invalid(root + '.assets.objects.' + name)
 }
 
 // Only the repository's built-in game can use engine-owned arcade animation sheets.
@@ -216,6 +270,10 @@ export function parsePack(data: unknown, source: 'portable' | 'builtin' = 'porta
     )
       invalid(f.id + '.combat.ultimate (balanceVersion 2)')
     const scene = f.presentation?.ultimate
+    if (scene?.choreography || scene?.assets?.objects) {
+      if (builtin) invalid(f.id + '.presentation.ultimate.choreography')
+      checkChoreography(scene, f.id)
+    }
     const events = new Set<string>()
     for (const cue of scene?.timeline ?? []) {
       if (events.has(cue.on) || new Set(cue.effects).size !== cue.effects.length)
