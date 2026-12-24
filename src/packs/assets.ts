@@ -21,6 +21,7 @@ export function project(
   assets.coverWide ??= assets[backdrop + 'Wide']
   return {
     title: pack.title,
+    balanceVersion: pack.balanceVersion,
     accent: pack.accent,
     online: pack.online,
     scope: packScope(pack),

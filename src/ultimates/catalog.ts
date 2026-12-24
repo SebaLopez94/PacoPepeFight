@@ -107,8 +107,17 @@ export const mechanics = {
   },
 } satisfies Record<string, Partial<Move>>
 export type UltimateKind = keyof typeof mechanics
-export function ultimateMove(base: Move, kind: UltimateKind): Move {
-  return { ...base, ...mechanics[kind] }
+// Keep published balance 2 packs reproducible, including their online replays.
+const balance3: Partial<Record<UltimateKind, Partial<Move>>> = {
+  beam: { start: 15, recovery: 35 },
+  orbital: { start: 16, recovery: 35, power: 77, finisher: 155 },
+  execution: { start: 6, reach: 86, advance: 2, recovery: 31, power: 305, finisher: 305 },
+  transformation: { start: 14, power: 53, finisher: 150 },
+  counter: { active: 21, beat: 21, power: 287, finisher: 287, recovery: 38 },
+  environment: { start: 11, active: 22, beat: 22, recovery: 30 },
+}
+export function ultimateMove(base: Move, kind: UltimateKind, balanceVersion: number): Move {
+  return { ...base, ...mechanics[kind], ...(balanceVersion >= 3 && balance3[kind]) }
 }
 export type CueEvent =
   | 'activation'

@@ -75,7 +75,7 @@ export function compileFighters(game: GamePack, moves: Record<Attack, Move>) {
       const name = named[attackNames[action]] ?? generic[action]
       const base =
         action === 'super' && ultimate
-          ? ultimateMove(moves.super, ultimate)
+          ? ultimateMove(moves.super, ultimate, game.balanceVersion)
           : { ...moves[action], ...overrides[action] }
       attacks[action] = { ...base, name }
     }

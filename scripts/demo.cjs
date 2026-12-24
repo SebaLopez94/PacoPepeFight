@@ -406,9 +406,9 @@ async function main() {
   const game = {
     schemaVersion: 2,
     gameId: 'liga',
-    contentVersion: 3,
+    contentVersion: 4,
     engineVersion: '1',
-    balanceVersion: 2,
+    balanceVersion: 3,
     title: 'Liga de Chatarra',
     accent: '#7fffe3',
     online: true,

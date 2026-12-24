@@ -36,7 +36,9 @@ El catálogo sirve para construir un selector. Valida el paquete terminado con `
 
 ## Definitivas
 
-Elige la mecánica con `combat.ultimate`. Si omites la clave, se conserva la del kit. Con `balanceVersion: 1` puedes elegir las tres primeras de la tabla. Con `balanceVersion: 2` puedes elegir cualquiera. Las salas online separan las dos versiones.
+Elige la mecánica con `combat.ultimate`. Si omites la clave, se conserva la del kit. Con `balanceVersion: 1` puedes elegir las tres primeras de la tabla. Los balances 2 y 3 admiten las doce. Las salas online separan las versiones.
+
+Para juegos nuevos utiliza `balanceVersion: 3`. Para actualizar un juego de balance 2, cambia esa clave a 3 y aumenta `contentVersion`. Revisa en el laboratorio los tiempos de `beam`, `orbital`, `execution`, `transformation`, `counter` y `environment`. Las demás mecánicas mantienen sus valores. Si conservas la versión anterior en el manifiesto, el reproductor y el SDK seguirán usando las reglas originales.
 
 | Mecánica | Comportamiento |
 | --- | --- |
@@ -66,7 +68,7 @@ En el SDK, `previewPack(data).fighters[i].ultimate` devuelve la plantilla, la pa
 
 ## Formato de un luchador
 
-El [original](content/paco/game.json) y la [demo](content/liga/game.json) comparten el [esquema JSON v2](contracts/game.schema.json). Ambos usan `schemaVersion: 2` y `engineVersion: "1"`. El original conserva `balanceVersion: 1` y la demo usa `balanceVersion: 2`. Cada juego tiene su propia `contentVersion`. El motor solo acepta el esquema v2.
+El [original](content/paco/game.json) y la [demo](content/liga/game.json) comparten el [esquema JSON v2](contracts/game.schema.json). Ambos usan `schemaVersion: 2` y `engineVersion: "1"`. El original conserva `balanceVersion: 1` y la demo usa `balanceVersion: 3`. Cada juego tiene su propia `contentVersion`. El motor solo acepta el esquema v2.
 
 Este objeto puede sustituir al primer elemento de `fighters` en la demo. Usa la animación compartida `metal` y un diálogo con `bot-2`.
 

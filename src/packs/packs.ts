@@ -36,6 +36,7 @@ export function sharedArt(stages: Pick<GameStage, 'image' | 'background' | 'ambi
 }
 
 export type LoadedGame = {
+  balanceVersion: number
   title: string
   accent: string
   scope: string
@@ -47,6 +48,7 @@ export type LoadedGame = {
 export function embeddedGame(sources: Record<string, string>): LoadedGame {
   const { title, accent, online } = classicGame
   return {
+    balanceVersion: classicGame.balanceVersion,
     title,
     accent,
     scope: packScope(classicGame),

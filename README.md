@@ -27,6 +27,22 @@ Con `npm run dev` en marcha, abre el [reparto original](http://127.0.0.1:4173/?p
 
 El laboratorio simula impacto, KO, defensa, fallo por distancia, interrupción y choque. La respuesta depende de la mecánica. Por ejemplo, la guardia no detiene `execution`. Los cambios son temporales. Para conservarlos, configura [la escena de la definitiva](PACKS.md#definitivas) en el manifiesto.
 
+### Comparar el balance de las definitivas
+
+Cada semilla enfrenta las 12 mecánicas al mismo rival en ambos lados del escenario. Se alternan los diez kits de Liga de Chatarra y las nueve combinaciones de presión, distancia y defensa. Los bots del simulador reconocen el barrido bajo, intentan saltar la ejecución y buscan un ataque para responder con la contra. La CPU del juego se mantiene igual.
+
+Para repetir la comparación entre los balances 2 y 3, usa las mismas 5.400 semillas a partir de la 5.400. El tercer comando rota también las doce definitivas del rival.
+
+```sh
+npm run balance:ultimates -- 5400 5400 --balance=2
+npm run balance:ultimates -- 5400 5400 --balance=3
+npm run balance:ultimates -- 3240 10800 --balance=3 --all
+```
+
+Sin argumentos se ejecutan 270 semillas contra `rush`, `wave` y `barrage`. `score` es el porcentaje de puntos por ronda, con medio punto por empate. `delta` mide la diferencia en puntos porcentuales respecto a la media de esas tres mecánicas con el mismo rival. `ci95` da el margen aproximado del 95 % para esa diferencia por semilla. Las columnas de estilo desglosan la diferencia según el rival.
+
+Usa `--blind` para probar bots sin respuestas específicas y `--charged` para dar energía máxima inicial al luchador evaluado. `--json` con `npm run --silent` facilita comparar ejecuciones. Los resultados dependen de las decisiones de los bots y de los kits disponibles.
+
 ## Juegos personalizados
 
 El [reparto original](content/paco/game.json) y [Liga de Chatarra](content/liga/game.json) utilizan el mismo [esquema JSON v2](contracts/game.schema.json). Cada luchador agrupa sus datos en `identity`, `appearance`, `combat`, `dialogue` y `attackNames`. Para crear otro juego, parte de Liga de Chatarra. Admite de 2 a 20 luchadores, de 1 a 4 escenarios y habilidades del [catálogo](contracts/kits.json).

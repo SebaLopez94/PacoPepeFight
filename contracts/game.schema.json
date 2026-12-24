@@ -31,10 +31,11 @@
       "type": "integer",
       "enum": [
         1,
-        2
+        2,
+        3
       ],
-      "default": 2,
-      "description": "1: kits + rush, wave, barrage. 2: expanded ultimate catalog."
+      "default": 3,
+      "description": "1: kits + rush, wave, barrage. 2: expanded ultimate catalog. 3: rebalanced expanded ultimates."
     },
     "title": {
       "type": "string",

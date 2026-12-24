@@ -101,7 +101,7 @@ async function setup() {
       )
     : { ...base.ultimate, kind: which, animated: !!kind.selectedIndex || base.ultimate.animated }
   const superMove = kind.selectedIndex
-    ? { ...ultimateMove(moves.super, which!), name: base.moves.super.name }
+    ? { ...ultimateMove(moves.super, which!, game.balanceVersion), name: base.moves.super.name }
     : base.moves.super
   const actor = { ...base, ultimate: plan, moves: { ...base.moves, super: superMove } }
   pair = [actor, game.fighters[target.selectedIndex]]

@@ -70,6 +70,51 @@ test('classic scenes change the poses but keep the same contacts and recovery on
   }
 })
 
+test('balance 3 keeps the six unchanged moves and the published balance 2 timings', () => {
+  const legacy = {
+    beam: [18, 36, 38, 250, 32, 136],
+    orbital: [21, 36, 41, 298, 71, 147],
+    execution: [12, 5, 45, 52, 340, 340],
+    transformation: [12, 48, 33, 132, 57, 158],
+    counter: [5, 24, 36, 165, 328, 328],
+    environment: [16, 32, 34, 225, 287, 287],
+  }
+  for (const kind of catalog().ultimates) {
+    const pack = gameFor(kind)
+    pack.balanceVersion = 2
+    const before = compilePack(checkPack(pack)).fighters[0].moves.super
+    pack.balanceVersion = 3
+    const after = compilePack(checkPack(pack)).fighters[0].moves.super
+    if (!(kind in legacy)) {
+      assert.deepEqual(after, before, kind)
+      continue
+    }
+    const { start, active, recovery, reach, power, finisher } = before
+    assert.deepEqual(
+      [start, active, recovery, reach, power, finisher],
+      legacy[kind as keyof typeof legacy],
+    )
+    assert.notDeepEqual(after, before)
+    assert.equal(after.active / after.beat!, active / before.beat!)
+    const actor = previewPack(pack).fighters[0]
+    assert.equal(actor.moves.ultimate.start, after.start)
+    assert.equal(actor.ultimate.reach, after.reach)
+  }
+})
+
+test('the longer execution still loses to a jump and misses beyond close range', () => {
+  for (const [gap, jump, damage] of [
+    [92, false, 305],
+    [92, true, 0],
+    [125, false, 0],
+  ] as const) {
+    const m = duel('execution', gap)
+    for (let t = 0; t < 140; t++)
+      m.step([t === 0 ? launch : idle, jump && t === 0 ? input([], ['up']) : idle])
+    assert.equal(rules.life - m.players[1].hp, damage)
+  }
+})
+
 test('closed scenes, version gating and portable graphics', () => {
   const pack = gameFor('beam')
   pack.balanceVersion = 1

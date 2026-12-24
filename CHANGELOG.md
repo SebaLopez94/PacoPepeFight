@@ -2,6 +2,12 @@
 
 Cada versión indica qué cambia para los juegos personalizados y para la web que los sirve. Un juego publicado puede seguir usando la versión con la que se creó.
 
+## 0.23.1
+
+- El balance 3 ajusta seis definitivas. Reduce la preparación de `beam`, `orbital`, `execution` y `environment`. Aumenta el alcance de `execution` y reduce su daño. Acorta la ventana de `counter` y reduce el daño de `counter` y `transformation`.
+- El catálogo y Liga de Chatarra usan el balance 3. Los manifiestos de balance 1 y 2 conservan sus movimientos. El laboratorio y el SDK respetan la versión del paquete.
+- `npm run balance:ultimates` compara las mecánicas con los mismos kits, estilos, semillas y posiciones.
+
 ## 0.23.0
 
 - El catálogo añade nueve mecánicas con balance 2. El reproductor sigue aceptando el balance 1 con sus tres opciones y las definitivas de kit originales.
